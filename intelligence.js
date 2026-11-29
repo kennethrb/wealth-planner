@@ -1304,7 +1304,31 @@ function getAdvisorState() {
 
 }
 
+// The brief only changes when the data or the viewed month
+// changes (same rule as the evidence engines above). Redrawing
+// the advisor card after a plan tick or a status change reuses
+// it instead of rerunning every engine.
+let monthlyBriefCache = { key: null, brief: null };
+
+function isMonthlyBriefFresh() {
+    const key = getAdvisorEvidenceKey();
+    return (
+        !!monthlyBriefCache.brief &&
+        !!monthlyBriefCache.key &&
+        key.every((part, index) => part === monthlyBriefCache.key[index])
+    );
+}
+
 function getMonthlyWealthBrief() {
+    if (isMonthlyBriefFresh()) {
+        return monthlyBriefCache.brief;
+    }
+    const brief = buildMonthlyWealthBrief();
+    monthlyBriefCache = { key: getAdvisorEvidenceKey(), brief };
+    return brief;
+}
+
+function buildMonthlyWealthBrief() {
     const advisor = getWealthAdvisorSummary();
     const advisorState =
     getAdvisorState();
@@ -1413,6 +1437,11 @@ function getExecutiveWealthBrief() {
 }
 
 function loadMonthlyWealthBrief() {
+    // Same data as the last load (a redraw after a plan tick or a
+    // status change): reuse the brief, don't sync or log again.
+    if (isMonthlyBriefFresh() && window.qaWealthBrief === monthlyBriefCache.brief) {
+        return monthlyBriefCache.brief;
+    }
     const brief = getMonthlyWealthBrief();
     const executiveBrief =
         getExecutiveWealthBrief();

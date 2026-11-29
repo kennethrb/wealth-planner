@@ -563,151 +563,75 @@ function renderMonthlyWealthPlanCard(plan, options = {}) {
               )
             : 0;
 
-    container.innerHTML = `
+    const title =
+        `${plan.financialMonth} ${plan.financialYear} Plan`;
 
-    <div class="card">
-
-        <h2>
-            📋 MONTHLY WEALTH PLAN
-        </h2>
-
+    // Steps lead (they are what the person acts on); the plan's
+    // reasoning and past months fold out underneath.
+    const details = `
         ${renderMonthlyPlanHistory(plan, options.readOnly)}
 
-        <div class="advisor-action priority">
-
-            <div class="action-title">
-                ${options.readOnly
-                    ? `${escapeHtml(plan.financialMonth)} ${escapeHtml(String(plan.financialYear))} PRIORITY`
-                    : "THIS MONTH'S PRIORITY"}
-            </div>
-
-            <p class="big-decision">
-                ${plan.primaryAction}
-            </p>
-
-        </div>
-
         <div class="metric-row">
-
-            <span>Plan Status</span>
-
-            <strong class="plan-status plan-status-${String(plan.status).toLowerCase()}">
-                ${statusLabel}
-            </strong>
-
-        </div>
-
-        <div class="metric-row">
-
             <span>Confidence</span>
-
-            <strong>
-                ${plan.confidence}%
-            </strong>
-
+            <strong>${plan.confidence}%</strong>
         </div>
 
         <div class="advisor-action">
-
-            <div class="action-title">
-                SECONDARY ACTION
-            </div>
-
-            <p>
-                ${plan.secondaryAction}
-            </p>
-
+            <div class="action-title">SECONDARY ACTION</div>
+            <p>${plan.secondaryAction}</p>
         </div>
 
         <div class="advisor-action">
-
-            <div class="action-title">
-                WHY NOW
-            </div>
-
-            <p>
-                ${plan.advisorReason}
-            </p>
-
+            <div class="action-title">WHY NOW</div>
+            <p>${plan.advisorReason}</p>
         </div>
 
         <div class="advisor-action warning">
-        
-            <div class="action-title">
-                URGENCY
-            </div>
-        
-            <p>
-                Immediate Action Required
-            </p>
-        
+            <div class="action-title">URGENCY</div>
+            <p>Immediate Action Required</p>
         </div>
 
         <div class="advisor-action success">
-
-            <div class="action-title">
-                WEALTH IMPACT
-            </div>
-
-            <p>
-                ${plan.wealthImpactNarrative}
-            </p>
-
+            <div class="action-title">WEALTH IMPACT</div>
+            <p>${plan.wealthImpactNarrative}</p>
         </div>
 
         <div class="advisor-action warning">
-
-            <div class="action-title">
-                RISK
-            </div>
-
-            <p>
-                ${plan.risk}
-            </p>
-
+            <div class="action-title">RISK</div>
+            <p>${plan.risk}</p>
         </div>
 
         <div class="advisor-action">
-
-            <div class="action-title">
-                EXECUTION PLAN
-            </div>
-
-            ${renderMonthlyPlanSteps(plan, options)}
-
-            ${renderMonthlyPlanNotice(options)}
-
-        </div>
-
-        <div class="advisor-action">
-
-            <div class="action-title">
-                ALTERNATIVES
-            </div>
-
+            <div class="action-title">ALTERNATIVES</div>
             ${
                 plan.alternatives.length
                 ? plan.alternatives
-                    .map(
-                        alt => `<p>• ${alt}</p>`
-                    )
+                    .map(alt => `<p>• ${alt}</p>`)
                     .join("")
                 : "<p>No alternatives available</p>"
             }
+        </div>
+    `;
 
+    container.innerHTML = `
+
+    <div class="card monthly-plan-card">
+
+        <div class="card-header">
+            <h2>📋 ${escapeHtml(title)}</h2>
+            <strong class="plan-status plan-status-${String(plan.status).toLowerCase()}">
+                ${statusLabel}
+            </strong>
         </div>
 
-        <div class="metric-row">
+        <div class="plan-priority">
+            <span>${options.readOnly ? "Priority that month" : "This month's priority"}</span>
+            <strong>${plan.primaryAction}</strong>
+        </div>
 
-            <span>Progress</span>
-
-            <strong>
-                ${plan.completedSteps}
-                of
-                ${plan.totalSteps}
-                steps completed
-            </strong>
-
+        <div class="plan-progress-row">
+            <span>${plan.completedSteps} of ${plan.totalSteps} steps done</span>
+            <span>${progressPercent}%</span>
         </div>
 
         <div class="progress-bar-bg">
@@ -716,6 +640,19 @@ function renderMonthlyWealthPlanCard(plan, options = {}) {
                 style="width:${progressPercent}%"
             ></div>
         </div>
+
+        <div class="plan-steps">
+            ${renderMonthlyPlanSteps(plan, options)}
+            ${renderMonthlyPlanNotice(options)}
+        </div>
+
+        ${renderFold(
+            "monthlyPlanDetails",
+            options.readOnly
+                ? "Plan details"
+                : "Plan details, alternatives and past months",
+            details
+        )}
 
     </div>
 

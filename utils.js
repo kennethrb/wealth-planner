@@ -70,6 +70,37 @@ const formatCurrency = (amount) => {
   }).format(amount || 0);
 };
 
+// Whole pesos for small summary tiles (₱209,488).
+const formatCurrencyWhole = (amount) => {
+  return new Intl.NumberFormat('en-PH', {
+    style: 'currency',
+    currency: 'PHP',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(Math.round(amount || 0));
+};
+
+// Fold-out sections (<details>) that stay open across redraws.
+// Cards redraw often (plan ticks, status changes), so each fold
+// remembers whether the person opened it.
+const openFolds = new Set();
+
+function rememberFold(id, isOpen) {
+  if (isOpen) {
+    openFolds.add(id);
+  } else {
+    openFolds.delete(id);
+  }
+}
+
+function renderFold(id, summary, body, className = "fold") {
+  return `<details class="${className}" ${openFolds.has(id) ? "open" : ""}
+      ontoggle="rememberFold('${id}', this.open)">
+    <summary>${summary}</summary>
+    <div class="fold-body">${body}</div>
+  </details>`;
+}
+
 function showStatus(message, type = "success") {
     const status = document.getElementById("globalStatus");
     if (!status) return;
