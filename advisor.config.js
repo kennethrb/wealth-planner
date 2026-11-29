@@ -107,9 +107,84 @@ const AdvisorConfig = {
         purchase: 80
     },
 
-    // Advisor Memory effectiveness bands (success rate %).
+    // Advisor performance bands: % of measured, acted-on
+    // recommendations whose outcome metric improved.
     memoryEffectiveness: {
         high: 80,
         medium: 60
+    },
+
+    // Advisor Memory policy (advisorMemory.js): which
+    // recommendations are saved, how often they repeat, and how
+    // their real outcome is measured after you act on them.
+    memory: {
+
+        // Every ranked recommendation is saved except these
+        // (the "nothing to do" fallback has no outcome to measure).
+        skipRecommendationTypes: ["MAINTAIN_STABILITY"],
+
+        // A recommendation type is saved again only once it is no
+        // longer pending and its last save is at least this old.
+        repeatAfterDays: 30,
+
+        // Days after you mark a recommendation Completed, Deferred
+        // or Ignored before its outcome is measured and locked in.
+        measurementWindowDays: 30,
+
+        // A metric change this small (either way) counts as
+        // "no change" rather than improved or worsened.
+        noChangeTolerance: 1000,
+
+        // Fewest measured, acted-on recommendations before an
+        // advisor performance level is shown.
+        minimumMeasuredForPerformance: 3,
+
+        // Ticking every step of a month's plan marks the matching
+        // pending recommendation as Completed.
+        completeFromMonthlyPlan: true,
+
+        // Most open recommendations listed on the advisor card.
+        maxOpenShown: 5,
+
+        // The wealth metric that shows whether each kind of
+        // recommendation worked. Keys are recommendation ids from
+        // getRankedRecommendations(); DEFAULT covers the rest.
+        outcomeMetricByType: {
+            PROTECT_LIQUIDITY: "protectionGap",
+            IMPROVE_SAVINGS_RATE: "netWorth",
+            COMPLETE_GOAL: "goalSavings",
+            DEPLOY_CAPITAL: "investedAssets",
+            DEFER_PURCHASE: "liquidCash",
+            DEFAULT: "netWorth"
+        },
+
+        // Metrics captured in each snapshot. betterWhen says which
+        // direction counts as an improvement.
+        metrics: {
+            netWorth: {
+                label: "Net worth",
+                betterWhen: "HIGHER"
+            },
+            liquidCash: {
+                label: "Available cash",
+                betterWhen: "HIGHER"
+            },
+            protectionGap: {
+                label: "Protection gap",
+                betterWhen: "LOWER"
+            },
+            goalSavings: {
+                label: "Goal savings",
+                betterWhen: "HIGHER"
+            },
+            investedAssets: {
+                label: "Investments",
+                betterWhen: "HIGHER"
+            },
+            totalDebt: {
+                label: "Debt",
+                betterWhen: "LOWER"
+            }
+        }
     }
 };

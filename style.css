@@ -359,6 +359,25 @@ html {
     border-color: rgba(16,185,129,.35);
 }
 
+/* Advisor Memory: open, measuring and measured recommendations */
+.advisor-memory-item {
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.04);
+    margin-top: 10px;
+}
+
+.advisor-memory-title {
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.advisor-memory-meta {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
 /* ==========================
    PAYMENT ACTIONS
 ========================== */
