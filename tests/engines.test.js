@@ -354,3 +354,39 @@ for (const name of Object.keys(SCENARIOS)) {
         assert.deepEqual(sb.errors, []);
     });
 }
+
+// ==================== LOAD COST ====================
+
+test("advisor card redraws reuse the brief until the data changes", async () => {
+    const sb = await open("ownerLike");
+    sb.run(`
+        window.__briefRuns = 0;
+        window.__syncRuns = 0;
+        const realBuild = buildMonthlyWealthBrief;
+        buildMonthlyWealthBrief = function () {
+            window.__briefRuns += 1;
+            return realBuild.apply(this, arguments);
+        };
+        const realSync = syncAdvisorMemory;
+        syncAdvisorMemory = function () {
+            window.__syncRuns += 1;
+            return realSync.apply(this, arguments);
+        };
+    `);
+
+    // Plan ticks, status changes and memory saves redraw the card.
+    sb.run("loadAdvisorDashboard(); loadAdvisorDashboard(); loadAdvisorDashboard();");
+    assert.equal(sb.get("window.__briefRuns"), 0);
+    assert.equal(sb.get("window.__syncRuns"), 0);
+
+    // A reload brings new lists: the brief is rebuilt once.
+    sb.run("appData.transactions = appData.transactions.slice();");
+    sb.run("loadAdvisorDashboard(); loadAdvisorDashboard();");
+    assert.equal(sb.get("window.__briefRuns"), 1);
+    assert.equal(sb.get("window.__syncRuns"), 1);
+
+    // Changing the month viewed rebuilds it too.
+    sb.setView(2026, "Oct");
+    sb.run("loadAdvisorDashboard();");
+    assert.equal(sb.get("window.__briefRuns"), 2);
+});
