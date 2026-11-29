@@ -10,6 +10,23 @@ function getRankedRecommendations()
     const recommendations = [];
 
     //
+    // NO DATA YET
+    //
+    // Without accounts there is nothing to protect or deploy, so
+    // the only useful advice is to start entering data.
+    if ((appData.accounts || []).length === 0)
+    {
+        return [{
+            id: "MAINTAIN_STABILITY",
+            priority: priorities.MAINTAIN_STABILITY,
+            title: "Add your first account",
+            reason:
+                "Add your accounts, bills and goals so the advisor can see your position.",
+            state: AdvisorStates.STABLE
+        }];
+    }
+
+    //
     // EVIDENCE COLLECTION
     //
 
@@ -29,8 +46,14 @@ function getRankedRecommendations()
     // PROTECTION FIRST
     //
 
+    // A real Protection Gap (bills due before payday, the safety
+    // buffer or protected goal money not covered) comes first.
+    // Below the 6-month emergency target with those covered is
+    // the same priority, worded as building a reserve.
     const hasProtectionGap =
-        wealthState === AdvisorStates.PROTECTION_GAP ||
+        wealthState === AdvisorStates.PROTECTION_GAP;
+
+    const belowEmergencyTarget =
         protectionEvidence.some(
             e => e.type === "BUFFER_PRIORITY"
         );
@@ -42,8 +65,19 @@ function getRankedRecommendations()
             priority: priorities.PROTECT_LIQUIDITY,
             title: "Increase Protection Reserve",
             reason:
-                "Protection Gap detected. Available liquidity remains below protection requirements.",
+                "Protection Gap detected. Available cash doesn't cover bills due before payday and protection requirements.",
             state: AdvisorStates.PROTECTION_GAP
+        });
+    }
+    else if (belowEmergencyTarget)
+    {
+        recommendations.push({
+            id: "PROTECT_LIQUIDITY",
+            priority: priorities.PROTECT_LIQUIDITY,
+            title: "Build Emergency Reserve",
+            reason:
+                `Bills due before payday are covered, but cash is below your ${CONFIG.protection.emergencyFundMonths}-month emergency target.`,
+            state: "EMERGENCY_RESERVE"
         });
     }
 

@@ -27,9 +27,23 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
 - `*.config.js` and `config.js`: all business policy, combined into `CONFIG`
 - `Code.gs`: Apps Script backend
 - `qa.js`, `qa-utils.js`: in-browser QA checks
+- `tests/`: automated scenario tests (see below)
 
 Engines read thresholds, weights and rules from `CONFIG`; they should not
 hardcode business values (CONFIGURATION_STANDARD, AI-011).
+
+## Automated tests
+
+`tests/` holds realistic households (idle cash, protection gap, a goal
+about to finish, overspending, no debt, a credit card, a new user and
+more), each with a known right answer. The tests run every engine the way
+the dashboard does and check the advice, the money math and that engines
+don't contradict each other. They run on GitHub for every pull request
+(the "Advisor scenario tests" check). To run them yourself, install
+Node.js 20 or newer and run `node --test tests/*.test.js`.
+
+When an engine changes on purpose, update the matching test in the same
+pull request so the check stays green.
 
 ## Setup
 

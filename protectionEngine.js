@@ -133,6 +133,35 @@ function getTier2Protection(commitments)
   };
 }
 
+// Goal money that must stay untouched (Emergency, Safety and
+// Committed goals). It is only held back from available cash
+// when the goal's money actually sits in that cash. Money kept
+// in its own protected or non-cash account is already left out
+// of available cash, so reserving it again would count it twice.
+function isGoalMoneyInAvailableCash(goal) {
+
+    const accountId =
+        goal.goalAccountId;
+
+    if (!accountId) {
+        return true;
+    }
+
+    const account =
+        (appData.accounts || [])
+            .find(item => item.accountId === accountId);
+
+    if (!account) {
+        return true;
+    }
+
+    return (
+        account.netWorthType === "Asset" &&
+        isLiquidAccount(account) &&
+        !account.protected
+    );
+}
+
 function getTier3Protection(goals = []) {
 
     const protectedGoals =
@@ -144,15 +173,18 @@ function getTier3Protection(goals = []) {
             ].includes(
                 String(goal.protectionRole || "")
                     .toUpperCase()
-            )
+            ) &&
+            getGoalLifecycleState(goal) !== "ARCHIVED"
         );
 
     const requiredAmount =
-        protectedGoals.reduce(
-            (sum, goal) =>
-                sum + Number(goal.current || 0),
-            0
-        );
+        protectedGoals
+            .filter(isGoalMoneyInAvailableCash)
+            .reduce(
+                (sum, goal) =>
+                    sum + getGoalCurrent(goal),
+                0
+            );
 
     return {
         tier: "TIER_3",

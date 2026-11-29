@@ -2,6 +2,11 @@
 
 function getWealthState() {
 
+    // No accounts yet: nothing to protect or deploy.
+    if ((appData.accounts || []).length === 0) {
+        return AdvisorStates.STABLE;
+    }
+
     const context =
         getAdvisorContext();
 

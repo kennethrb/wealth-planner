@@ -65,27 +65,34 @@ function getAdvisorContext()
         };
     }
 
+    // Protection comes from the Protection Layer (DI-027), the
+    // single source of truth that Safe-To-Spend also uses: bills
+    // due before payday, the safety buffer and protected goal
+    // money. The 6-month emergency target is a separate,
+    // longer-term reserve (getCapitalPosition).
+    const protectionStatus =
+        getUnifiedProtectionStatus(
+            appData.accounts,
+            appData.recurringBills,
+            appData.goals,
+            []
+        );
+
     const protection = {
 
         totalCash:
             Number(
-                buffer.availableCash || 0
+                protectionStatus.totalCash || 0
             ),
 
         requiredProtection:
             Number(
-                buffer.bufferTarget || 0
+                protectionStatus.requiredProtection || 0
             ),
 
         protectionGap:
-            Math.max(
-                0,
-                Number(
-                    buffer.bufferTarget || 0
-                ) -
-                Number(
-                    buffer.availableCash || 0
-                )
+            Number(
+                protectionStatus.protectionGap || 0
             )
     };
 

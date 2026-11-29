@@ -17,6 +17,11 @@ const MonthlyPlanConfig = {
     // A plan covers one financial month.
     planningHorizonMonths: 1,
 
+    // Recommendations that never become a month's plan: "Delay
+    // Major Purchase" only reacts to a what-if amount typed into
+    // the Purchase check, so the next recommendation is used.
+    excludeRecommendationTypes: ["DEFER_PURCHASE"],
+
     // Plan generation rules, keyed by recommendation id
     // from getRankedRecommendations(). DEFAULT applies to any
     // recommendation without its own entry.
@@ -29,6 +34,16 @@ const MonthlyPlanConfig = {
         DEPLOY_CAPITAL: [
             "Allocate deployable capital",
             "Prioritize highest ROI goal"
+        ],
+        COMPLETE_GOAL: [
+            "Move the suggested amount into the goal",
+            "Mark the goal funded once it reaches its target",
+            "Redirect its monthly contribution to the next priority"
+        ],
+        IMPROVE_SAVINGS_RATE: [
+            "Review this month's biggest expenses",
+            "Set an automatic transfer to savings on payday",
+            "Keep spending within Safe-To-Spend"
         ],
         DEFAULT: [
             "Maintain current wealth strategy"

@@ -231,13 +231,34 @@ async function deleteCategoryById(
 function recalculateAccountBalances() {
 
     const balances = {};
+    const isLiability = {};
 
     appData.accounts.forEach(account => {
 
         balances[account.accountId] =
             Number(account.openingBalance || 0);
 
+        isLiability[account.accountId] =
+            account.netWorthType === "Liability";
+
     });
+
+    // Money moving into (+) or out of (-) an account. An asset's
+    // balance is money you have, so money in raises it. A
+    // liability's balance is money you owe, so it works the other
+    // way: spending on a credit card (money out) raises what you
+    // owe, and a payment into it (money in) lowers it.
+    function applyFlow(accountId, amount) {
+
+        if (!accountId || balances[accountId] === undefined) {
+            return;
+        }
+
+        balances[accountId] +=
+            isLiability[accountId]
+                ? -amount
+                : amount;
+    }
 
     appData.transactions.forEach(tx => {
 
@@ -260,79 +281,30 @@ function recalculateAccountBalances() {
             tx["Budget Type"] ||
             "";
 
-        if (budgetType === "Transfer") {
+        // Transfer, Savings and Debt payments move money from
+        // one account to another.
+        if (
+            budgetType === "Transfer" ||
+            budgetType === "Savings" ||
+            budgetType === "Debt"
+        ) {
 
-            if (accountId && balances[accountId] !== undefined) {
-                balances[accountId] -= amount;
-            }
-
-            if (transferToId && balances[transferToId] !== undefined) {
-                balances[transferToId] += amount;
-            }
+            applyFlow(accountId, -amount);
+            applyFlow(transferToId, amount);
 
             return;
         }
 
-        if (budgetType === "Expense")
-        {
-            if (
-                accountId &&
-                balances[accountId] !== undefined
-            )
-            {
-                balances[accountId] -= amount;
-            }
-        
-            return;
-        }
-        
-        if (budgetType === "Savings")
-        {
-            if (
-                accountId &&
-                balances[accountId] !== undefined
-            )
-            {
-                balances[accountId] -= amount;
-            }
-        
-            if (
-                transferToId &&
-                balances[transferToId] !== undefined
-            )
-            {
-                balances[transferToId] += amount;
-            }
-        
-            return;
-        }
-        
-        if (budgetType === "Debt")
-        {
-            if (
-                accountId &&
-                balances[accountId] !== undefined
-            )
-            {
-                balances[accountId] -= amount;
-            }
-        
-            if (
-                transferToId &&
-                balances[transferToId] !== undefined
-            )
-            {
-                balances[transferToId] -= amount;
-            }
-        
+        if (budgetType === "Expense") {
+
+            applyFlow(accountId, -amount);
+
             return;
         }
 
         if (budgetType === "Income") {
 
-            if (accountId && balances[accountId] !== undefined) {
-                balances[accountId] += amount;
-            }
+            applyFlow(accountId, amount);
         }
 
     });
