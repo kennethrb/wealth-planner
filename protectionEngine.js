@@ -128,8 +128,11 @@ function getTier2Protection(commitments)
       tier: "TIER_2",
       name: "Liquidity Protection",
       requiredAmount:
-          protectedCommitments *
-          CONFIG.protection.payCycle.bufferReserveRatio
+          Math.round(
+              protectedCommitments *
+              CONFIG.protection.payCycle.bufferReserveRatio *
+              100
+          ) / 100
   };
 }
 

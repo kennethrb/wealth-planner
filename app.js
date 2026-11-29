@@ -311,8 +311,12 @@ function recalculateAccountBalances() {
 
     appData.accounts.forEach(account => {
 
+        // Round to centavos: adding many decimal amounts leaves
+        // tiny binary leftovers (639437.5300000004).
         account.currentBalance =
-            balances[account.accountId] || 0;
+            Math.round(
+                (balances[account.accountId] || 0) * 100
+            ) / 100;
 
         account.balance =
             account.currentBalance;
