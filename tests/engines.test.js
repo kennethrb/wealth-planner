@@ -199,11 +199,25 @@ test("protected goal money held in everyday cash is still reserved", async () =>
     assert.equal(sb.get("getSafeToSpend().safeToSpend"), 898400);
 });
 
-test("emergency fund goal is found by its Protection Role, not only its name", async () => {
-    const data = SCENARIOS.idleCash();
-    data.goals = [goal("GOAL_EF", "Rainy Day", 300000, 120000, { protectionRole: "EMERGENCY" })];
-    const sb = await open(data);
-    assert.equal(sb.get("getEmergencyFundGap().currentEmergencyFund"), 120000);
+test("emergency reserve: one 6-month rule shared by every engine", async () => {
+    // 1,375,000 cash against 28,000 a month of bills: far above
+    // the 6-month target, so nothing asks for more reserve.
+    const sb = await open("noDebt");
+    const gap = sb.get("getEmergencyFundGap()");
+    assert.equal(gap.targetEmergencyFund, 168000);
+    assert.equal(gap.gap, 0);
+    assert.equal(gap.fullyFunded, true);
+    assert.doesNotMatch(text(sb, "monthlyWealthActionPlan"), /Increase Emergency Fund Reserves/);
+});
+
+test("emergency reserve: a protected emergency account counts toward the target", async () => {
+    // 200,000 everyday cash + 300,000 protected emergency fund
+    // against a 318,000 target: met, and 182,000 is spare.
+    const sb = await open("protectedEmergencyAccount");
+    const position = sb.get("getCapitalPosition()");
+    assert.equal(position.bufferTarget, 318000);
+    assert.equal(position.bufferShortfall, 0);
+    assert.equal(position.excessCash, 182000);
 });
 
 test("no debt: never suggests paying down debt", async () => {

@@ -115,10 +115,41 @@ function getCapitalPosition() {
         monthlyObligations *
         CONFIG.protection.emergencyFundMonths;
 
+    // Money in protected cash accounts (an emergency fund kept
+    // apart) can't be spent or invested, but it does count toward
+    // the 6-month emergency target.
+    const protectedReserve =
+        (appData.accounts || [])
+            .filter(account =>
+                account.netWorthType === "Asset" &&
+                isLiquidAccount(account) &&
+                account.protected
+            )
+            .reduce(
+                (sum, account) =>
+                    sum + Math.max(
+                        0,
+                        Number(account.currentBalance ?? account.balance ?? 0) -
+                        Number(account.minimumBalance ?? 0)
+                    ),
+                0
+            );
+
+    const reserveTotal =
+        protection.totalCash + protectedReserve;
+
+    const bufferShortfall =
+        Math.max(
+            0,
+            bufferTarget - reserveTotal
+        );
+
+    // Everyday cash left over once the 6-month target is met.
     const excessCash =
         Math.max(
             0,
-            protection.totalCash - bufferTarget
+            protection.totalCash -
+            Math.max(0, bufferTarget - protectedReserve)
         );
 
     return {
@@ -129,6 +160,12 @@ function getCapitalPosition() {
         monthlyObligations,
 
         bufferTarget,
+
+        protectedReserve,
+
+        reserveTotal,
+
+        bufferShortfall,
 
         excessCash,
 
@@ -748,6 +785,18 @@ function getAdvisorNarrative(recommendationOverride) {
 
             break;
 
+        case "EMERGENCY_RESERVE":
+
+            narrative.urgency = "MEDIUM";
+
+            narrative.wealthImpact =
+                "Builds a cushion so a lost income or a big surprise bill doesn't push you into debt.";
+
+            narrative.riskIfIgnored =
+                "A large unexpected cost could force borrowing.";
+
+            break;
+
         case AdvisorStates.CASH_CONSTRAINED:
 
             narrative.urgency = "HIGH";
@@ -1355,6 +1404,9 @@ function getAdvisorExplanation() {
         case AdvisorStates.PROTECTION_GAP:
             return "Liquidity protection is currently the highest priority because available reserves are below protection requirements.";
 
+        case "EMERGENCY_RESERVE":
+            return "Bills due before payday are covered, but your cash is below your 6-month emergency target, so building that reserve comes before investing.";
+
         case AdvisorStates.CASH_CONSTRAINED:
             return "Cash coverage remains below target levels and additional liquidity should be accumulated before capital deployment.";
 
@@ -1392,27 +1444,15 @@ function getAdvisorExplanation() {
  * ============================================================
  */
 function getEmergencyFundGap() {
-    const commitments = getCommitmentSummary();
-    const monthlyObligations = commitments.totalCommitments;
-    const targetEmergencyFund =
-        monthlyObligations *
-        CONFIG.protection.emergencyFundMonths;
-    // Emergency fund goals: Protection Role EMERGENCY
-    // (DATA_MODEL_REGISTRY), or a goal named "emergency".
-    const emergencyGoals = (appData.goals || []).filter(goal =>
-        getGoalLifecycleState(goal) !== "ARCHIVED" &&
-        (
-            String(goal.protectionRole || "").toUpperCase() === "EMERGENCY" ||
-            String(goal.goal || "").toLowerCase().includes("emergency")
-        )
-    );
-    const currentEmergencyFund =
-    emergencyGoals.reduce(
-        (sum, goal) =>
-            sum + getGoalCurrent(goal),
-        0
-    );
-    const gap = Math.max(0, targetEmergencyFund - currentEmergencyFund);
+    // One emergency reserve rule for every engine: the 6-month
+    // target from getCapitalPosition, met by everyday cash plus
+    // protected cash accounts. (It used to count only goals named
+    // "emergency", so it could ask for more reserve while the
+    // sweep was deploying "excess" cash.)
+    const position = getCapitalPosition();
+    const targetEmergencyFund = position.bufferTarget;
+    const currentEmergencyFund = position.reserveTotal;
+    const gap = position.bufferShortfall;
     return {
         targetEmergencyFund,
         currentEmergencyFund,
@@ -2403,14 +2443,17 @@ async function loadBufferVsInvest() {
 
     const evidence = [];
 
-    if (excessCash <= 0) {
+    const bufferShortfall =
+        capital.bufferShortfall;
+
+    if (bufferShortfall > 0) {
 
         evidence.push({
             type: "BUFFER_PRIORITY",
             confidence: CONFIG.advisor.evidenceConfidence.BUFFER_PRIORITY,
             severity: "HIGH",
             message:
-                "Protection reserves remain below target."
+                "Emergency reserve remains below its 6-month target."
         });
 
     } else {
@@ -2429,6 +2472,7 @@ async function loadBufferVsInvest() {
         availableCash,
         monthlyObligations,
         bufferTarget,
+        bufferShortfall,
         excessCash,
         evidence
     };
@@ -2452,9 +2496,9 @@ async function loadBufferVsInvest() {
     if (!container) return;
 
     const primaryDecision =
-        excessCash <= 0
-            ? "Protection reserves require additional funding."
-            : "Protected liquidity requirements have been satisfied.";
+        bufferShortfall > 0
+            ? "Emergency reserve is below its 6-month target."
+            : "Emergency reserve target has been met.";
 
     const confidence =
         evidence[0].confidence;
@@ -2463,15 +2507,17 @@ async function loadBufferVsInvest() {
         evidence[0].message;
 
     const wealthImpact =
-        Math.abs(excessCash);
+        bufferShortfall > 0
+            ? bufferShortfall
+            : excessCash;
 
     const risk =
-        excessCash <= 0
+        bufferShortfall > 0
             ? "Insufficient protection may increase future cash flow stress."
             : "Idle capital may reduce wealth growth potential.";
 
     const alternatives =
-        excessCash <= 0
+        bufferShortfall > 0
             ? [
                 "Increase liquidity",
                 "Reduce obligations",
@@ -2584,9 +2630,13 @@ async function loadNetWorthVelocity() {
     const flow =
         getWealthFlowSummary();
 
+    // Net worth added this month: income minus expenses. Paying
+    // a loan or moving money into savings or a goal shifts money
+    // between your own accounts, so it doesn't change net worth
+    // (the same way the Net Worth card counts it).
     const monthlyVelocity =
-        flow.goalFunding +
-        flow.debt;
+        flow.income -
+        flow.expense;
 
     const annualVelocity =
         monthlyVelocity * 12;
@@ -2758,8 +2808,12 @@ async function loadFinancialHealthAdvisor() {
     const debt =
         flow.debt;
 
+    // Savings = what you actually kept this month: income minus
+    // spending and debt payments (money moved to savings or goals
+    // is still yours, so it counts as saved). With no income
+    // recorded yet there is no rate to judge, so no savings gap.
     const savings =
-        flow.goalFunding;
+        income - expenses - debt;
 
     const monthlySurplus =
         flow.monthlySurplus;
@@ -2767,6 +2821,17 @@ async function loadFinancialHealthAdvisor() {
     const savingsRate =
         income > 0
             ? (savings / income) * 100
+            : null;
+
+    // Extra saving a month that would reach the target rate.
+    const savingsGapAmount =
+        income > 0
+            ? Math.max(
+                0,
+                income *
+                CONFIG.advisor.financialHealth.savingsTargetRate / 100 -
+                savings
+              )
             : 0;
 
     const debtRate =
@@ -2777,6 +2842,7 @@ async function loadFinancialHealthAdvisor() {
     const evidence = [];
 
     if (
+        savingsRate !== null &&
         savingsRate <
         CONFIG.advisor.financialHealth.savingsTargetRate
     ) {
@@ -2834,6 +2900,7 @@ async function loadFinancialHealthAdvisor() {
         debtRate,
 
         monthlySurplus,
+        savingsGapAmount,
         wealthImpact,
 
         evidence
@@ -2880,8 +2947,7 @@ async function loadFinancialHealthAdvisor() {
     container.style.display = "";
 
     const savingsGap =
-        savingsRate <
-        CONFIG.advisor.financialHealth.savingsTargetRate;
+        evidence.some(e => e.type === "SAVINGS_GAP");
 
     const debtPressure =
         debtRate >
@@ -4253,13 +4319,14 @@ async function loadMonthlyWealthActionPlan() {
     }
 
     // 2. High Priority: Savings Gap
-    if (window.qaFinancialHealthAdvisor?.savingsRate < CONFIG.advisor.financialHealth.savingsTargetRate) {
-        const gap = window.qaFinancialHealthAdvisor.wealthImpact;
+    if (window.qaFinancialHealthAdvisor?.evidence?.some(e => e.type === "SAVINGS_GAP")) {
+        // Closing the monthly gap to the target rate, for 10 years.
+        const gap = window.qaFinancialHealthAdvisor.savingsGapAmount * 12 * 10;
         actions.push({
             priority: 3,
             badge: "🎯 Savings Gap",
             title: "Increase Monthly Savings Rate",
-            detail: `Current savings rate is under ${CONFIG.advisor.financialHealth.savingsTargetRate}%.`,
+            detail: `Current savings rate is ${Math.round(window.qaFinancialHealthAdvisor.savingsRate)}%, under the ${CONFIG.advisor.financialHealth.savingsTargetRate}% target.`,
             impact: `10-Year Net Worth Impact: +${formatCurrency(gap)}`
         });
     }
@@ -4553,8 +4620,85 @@ async function loadCashFlowCommandCenter() {
         coverage >= 0
     );
 
+    // Only a real protection gap (or under a month of cover) is
+    // "Liquidity Protection Mode". With bills covered but the
+    // 6-month reserve still filling, there is simply nothing
+    // spare to deploy yet.
     const protectionMode =
-        opportunity <= 0;
+        protectionGap > 0 ||
+        coverage < CONFIG.cashFlowDomain.cashFlow.minimumCoverage;
+
+    if (!protectionMode && opportunity <= 0) {
+
+        container.innerHTML = `
+        <div class="card">
+
+            <div class="card-header">
+
+                <h2>
+                    💰 Cash Flow Command Center
+                </h2>
+
+                <button
+                    class="info-button"
+                    onclick="showFeatureGuide('cashFlow')">
+                    ?
+                </button>
+
+            </div>
+
+            <div class="advisor-status info">
+                ${status}
+            </div>
+
+            <div class="advisor-action priority">
+                <div class="action-title">
+                    PRIMARY DECISION
+                </div>
+                <p>
+                    Keep building your emergency reserve.
+                </p>
+            </div>
+
+            <div class="advisor-action">
+                <div class="action-title">
+                    📌 WHY NOW
+                </div>
+                <p>
+                    Bills due before payday are covered, but cash is
+                    below your ${CONFIG.protection.emergencyFundMonths}-month
+                    emergency target, so nothing is spare to deploy yet.
+                </p>
+            </div>
+
+            <hr>
+
+            <div class="metric-row">
+                <span>Available Cash</span>
+                <strong>
+                    ${formatCurrency(availableCash)}
+                </strong>
+            </div>
+
+            <div class="metric-row">
+                <span>Upcoming Bills</span>
+                <strong>
+                    ${formatCurrency(remainingBills)}
+                </strong>
+            </div>
+
+            <div class="metric-row">
+                <span>Coverage Ratio</span>
+                <strong>
+                    ${coverage.toFixed(1)}x
+                </strong>
+            </div>
+
+        </div>
+        `;
+
+        return;
+    }
 
     if (protectionMode) {
 

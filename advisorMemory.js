@@ -123,12 +123,10 @@ function getWealthMetricsSnapshot() {
 
         const position = getCapitalPosition();
 
+        // How far cash (protected reserves included) is from the
+        // 6-month emergency target.
         protectionGap =
-            Math.max(
-                0,
-                Number(position.bufferTarget || 0) -
-                Number(position.availableCash || 0)
-            );
+            Number(position.bufferShortfall || 0);
 
     } catch (error) {
         console.warn("Protection gap unavailable for snapshot", error);

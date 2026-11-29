@@ -46,8 +46,14 @@ function getRankedRecommendations()
     // PROTECTION FIRST
     //
 
+    // A real Protection Gap (bills due before payday, the safety
+    // buffer or protected goal money not covered) comes first.
+    // Below the 6-month emergency target with those covered is
+    // the same priority, worded as building a reserve.
     const hasProtectionGap =
-        wealthState === AdvisorStates.PROTECTION_GAP ||
+        wealthState === AdvisorStates.PROTECTION_GAP;
+
+    const belowEmergencyTarget =
         protectionEvidence.some(
             e => e.type === "BUFFER_PRIORITY"
         );
@@ -59,8 +65,19 @@ function getRankedRecommendations()
             priority: priorities.PROTECT_LIQUIDITY,
             title: "Increase Protection Reserve",
             reason:
-                "Protection Gap detected. Available liquidity remains below protection requirements.",
+                "Protection Gap detected. Available cash doesn't cover bills due before payday and protection requirements.",
             state: AdvisorStates.PROTECTION_GAP
+        });
+    }
+    else if (belowEmergencyTarget)
+    {
+        recommendations.push({
+            id: "PROTECT_LIQUIDITY",
+            priority: priorities.PROTECT_LIQUIDITY,
+            title: "Build Emergency Reserve",
+            reason:
+                `Bills due before payday are covered, but cash is below your ${CONFIG.protection.emergencyFundMonths}-month emergency target.`,
+            state: "EMERGENCY_RESERVE"
         });
     }
 
