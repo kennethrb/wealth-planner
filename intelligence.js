@@ -2422,15 +2422,8 @@ function loadSafeToSpendCard() {
 
             </div>
 
-            <div class="hero-metric">
-
-                <div class="hero-value">
-                    ${formatCurrency(
-                        result.safeToSpend
-                    )}
-                </div>
-
-            </div>
+            <!-- The amount is in the row's summary and the last line
+                 below, so no big number at the top. -->
 
             <div class="metric-row">
                 <span>Available Cash</span>

@@ -19,6 +19,8 @@
     <p>💎 Personal Wealth Operating System</p> --> 
     <h1>Hey Ken!👋</h1>
     <p>Here's what to do with your money this month.</p> 
+    <!-- TEST / PERSONAL switch: in the header so it never floats over card values -->
+    <button id="environmentToggle" title="Switch Environment"> 🧪 </button>
   </header>
 
 
@@ -92,12 +94,12 @@
       <details class="detail-item">
         <summary><span class="detail-item-title">🏧 Cash Requirement Planner</span><span class="detail-item-hint" id="hint-cashPlanner">Cash to withdraw and where it comes from</span></summary>
         <div class="card">
-          <div class="card-title">💵 Cash Planning</div>
           <div class="cash-withdraw-banner">
-            <h3>💰 Cash Requirement Planner</h3>
+            <div class="detail-label">Cash to withdraw this month</div>
             <div class="big-amount" id="cashToWithdraw">₱0.00</div>
+            <div class="cash-withdraw-note" id="cashToWithdrawNote"></div>
           </div>
-          <div class="card-title" style="margin-top: 16px;">💳 Capital Sources</div>
+          <div class="detail-label">Monthly bills by paying account</div>
           <div class="funding-list" id="fundingPlanList">
             <!-- JS will inject dynamic rows here -->
           </div>
@@ -944,7 +946,6 @@
 </div>
   
   <!-- THIS IS FOR SWITCHING PERSONAL DATA TO TEST DATA-->
-  <button id="environmentToggle" title="Switch Environment"> 🧪 </button>
   <button id="backToTop" title="Go to top">↑</button>
   
   <!-- Feature Guide Modal -->

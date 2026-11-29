@@ -475,3 +475,23 @@ test("the redesign keeps every engine card on the page", () => {
     // The advisor comes before net worth.
     assert.ok(html.indexOf('id="wealthAdvisor"') < html.indexOf('id="networth"'));
 });
+
+test("Safe To Spend shows its amount once inside the card", async () => {
+    const sb = await open("ownerLike");
+    const html = sb.elements.safeToSpendCard.innerHTML;
+    assert.doesNotMatch(html, /hero-metric/);
+    assert.equal(text(sb, "safeToSpendCard").match(/₱16,276\.05/g).length, 1);
+});
+
+test("cash planner: only bills paid from a cash account are withdrawn", async () => {
+    const data = SCENARIOS.ownerLike();
+    data.recurringBills.push(bill("BILL_CW", "Helper", "BILL", "Expense", 12500, 30, "ACC_CASH"));
+    const sb = await open(data);
+    sb.run("loadCashRequirementPlan()");
+    assert.equal(sb.elements.cashToWithdraw.textContent, "₱12,500.00");
+    assert.match(sb.elements.cashToWithdrawNote.textContent, /Cash Wallet/);
+    const rows = text(sb, "fundingPlanList");
+    assert.match(rows, /Security Bank Debit 3 bills ₱36,844\.82/);
+    assert.match(rows, /Cash Wallet 1 bill · withdraw ₱12,500\.00/);
+    assert.match(rows, /All monthly bills ₱49,344\.82/);
+});

@@ -2867,3 +2867,104 @@ tr.section-debt td:first-child {
     color: var(--text-muted);
     padding: 6px 0;
 }
+
+
+/* ====================
+   ADVISOR DETAILS POLISH
+   Cards opened inside a details row: the row is the card's
+   title, so the card's own heading is hidden and the card sits
+   flat, lined up with the row's text.
+==================== */
+.detail-item > summary + * {
+    margin: 0;
+}
+
+.detail-item > summary + * > .card,
+.detail-item > .card {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    border-radius: 0;
+    padding: 0 12px 12px;
+    margin: 0;
+}
+
+.detail-item > summary + * > .card > h2:first-child,
+.detail-item > summary + * > .card > .card-header:first-child > h2 {
+    display: none;
+}
+
+/* The ? help button stays, on the right. */
+.detail-item > summary + * > .card > .card-header:first-child {
+    justify-content: flex-end;
+    margin: 0 0 -8px;
+}
+
+.detail-item > summary + div:empty::before {
+    padding: 0 12px 12px;
+}
+
+.detail-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.cash-withdraw-banner .detail-label { margin-bottom: 4px; }
+
+.cash-withdraw-note {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.funding-row .label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.funding-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.funding-row.funding-total {
+    border-top: 1px solid var(--border);
+    border-bottom: none;
+    font-weight: 600;
+}
+
+/* TEST / PERSONAL switch lives in the header, not over cards. */
+.hero-header {
+    position: relative;
+    padding-right: 56px;
+}
+
+#environmentToggle,
+#environmentToggle:hover {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: auto;
+    transform: none;
+}
+
+/* Let the last card scroll clear of the back-to-top button. */
+body {
+    padding-bottom: 88px;
+}
+
+/* ".card .card" (above) strips nested cards to padding 0, which
+   left opened detail cards flush with the edge. */
+.advisor-details .detail-item .card {
+    padding: 0 12px 12px !important;
+}
+
+.advisor-details .detail-item .card .card {
+    padding: 0 !important;
+}
