@@ -380,9 +380,19 @@ async function toggleMonthlyPlanStep(planId, stepId, completed) {
         // Ignore an older reply if another tick happened since.
         if (seq !== monthlyPlanState.requestSeq) return;
 
-        storeMonthlyPlan(
-            applyMonthlyPlanProgress(saved)
-        );
+        const storedPlan =
+            storeMonthlyPlan(
+                applyMonthlyPlanProgress(saved)
+            );
+
+        // Advisor Memory tie-in (advisorMemory.js): a finished plan
+        // completes its matching recommendation; otherwise just
+        // refresh the step count shown on the advisor card.
+        if (storedPlan.status === MonthlyPlanStatus.COMPLETED) {
+            completeRecommendationsFromPlan(storedPlan);
+        } else {
+            loadAdvisorDashboard();
+        }
 
     } catch (error) {
 

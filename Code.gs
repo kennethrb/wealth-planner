@@ -94,6 +94,48 @@ const MONTHLY_PLAN_TEXT_COLUMNS = [
   "Execution Steps"
 ];
 
+// AdvisorMemory storage (DATA_MODEL_REGISTRY: Advisor Memory).
+// The first six columns are the original ones; the rest are added
+// to the right automatically (TEST and PERSONAL), so existing rows
+// and Recommendation IDs stay exactly as they are.
+const ADVISOR_MEMORY_HEADERS = [
+  "Recommendation ID",
+  "Created Date",
+  "Recommendation",
+  "Confidence",
+  "Status",
+  "Outcome",
+  "Recommendation Type",
+  "Reason",
+  "Priority Rank",
+  "Status Date",
+  "Completed Via",
+  "Baseline Snapshot",
+  "Outcome Metric",
+  "Outcome Snapshot",
+  "Measured Date",
+  "Metric Change",
+  "Wealth Impact",
+  "Outcome Result"
+];
+
+const ADVISOR_MEMORY_TEXT_COLUMNS = [
+  "Recommendation ID",
+  "Recommendation Type",
+  "Baseline Snapshot",
+  "Outcome Snapshot",
+  "Outcome Metric"
+];
+
+// Advisor Memory execution status (mirrors AdvisorMemoryStatus
+// in intelligence.js).
+const ADVISOR_MEMORY_STATUS = {
+  PENDING: "PENDING",
+  COMPLETED: "COMPLETED",
+  DEFERRED: "DEFERRED",
+  IGNORED: "IGNORED"
+};
+
 // Monthly Wealth Plan status enum (mirrors MonthlyPlanStatus
 // in monthlyWealthPlanEngine.js).
 const MONTHLY_PLAN_STATUS = {
@@ -232,6 +274,10 @@ function routeRequest(params) {
           return addAdvisorMemory(params);
       case "updateAdvisorMemory":
           return updateAdvisorMemory(params);
+      case "saveAdvisorRecommendations":
+          return createJsonResponse(saveAdvisorRecommendations(params));
+      case "recordAdvisorOutcomes":
+          return createJsonResponse(recordAdvisorOutcomes(params));
       case "getMonthlyPlans":
           return createJsonResponse(getMonthlyPlans(params.mode));
       case "saveMonthlyPlan":
@@ -1239,43 +1285,201 @@ function generateSingleBill(params)
 }
 
 
+/* ===================================================
+    3a. ADVISOR MEMORY
+    Every advisor recommendation, its execution state, and
+    the measured change in wealth after it was acted on.
+=================================================== */
+
+// Creates the AdvisorMemory tab (with headers) when it is missing,
+// and adds any missing header columns to an existing tab.
+// Existing columns and rows are never moved or renamed.
+function ensureAdvisorMemorySheet(mode) {
+  return ensureSheetWithHeaders(
+      SHEET_ADVISOR_MEMORY,
+      ADVISOR_MEMORY_HEADERS,
+      mode
+  );
+}
+
+// Run once from the Apps Script editor to add the new columns in
+// both spreadsheets right away (optional: the app also does it
+// on first load in each mode).
+function setupAdvisorMemorySheets() {
+  ensureAdvisorMemorySheet("TEST");
+  ensureAdvisorMemorySheet("PERSONAL");
+}
+
+function parseAdvisorJsonObject(value) {
+
+  if (value && typeof value === "object" && !(value instanceof Date)) {
+    return value;
+  }
+
+  try {
+
+    const parsed =
+        JSON.parse(value || "null");
+
+    return parsed && typeof parsed === "object"
+        ? parsed
+        : null;
+
+  } catch (err) {
+
+    return null;
+  }
+}
+
+function advisorDateToString(value) {
+
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  return String(value || "");
+}
+
+function advisorNumberOrNull(value) {
+
+  if (value === "" || value === null || value === undefined) {
+    return null;
+  }
+
+  const number = Number(value);
+
+  return isNaN(number) ? null : number;
+}
+
+function advisorMemoryFromRow(row) {
+
+  return {
+
+    recommendationId:
+        String(row["Recommendation ID"] || ""),
+
+    createdDate:
+        advisorDateToString(row["Created Date"]),
+
+    recommendation:
+        String(row["Recommendation"] || ""),
+
+    confidence:
+        Number(row["Confidence"] || 0),
+
+    status:
+        String(
+            row["Status"] ||
+            ADVISOR_MEMORY_STATUS.PENDING
+        ),
+
+    outcome:
+        String(row["Outcome"] || ""),
+
+    recommendationType:
+        String(row["Recommendation Type"] || ""),
+
+    reason:
+        String(row["Reason"] || ""),
+
+    priorityRank:
+        Number(row["Priority Rank"] || 0),
+
+    statusDate:
+        advisorDateToString(row["Status Date"]),
+
+    completedVia:
+        String(row["Completed Via"] || ""),
+
+    baselineSnapshot:
+        parseAdvisorJsonObject(row["Baseline Snapshot"]),
+
+    outcomeMetric:
+        String(row["Outcome Metric"] || ""),
+
+    outcomeSnapshot:
+        parseAdvisorJsonObject(row["Outcome Snapshot"]),
+
+    measuredDate:
+        advisorDateToString(row["Measured Date"]),
+
+    metricChange:
+        advisorNumberOrNull(row["Metric Change"]),
+
+    wealthImpact:
+        advisorNumberOrNull(row["Wealth Impact"]),
+
+    outcomeResult:
+        String(row["Outcome Result"] || "")
+  };
+}
+
 function getAdvisorMemory(mode) {
+
+    ensureAdvisorMemorySheet(mode);
 
     return getSheetObjects(
         SHEET_ADVISOR_MEMORY,
         mode
-    ).map(row => ({
-
-        recommendationId:
-            row["Recommendation ID"] || "",
-
-        createdDate:
-            row["Created Date"] || "",
-
-        recommendation:
-            row["Recommendation"] || "",
-
-        confidence:
-            Number(
-                row["Confidence"] || 0
-            ),
-
-        status:
-            row["Status"] || "PENDING",
-
-        outcome:
-            row["Outcome"] || ""
-
-    }));
+    )
+    .filter(row => row["Recommendation ID"])
+    .map(advisorMemoryFromRow);
 }
 
+// Reads every AdvisorMemory row with its sheet row number.
+function readAdvisorMemoryRows(sheet, cols) {
+
+  const values =
+      sheet.getDataRange().getValues();
+
+  const rows = [];
+
+  for (let i = 1; i < values.length; i++) {
+
+    const row = {};
+
+    Object.keys(cols).forEach(header => {
+      row[header] = values[i][cols[header] - 1];
+    });
+
+    if (!row["Recommendation ID"]) continue;
+
+    rows.push({ rowNumber: i + 1, row: row });
+  }
+
+  return rows;
+}
+
+function writeAdvisorMemoryRow(sheet, cols, rowNumber, record) {
+
+  const row =
+      new Array(sheet.getLastColumn()).fill("");
+
+  Object.keys(record).forEach(header => {
+    if (cols[header]) {
+      row[cols[header] - 1] = record[header];
+    }
+  });
+
+  ADVISOR_MEMORY_TEXT_COLUMNS.forEach(header => {
+    if (cols[header]) {
+      sheet
+          .getRange(rowNumber, cols[header])
+          .setNumberFormat("@");
+    }
+  });
+
+  sheet
+      .getRange(rowNumber, 1, 1, row.length)
+      .setValues([row]);
+}
+
+// Older single-recommendation save (kept so an older copy of the
+// website keeps working against this Code.gs).
 function addAdvisorMemory(data) {
 
     const sheet =
-        getModeSheet(
-            SHEET_ADVISOR_MEMORY,
-            data.mode
-        );
+        ensureAdvisorMemorySheet(data.mode);
 
     const cols =
         getColumnIndexMap(
@@ -1283,54 +1487,161 @@ function addAdvisorMemory(data) {
             data.mode
         );
 
-    const row =
-        new Array(
-            sheet.getLastColumn()
-        ).fill("");
-
-    const id =
-        generatePrefixedId("ADV");
-
-    row[
-        cols["Recommendation ID"] - 1
-    ] = id;
-
-    row[
-        cols["Created Date"] - 1
-    ] = new Date();
-
-    row[
-        cols["Recommendation"] - 1
-    ] = data.recommendation;
-
-    row[
-        cols["Confidence"] - 1
-    ] = Number(
-        data.confidence || 0
+    writeAdvisorMemoryRow(
+        sheet,
+        cols,
+        sheet.getLastRow() + 1,
+        {
+          "Recommendation ID": generatePrefixedId("ADV"),
+          "Created Date": new Date(),
+          "Recommendation": data.recommendation || "",
+          "Confidence": Number(data.confidence || 0),
+          "Status": ADVISOR_MEMORY_STATUS.PENDING,
+          "Outcome": ""
+        }
     );
-
-    row[
-        cols["Status"] - 1
-    ] = "PENDING";
-
-    row[
-        cols["Outcome"] - 1
-    ] = "";
-
-    sheet.appendRow(row);
 
     return createJsonResponse({
         success: true
     });
 }
 
+// Saves every current recommendation in one call, each with the
+// same baseline snapshot of wealth metrics.
+//
+// A recommendation is skipped when the same recommendation type
+// (or, for rows saved before types existed, the same text) is
+// still PENDING, or was saved less than repeatAfterDays ago.
+// repeatAfterDays comes from the website's CONFIG.advisor.memory.
+function saveAdvisorRecommendations(params) {
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+
+    const recommendations =
+        parseMonthlyPlanJson(params.recommendations);
+
+    const baselineSnapshot =
+        parseAdvisorJsonObject(params.baselineSnapshot);
+
+    const repeatAfterDays =
+        Math.max(0, Number(params.repeatAfterDays || 0));
+
+    const sheet =
+        ensureAdvisorMemorySheet(params.mode);
+
+    const cols =
+        getColumnIndexMap(
+            SHEET_ADVISOR_MEMORY,
+            params.mode
+        );
+
+    const existing =
+        readAdvisorMemoryRows(sheet, cols)
+          .map(item => item.row);
+
+    const now = new Date();
+
+    const repeatAfterMs =
+        repeatAfterDays * 24 * 60 * 60 * 1000;
+
+    const created = [];
+
+    recommendations.forEach((rec, index) => {
+
+      const type =
+          String(rec.type || "").trim();
+
+      const title =
+          String(rec.title || "").trim();
+
+      if (!type || !title) return;
+
+      const blocked =
+          existing.some(row => {
+
+            const rowType =
+                String(row["Recommendation Type"] || "").trim();
+
+            const sameRecommendation =
+                rowType
+                  ? rowType === type
+                  : String(row["Recommendation"] || "").trim() === title;
+
+            if (!sameRecommendation) return false;
+
+            const status =
+                String(row["Status"] || ADVISOR_MEMORY_STATUS.PENDING);
+
+            if (status === ADVISOR_MEMORY_STATUS.PENDING) {
+              return true;
+            }
+
+            const createdDate =
+                row["Created Date"] instanceof Date
+                  ? row["Created Date"]
+                  : new Date(row["Created Date"]);
+
+            return (
+              !isNaN(createdDate.getTime()) &&
+              now.getTime() - createdDate.getTime() < repeatAfterMs
+            );
+          });
+
+      if (blocked) return;
+
+      const record = {
+        "Recommendation ID": generatePrefixedId("ADV"),
+        "Created Date": now,
+        "Recommendation": title,
+        "Confidence": Number(rec.confidence || 0),
+        "Status": ADVISOR_MEMORY_STATUS.PENDING,
+        "Outcome": "",
+        "Recommendation Type": type,
+        "Reason": String(rec.reason || ""),
+        "Priority Rank": Number(rec.rank || index + 1),
+        "Status Date": "",
+        "Completed Via": "",
+        "Baseline Snapshot":
+            baselineSnapshot ? JSON.stringify(baselineSnapshot) : "",
+        "Outcome Metric": String(rec.outcomeMetric || ""),
+        "Outcome Snapshot": "",
+        "Measured Date": "",
+        "Metric Change": "",
+        "Wealth Impact": "",
+        "Outcome Result": ""
+      };
+
+      writeAdvisorMemoryRow(
+          sheet,
+          cols,
+          sheet.getLastRow() + 1,
+          record
+      );
+
+      existing.push(record);
+      created.push(advisorMemoryFromRow(record));
+    });
+
+    return {
+      success: true,
+      created: created
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Sets a recommendation's status (COMPLETED / DEFERRED / IGNORED /
+// PENDING) and stamps Status Date, which starts the measurement
+// window. completedVia is MANUAL or MONTHLY_PLAN.
 function updateAdvisorMemory(data) {
 
     const sheet =
-        getModeSheet(
-            SHEET_ADVISOR_MEMORY,
-            data.mode
-        );
+        ensureAdvisorMemorySheet(data.mode);
 
     const cols =
         getColumnIndexMap(
@@ -1338,52 +1649,148 @@ function updateAdvisorMemory(data) {
             data.mode
         );
 
-    const values =
-        sheet.getDataRange().getValues();
+    const status =
+        String(data.status || "").trim();
 
-    const idCol =
-        cols["Recommendation ID"] - 1;
+    if (!ADVISOR_MEMORY_STATUS[status]) {
 
-    for (let i = 1; i < values.length; i++) {
-
-        if (
-            String(values[i][idCol]).trim() ===
-            String(data.recommendationId).trim()
-        ) {
-
-            if (cols["Status"]) {
-
-                sheet.getRange(
-                    i + 1,
-                    cols["Status"]
-                ).setValue(
-                    data.status
-                );
-            }
-
-            if (
-                cols["Outcome"] &&
-                data.outcome
-            ) {
-
-                sheet.getRange(
-                    i + 1,
-                    cols["Outcome"]
-                ).setValue(
-                    data.outcome
-                );
-            }
-
-            return createJsonResponse({
-                success: true
-            });
-        }
+      return createJsonResponse({
+          success: false,
+          error: "Unknown status: " + status
+      });
     }
 
+    const found =
+        readAdvisorMemoryRows(sheet, cols)
+          .find(item =>
+              String(item.row["Recommendation ID"]).trim() ===
+              String(data.recommendationId).trim()
+          );
+
+    if (!found) {
+
+      return createJsonResponse({
+          success: false,
+          error: "Recommendation not found"
+      });
+    }
+
+    const statusDate =
+        status === ADVISOR_MEMORY_STATUS.PENDING
+          ? ""
+          : new Date();
+
+    sheet
+        .getRange(found.rowNumber, cols["Status"])
+        .setValue(status);
+
+    sheet
+        .getRange(found.rowNumber, cols["Status Date"])
+        .setValue(statusDate);
+
+    const completedVia =
+        status === ADVISOR_MEMORY_STATUS.COMPLETED
+          ? String(data.completedVia || "MANUAL")
+          : "";
+
+    sheet
+        .getRange(found.rowNumber, cols["Completed Via"])
+        .setValue(completedVia);
+
+    if (data.outcome && data.outcome !== "undefined") {
+
+      sheet
+          .getRange(found.rowNumber, cols["Outcome"])
+          .setValue(data.outcome);
+
+      found.row["Outcome"] = data.outcome;
+    }
+
+    found.row["Status"] = status;
+    found.row["Status Date"] = statusDate;
+    found.row["Completed Via"] = completedVia;
+
     return createJsonResponse({
-        success: false,
-        error: "Recommendation not found"
+        success: true,
+        record: advisorMemoryFromRow(found.row)
     });
+}
+
+// Stores measured outcomes. Each outcome is written once: a row
+// that already has a Measured Date is left as it is.
+function recordAdvisorOutcomes(params) {
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+
+    const outcomes =
+        parseMonthlyPlanJson(params.outcomes);
+
+    const sheet =
+        ensureAdvisorMemorySheet(params.mode);
+
+    const cols =
+        getColumnIndexMap(
+            SHEET_ADVISOR_MEMORY,
+            params.mode
+        );
+
+    const rows =
+        readAdvisorMemoryRows(sheet, cols);
+
+    const updated = [];
+
+    outcomes.forEach(outcome => {
+
+      const found =
+          rows.find(item =>
+              String(item.row["Recommendation ID"]).trim() ===
+              String(outcome.recommendationId || "").trim()
+          );
+
+      if (!found || found.row["Measured Date"]) return;
+
+      const values = {
+        "Outcome": String(outcome.outcome || ""),
+        "Outcome Metric": String(outcome.outcomeMetric || ""),
+        "Outcome Snapshot":
+            outcome.outcomeSnapshot
+              ? JSON.stringify(outcome.outcomeSnapshot)
+              : "",
+        "Measured Date": new Date(),
+        "Metric Change": Number(outcome.metricChange || 0),
+        "Wealth Impact": Number(outcome.wealthImpact || 0),
+        "Outcome Result": String(outcome.outcomeResult || "")
+      };
+
+      Object.keys(values).forEach(header => {
+
+        if (ADVISOR_MEMORY_TEXT_COLUMNS.indexOf(header) !== -1) {
+          sheet
+              .getRange(found.rowNumber, cols[header])
+              .setNumberFormat("@");
+        }
+
+        sheet
+            .getRange(found.rowNumber, cols[header])
+            .setValue(values[header]);
+
+        found.row[header] = values[header];
+      });
+
+      updated.push(advisorMemoryFromRow(found.row));
+    });
+
+    return {
+      success: true,
+      updated: updated
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ===================================================
@@ -1391,23 +1798,23 @@ function updateAdvisorMemory(data) {
     One saved plan per financial month, with step progress.
 =================================================== */
 
-// Creates the MonthlyPlans tab (with headers) when it is missing,
-// and adds any missing header columns to an existing tab.
-function ensureMonthlyPlanSheet(mode) {
+// Creates a tab (with headers) when it is missing, and adds any
+// missing header columns to the right of an existing tab.
+function ensureSheetWithHeaders(sheetName, headers, mode) {
 
   const spreadsheet =
       getSpreadsheet(mode);
 
   let sheet =
       spreadsheet.getSheetByName(
-          SHEET_MONTHLY_PLANS
+          sheetName
       );
 
   if (!sheet) {
 
     sheet =
         spreadsheet.insertSheet(
-            SHEET_MONTHLY_PLANS
+            sheetName
         );
   }
 
@@ -1423,7 +1830,7 @@ function ensureMonthlyPlanSheet(mode) {
         : [];
 
   const missing =
-      MONTHLY_PLAN_HEADERS.filter(
+      headers.filter(
           h => existing.indexOf(h) === -1
       );
 
@@ -1443,6 +1850,16 @@ function ensureMonthlyPlanSheet(mode) {
   }
 
   return sheet;
+}
+
+// Creates the MonthlyPlans tab (with headers) when it is missing,
+// and adds any missing header columns to an existing tab.
+function ensureMonthlyPlanSheet(mode) {
+  return ensureSheetWithHeaders(
+      SHEET_MONTHLY_PLANS,
+      MONTHLY_PLAN_HEADERS,
+      mode
+  );
 }
 
 // Run once from the Apps Script editor to create the tab in

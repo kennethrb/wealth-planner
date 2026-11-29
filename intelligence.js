@@ -1283,7 +1283,9 @@ function loadMonthlyWealthBrief() {
     window.qaWealthBrief = brief;
     window.qaExecutiveBrief =
         executiveBrief;
-    saveAdvisorRecommendation(brief);
+    // Save every current recommendation and measure due outcomes
+    // (advisorMemory.js). Runs in the background.
+    syncAdvisorMemory();
     logQATrace("DI-015", "loadMonthlyWealthBrief", {}, {
         headline: brief.headline,
         confidenceLevel: brief.confidenceLevel,
@@ -5294,125 +5296,5 @@ function getTotalRecurringBills() {
         (sum, bill) => sum + Number(bill.defaultAmount || 0), 0);
 }
 
-async function saveAdvisorRecommendation(brief) {
-    if (!brief.headline) return;
-    const latest = appData.advisorMemory?.slice(-1)[0];
-    if (latest && latest.recommendation === brief.headline) {
-        return;
-    }
-    await apiPost("addAdvisorMemory", {
-        mode: appMode,
-        recommendation: brief.headline,
-        confidence: brief.confidenceScore
-    });
-}
-
-function getLatestAdvisorMemory() {
-    const history = appData.advisorMemory || [];
-    if (!history.length) return null;
-    return history[history.length - 1];
-}
-
-function getAdvisorEffectiveness() {
-    const history = appData.advisorMemory || [];
-    const total = history.length;
-    const completed = history.filter(item => item.status === "COMPLETED").length;
-    const deferred = history.filter(item => item.status === "DEFERRED").length;
-    const ignored = history.filter(item => item.status === "IGNORED").length;
-    const pending = history.filter(item => item.status === "PENDING").length;
-    const successRate = total > 0 ? Math.round(
-        (completed / total) * 100) : 0;
-    const effectivenessBands = CONFIG.advisor.memoryEffectiveness;
-    const effectivenessLevel = successRate >= effectivenessBands.high ? "HIGH" : successRate >= effectivenessBands.medium ? "MEDIUM" : "LOW";
-    return {
-        total,
-        completed,
-        deferred,
-        ignored,
-        pending,
-        successRate,
-        effectivenessLevel
-    };
-}
-
-function getMonthlyWealthReview() {
-    const history = appData.advisorMemory || [];
-    const effectiveness = getAdvisorEffectiveness();
-    const executed = history.filter(item => item.status === "COMPLETED");
-    const deferred = history.filter(item => item.status === "DEFERRED");
-    const ignored = history.filter(item => item.status === "IGNORED");
-    const latestOutcome = executed.length ? executed[executed.length - 1] : null;
-    const currentAdvisor = getMonthlyWealthBrief();
-    return {
-        executed: executed.length,
-        deferred: deferred.length,
-        ignored: ignored.length,
-        successRate: effectiveness.successRate,
-        advisorPerformance: effectiveness.effectivenessLevel,
-        topOutcome: latestOutcome?.outcome || "No outcomes recorded",
-        nextFocus: currentAdvisor.headline || "No recommendation available",
-        wealthImpactCreated:
-            executed.length *
-            5000
-    };
-}
-
-function getRecommendationOutcome(recommendation) {
-    if (!recommendation) {
-        return {
-            outcome: "Completed",
-            wealthImpact: "No impact recorded"
-        };
-    }
-    const text = String(recommendation.recommendation || "").toLowerCase();
-    if (text.includes("liquidity")) {
-        return {
-            outcome: "Protection Gap Addressed",
-            wealthImpact: "Reduced cash flow risk"
-        };
-    }
-    if (text.includes("emergency")) {
-        return {
-            outcome: "Emergency Fund Strengthened",
-            wealthImpact: "Improved financial resilience"
-        };
-    }
-    if (text.includes("debt")) {
-        return {
-            outcome: "Debt Position Improved",
-            wealthImpact: "Reduced future interest burden"
-        };
-    }
-    if (text.includes("goal")) {
-        return {
-            outcome: "Goal Progress Accelerated",
-            wealthImpact: "Faster goal completion"
-        };
-    }
-    if (text.includes("invest")) {
-        return {
-            outcome: "Capital Deployed",
-            wealthImpact: "Long-term wealth growth potential"
-        };
-    }
-    return {
-        outcome: "Recommendation Executed",
-        wealthImpact: "Positive wealth behavior recorded"
-    };
-}
-
-async function updateAdvisorStatus(
-    recommendationId,
-    status,
-    outcome = ""
-) {
-    await apiPost("updateAdvisorMemory", {
-        mode: appMode,
-        recommendationId,
-        status,
-        outcome
-    });
-    await loadData();
-
-    loadAdvisorDashboard();
-}
+// Advisor Memory (saving recommendations, execution state,
+// measured outcomes and effectiveness) lives in advisorMemory.js.

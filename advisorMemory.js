@@ -1,0 +1,957 @@
+// ==================== FILE: advisorMemory.js ====================
+//
+// Advisor Memory (DATA_MODEL_REGISTRY: Advisor Memory,
+// owner: Advisor Intelligence Domain).
+//
+// 1. Every ranked recommendation is saved, with a snapshot of
+//    your wealth metrics at that moment (the baseline).
+// 2. You mark it Completed, Deferred or Ignored (or finish the
+//    matching Monthly Plan, which marks it Completed).
+// 3. After CONFIG.advisor.memory.measurementWindowDays, the same
+//    metrics are captured again and the real change is stored as
+//    the outcome. Advisor effectiveness is built from those
+//    measured outcomes, not from fixed text.
+//
+// Policy lives in CONFIG.advisor.memory (advisor.config.js).
+
+const AdvisorMemoryStatus = {
+    PENDING: "PENDING",
+    COMPLETED: "COMPLETED",
+    DEFERRED: "DEFERRED",
+    IGNORED: "IGNORED"
+};
+
+const AdvisorOutcomeResult = {
+    IMPROVED: "IMPROVED",
+    NO_CHANGE: "NO_CHANGE",
+    WORSENED: "WORSENED"
+};
+
+const AdvisorCompletedVia = {
+    MANUAL: "MANUAL",
+    MONTHLY_PLAN: "MONTHLY_PLAN"
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const advisorMemoryState = {
+    pendingSave: null,
+    pendingMeasure: null
+};
+
+function getAdvisorMemoryPolicy() {
+    return CONFIG.advisor.memory;
+}
+
+function getAdvisorMemoryHistory() {
+    return appData.advisorMemory || [];
+}
+
+function storeAdvisorMemoryRecords(records = []) {
+
+    if (!appData.advisorMemory) {
+        appData.advisorMemory = [];
+    }
+
+    records.forEach(record => {
+
+        const index =
+            appData.advisorMemory.findIndex(
+                item => item.recommendationId === record.recommendationId
+            );
+
+        if (index >= 0) {
+            appData.advisorMemory[index] = record;
+        } else {
+            appData.advisorMemory.push(record);
+        }
+    });
+}
+
+function parseAdvisorDate(value) {
+
+    if (!value) return null;
+
+    const date = new Date(value);
+
+    return isNaN(date.getTime()) ? null : date;
+}
+
+function daysBetween(from, to) {
+    return Math.floor((to.getTime() - from.getTime()) / DAY_MS);
+}
+
+function roundMetric(value) {
+    return Math.round(Number(value || 0) * 100) / 100;
+}
+
+// ==================== SNAPSHOTS ====================
+//
+// Operational context: current balances only (AI-001), so a
+// snapshot never depends on the month being viewed.
+
+function getWealthMetricsSnapshot() {
+
+    const accounts = appData.accounts || [];
+
+    let assets = 0;
+    let liabilities = 0;
+    let investedAssets = 0;
+
+    accounts.forEach(account => {
+
+        const balance =
+            Number(account.currentBalance ?? account.balance ?? 0);
+
+        if (account.netWorthType === "Asset") {
+
+            assets += balance;
+
+            if (account.assetClass === "Investment") {
+                investedAssets += balance;
+            }
+        }
+
+        if (account.netWorthType === "Liability") {
+            liabilities += balance;
+        }
+    });
+
+    let protectionGap = 0;
+
+    try {
+
+        const position = getCapitalPosition();
+
+        protectionGap =
+            Math.max(
+                0,
+                Number(position.bufferTarget || 0) -
+                Number(position.availableCash || 0)
+            );
+
+    } catch (error) {
+        console.warn("Protection gap unavailable for snapshot", error);
+    }
+
+    const goalSavings =
+        (appData.goals || [])
+            .filter(goal =>
+                String(goal.status || "").toUpperCase() !== "ARCHIVED"
+            )
+            .reduce(
+                (sum, goal) => sum + getGoalCurrent(goal),
+                0
+            );
+
+    return {
+        capturedAt: new Date().toISOString(),
+        netWorth: roundMetric(assets - liabilities),
+        liquidCash: roundMetric(getTotalLiquidAssets(accounts)),
+        protectionGap: roundMetric(protectionGap),
+        goalSavings: roundMetric(goalSavings),
+        investedAssets: roundMetric(investedAssets),
+        totalDebt: roundMetric(liabilities)
+    };
+}
+
+function getOutcomeMetricKey(record) {
+
+    const policy = getAdvisorMemoryPolicy();
+
+    const key =
+        record.outcomeMetric ||
+        policy.outcomeMetricByType[record.recommendationType] ||
+        policy.outcomeMetricByType.DEFAULT;
+
+    return policy.metrics[key]
+        ? key
+        : policy.outcomeMetricByType.DEFAULT;
+}
+
+// Compares a record's baseline with a later snapshot.
+// Returns null when the record has no baseline (saved before
+// measuring started).
+function compareWithBaseline(record, snapshot) {
+
+    const baseline = record.baselineSnapshot;
+
+    if (!baseline || !snapshot) return null;
+
+    const policy = getAdvisorMemoryPolicy();
+    const metricKey = getOutcomeMetricKey(record);
+    const metric = policy.metrics[metricKey];
+
+    if (
+        baseline[metricKey] === undefined ||
+        snapshot[metricKey] === undefined
+    ) {
+        return null;
+    }
+
+    const metricChange =
+        roundMetric(snapshot[metricKey] - baseline[metricKey]);
+
+    const wealthImpact =
+        roundMetric(
+            Number(snapshot.netWorth || 0) -
+            Number(baseline.netWorth || 0)
+        );
+
+    const signedBenefit =
+        metric.betterWhen === "LOWER"
+            ? -metricChange
+            : metricChange;
+
+    let outcomeResult = AdvisorOutcomeResult.NO_CHANGE;
+
+    if (Math.abs(metricChange) > policy.noChangeTolerance) {
+        outcomeResult =
+            signedBenefit > 0
+                ? AdvisorOutcomeResult.IMPROVED
+                : AdvisorOutcomeResult.WORSENED;
+    }
+
+    return {
+        outcomeMetric: metricKey,
+        metricLabel: metric.label,
+        metricChange,
+        wealthImpact,
+        outcomeResult
+    };
+}
+
+function formatSignedCurrency(value) {
+
+    const amount = Number(value || 0);
+
+    if (amount === 0) return formatCurrency(0);
+
+    return `${amount > 0 ? "+" : "−"}${formatCurrency(Math.abs(amount))}`;
+}
+
+function describeComparison(comparison, days) {
+
+    if (!comparison) return "";
+
+    const change =
+        comparison.metricChange === 0
+            ? "unchanged"
+            : `${comparison.metricChange > 0 ? "up" : "down"} ${formatCurrency(Math.abs(comparison.metricChange))}`;
+
+    const period =
+        days !== undefined && days !== null
+            ? ` over ${days} day${days === 1 ? "" : "s"}`
+            : "";
+
+    return `${comparison.metricLabel} ${change}${period}` +
+        (comparison.outcomeMetric === "netWorth"
+            ? ""
+            : `, net worth ${formatSignedCurrency(comparison.wealthImpact)}`);
+}
+
+// ==================== SAVING RECOMMENDATIONS ====================
+
+function getRecommendationsToRecord() {
+
+    const policy = getAdvisorMemoryPolicy();
+
+    return getRankedRecommendations()
+        .filter(rec =>
+            rec?.id &&
+            rec?.title &&
+            !policy.skipRecommendationTypes.includes(rec.id)
+        )
+        .map((rec, index) => ({
+            type: rec.id,
+            title: String(rec.title),
+            reason: rec.reason || "",
+            rank: index + 1,
+            confidence:
+                getRecommendationConfidence(rec)?.score || 0,
+            outcomeMetric:
+                policy.outcomeMetricByType[rec.id] ||
+                policy.outcomeMetricByType.DEFAULT
+        }));
+}
+
+// Same rule Code.gs applies, checked here first so no request is
+// sent when nothing is new.
+function isRecommendationAlreadyRecorded(rec, history, now) {
+
+    const repeatAfterMs =
+        getAdvisorMemoryPolicy().repeatAfterDays * DAY_MS;
+
+    return history.some(item => {
+
+        const same =
+            item.recommendationType
+                ? item.recommendationType === rec.type
+                : String(item.recommendation || "").trim() === rec.title.trim();
+
+        if (!same) return false;
+
+        if ((item.status || AdvisorMemoryStatus.PENDING) === AdvisorMemoryStatus.PENDING) {
+            return true;
+        }
+
+        const created = parseAdvisorDate(item.createdDate);
+
+        return created && now.getTime() - created.getTime() < repeatAfterMs;
+    });
+}
+
+// Saves every current recommendation that is not already open.
+// Resolves to true when new records were added.
+function saveAdvisorRecommendations() {
+
+    if (advisorMemoryState.pendingSave) {
+        return advisorMemoryState.pendingSave;
+    }
+
+    const now = new Date();
+    const history = getAdvisorMemoryHistory();
+
+    const toRecord =
+        getRecommendationsToRecord()
+            .filter(rec => !isRecommendationAlreadyRecorded(rec, history, now));
+
+    if (!toRecord.length) {
+        return Promise.resolve(false);
+    }
+
+    advisorMemoryState.pendingSave =
+        apiPost("saveAdvisorRecommendations", {
+            mode: appMode,
+            recommendations: JSON.stringify(toRecord),
+            baselineSnapshot: JSON.stringify(getWealthMetricsSnapshot()),
+            repeatAfterDays: getAdvisorMemoryPolicy().repeatAfterDays
+        })
+        .then(response => response.json())
+        .then(result => {
+
+            if (!result || result.success !== true) {
+                throw new Error(result?.error || "saveAdvisorRecommendations failed");
+            }
+
+            storeAdvisorMemoryRecords(result.created || []);
+
+            return (result.created || []).length > 0;
+        })
+        .catch(error => {
+            console.error("Failed to save advisor recommendations:", error);
+            return false;
+        })
+        .finally(() => {
+            advisorMemoryState.pendingSave = null;
+        });
+
+    return advisorMemoryState.pendingSave;
+}
+
+// ==================== MEASURING OUTCOMES ====================
+
+function getMeasurementDueDate(record) {
+
+    const statusDate = parseAdvisorDate(record.statusDate);
+
+    if (!statusDate) return null;
+
+    return new Date(
+        statusDate.getTime() +
+        getAdvisorMemoryPolicy().measurementWindowDays * DAY_MS
+    );
+}
+
+function isAwaitingMeasurement(record) {
+    return (
+        record.status !== AdvisorMemoryStatus.PENDING &&
+        !!record.baselineSnapshot &&
+        !record.measuredDate &&
+        !!parseAdvisorDate(record.statusDate)
+    );
+}
+
+function isMeasurementDue(record, now = new Date()) {
+
+    if (!isAwaitingMeasurement(record)) return false;
+
+    const due = getMeasurementDueDate(record);
+
+    return !!due && now >= due;
+}
+
+// Measures every resolved recommendation whose window has passed.
+// Resolves to true when outcomes were stored.
+function measureDueAdvisorOutcomes() {
+
+    if (advisorMemoryState.pendingMeasure) {
+        return advisorMemoryState.pendingMeasure;
+    }
+
+    const now = new Date();
+
+    const due =
+        getAdvisorMemoryHistory()
+            .filter(record => isMeasurementDue(record, now));
+
+    if (!due.length) {
+        return Promise.resolve(false);
+    }
+
+    const snapshot = getWealthMetricsSnapshot();
+
+    const outcomes =
+        due
+            .map(record => {
+
+                const comparison =
+                    compareWithBaseline(record, snapshot);
+
+                if (!comparison) return null;
+
+                const created =
+                    parseAdvisorDate(record.createdDate) || now;
+
+                return {
+                    recommendationId: record.recommendationId,
+                    outcomeSnapshot: snapshot,
+                    outcomeMetric: comparison.outcomeMetric,
+                    metricChange: comparison.metricChange,
+                    wealthImpact: comparison.wealthImpact,
+                    outcomeResult: comparison.outcomeResult,
+                    outcome: describeComparison(
+                        comparison,
+                        daysBetween(created, now)
+                    )
+                };
+            })
+            .filter(Boolean);
+
+    if (!outcomes.length) {
+        return Promise.resolve(false);
+    }
+
+    advisorMemoryState.pendingMeasure =
+        apiPost("recordAdvisorOutcomes", {
+            mode: appMode,
+            outcomes: JSON.stringify(outcomes)
+        })
+        .then(response => response.json())
+        .then(result => {
+
+            if (!result || result.success !== true) {
+                throw new Error(result?.error || "recordAdvisorOutcomes failed");
+            }
+
+            storeAdvisorMemoryRecords(result.updated || []);
+
+            return (result.updated || []).length > 0;
+        })
+        .catch(error => {
+            console.error("Failed to record advisor outcomes:", error);
+            return false;
+        })
+        .finally(() => {
+            advisorMemoryState.pendingMeasure = null;
+        });
+
+    return advisorMemoryState.pendingMeasure;
+}
+
+// Saves new recommendations and measures due outcomes, then
+// redraws the advisor card once if anything changed.
+function syncAdvisorMemory() {
+
+    Promise.all([
+        saveAdvisorRecommendations(),
+        measureDueAdvisorOutcomes()
+    ])
+    .then(([saved, measured]) => {
+        if ((saved || measured) && typeof loadAdvisorDashboard === "function") {
+            loadAdvisorDashboard();
+        }
+    });
+}
+
+// ==================== EXECUTION STATE ====================
+
+async function updateAdvisorStatus(
+    recommendationId,
+    status,
+    completedVia = AdvisorCompletedVia.MANUAL
+) {
+
+    try {
+
+        const response =
+            await apiPost("updateAdvisorMemory", {
+                mode: appMode,
+                recommendationId,
+                status,
+                completedVia
+            });
+
+        const result = await response.json();
+
+        if (!result || result.success !== true) {
+            throw new Error(result?.error || "updateAdvisorMemory failed");
+        }
+
+        if (result.record) {
+            storeAdvisorMemoryRecords([result.record]);
+        } else {
+            // Older Code.gs: reload to pick up the change.
+            await loadData();
+        }
+
+    } catch (error) {
+
+        console.error("Failed to update recommendation:", error);
+
+        showStatus(
+            "⚠ Couldn't save that recommendation status. Please try again.",
+            "warning"
+        );
+    }
+
+    loadAdvisorDashboard();
+}
+
+// Monthly Plan tie-in: finishing every step of a plan marks the
+// pending recommendation with the same action as Completed.
+async function completeRecommendationsFromPlan(plan) {
+
+    const enabled =
+        plan &&
+        plan.status === MonthlyPlanStatus.COMPLETED &&
+        getAdvisorMemoryPolicy().completeFromMonthlyPlan;
+
+    const matches =
+        !enabled
+            ? []
+            : getAdvisorMemoryHistory().filter(record =>
+                record.status === AdvisorMemoryStatus.PENDING &&
+                String(record.recommendation).trim() ===
+                String(plan.primaryAction || "").trim()
+            );
+
+    if (!matches.length) {
+        loadAdvisorDashboard();
+        return;
+    }
+
+    for (const record of matches) {
+        await updateAdvisorStatus(
+            record.recommendationId,
+            AdvisorMemoryStatus.COMPLETED,
+            AdvisorCompletedVia.MONTHLY_PLAN
+        );
+    }
+}
+
+function getPlanForRecommendation(record) {
+
+    const month = getViewMonth();
+    const year = getViewYear();
+
+    return (appData.monthlyPlans || []).find(plan =>
+        plan.financialMonth === month &&
+        Number(plan.financialYear) === Number(year) &&
+        String(plan.primaryAction || "").trim() ===
+        String(record.recommendation || "").trim()
+    );
+}
+
+// ==================== REVIEWS ====================
+
+function average(values) {
+
+    if (!values.length) return null;
+
+    return roundMetric(
+        values.reduce((sum, value) => sum + value, 0) / values.length
+    );
+}
+
+function summarizeAdvisorRecords(records) {
+
+    const count = status =>
+        records.filter(item => item.status === status).length;
+
+    const completed = count(AdvisorMemoryStatus.COMPLETED);
+    const deferred = count(AdvisorMemoryStatus.DEFERRED);
+    const ignored = count(AdvisorMemoryStatus.IGNORED);
+    const pending = count(AdvisorMemoryStatus.PENDING);
+
+    const measured =
+        records.filter(item => item.measuredDate && item.outcomeResult);
+
+    const measuredActed =
+        measured.filter(item => item.status === AdvisorMemoryStatus.COMPLETED);
+
+    const measuredSkipped =
+        measured.filter(item =>
+            item.status === AdvisorMemoryStatus.DEFERRED ||
+            item.status === AdvisorMemoryStatus.IGNORED
+        );
+
+    const improved =
+        measuredActed.filter(item =>
+            item.outcomeResult === AdvisorOutcomeResult.IMPROVED
+        ).length;
+
+    const total = records.length;
+
+    return {
+        total,
+        completed,
+        deferred,
+        ignored,
+        pending,
+        // % of recommendations you acted on.
+        executionRate:
+            total > 0 ? Math.round((completed / total) * 100) : 0,
+        measured: measured.length,
+        measuredActed: measuredActed.length,
+        improved,
+        // % of measured, acted-on recommendations that improved
+        // their outcome metric.
+        positiveOutcomeRate:
+            measuredActed.length > 0
+                ? Math.round((improved / measuredActed.length) * 100)
+                : null,
+        awaitingMeasurement:
+            records.filter(isAwaitingMeasurement).length,
+        avgWealthImpactActed:
+            average(measuredActed.map(item => Number(item.wealthImpact || 0))),
+        avgWealthImpactSkipped:
+            average(measuredSkipped.map(item => Number(item.wealthImpact || 0)))
+    };
+}
+
+function getAdvisorEffectiveness() {
+
+    const summary =
+        summarizeAdvisorRecords(getAdvisorMemoryHistory());
+
+    const policy = getAdvisorMemoryPolicy();
+    const bands = CONFIG.advisor.memoryEffectiveness;
+
+    let effectivenessLevel = "NOT YET MEASURED";
+
+    if (summary.measuredActed >= policy.minimumMeasuredForPerformance) {
+        effectivenessLevel =
+            summary.positiveOutcomeRate >= bands.high
+                ? "HIGH"
+                : summary.positiveOutcomeRate >= bands.medium
+                    ? "MEDIUM"
+                    : "LOW";
+    }
+
+    return {
+        ...summary,
+        // Kept for older callers: success rate is the acted-on rate.
+        successRate: summary.executionRate,
+        effectivenessLevel
+    };
+}
+
+function isInViewMonth(value) {
+
+    const date = parseAdvisorDate(value);
+
+    if (!date) return false;
+
+    return (
+        date.getFullYear() === Number(getViewYear()) &&
+        date.toLocaleString("en-US", { month: "short" }) === getViewMonth()
+    );
+}
+
+// Review of the month being viewed (analytics context).
+function getMonthlyWealthReview() {
+
+    const monthRecords =
+        getAdvisorMemoryHistory()
+            .filter(item => isInViewMonth(item.createdDate));
+
+    const summary =
+        summarizeAdvisorRecords(monthRecords);
+
+    const measuredThisMonth =
+        monthRecords
+            .filter(item => item.measuredDate && item.outcome)
+            .sort((a, b) =>
+                String(b.measuredDate).localeCompare(String(a.measuredDate))
+            );
+
+    const topOutcome =
+        measuredThisMonth.find(item =>
+            item.status === AdvisorMemoryStatus.COMPLETED &&
+            item.outcomeResult === AdvisorOutcomeResult.IMPROVED
+        ) ||
+        measuredThisMonth[0];
+
+    const currentAdvisor = getMonthlyWealthBrief();
+
+    return {
+        recommended: summary.total,
+        executed: summary.completed,
+        deferred: summary.deferred,
+        ignored: summary.ignored,
+        successRate: summary.executionRate,
+        awaitingMeasurement: summary.awaitingMeasurement,
+        topOutcome:
+            topOutcome
+                ? `${topOutcome.recommendation}: ${topOutcome.outcome}`
+                : "No outcomes measured yet",
+        nextFocus:
+            currentAdvisor.headline || "No recommendation available",
+        // Average measured net worth change after acting on this
+        // month's advice (null until something is measured).
+        wealthImpactCreated: summary.avgWealthImpactActed
+    };
+}
+
+// ==================== RENDERING ====================
+
+const AdvisorStatusIcon = {
+    COMPLETED: "✅",
+    DEFERRED: "⏸️",
+    IGNORED: "⚠️",
+    PENDING: "🟡"
+};
+
+function renderAdvisorStatusBadge(status) {
+
+    const safeStatus =
+        AdvisorStatusIcon[status] ? status : AdvisorMemoryStatus.PENDING;
+
+    return `<span class="advisor-status-badge advisor-status-${safeStatus.toLowerCase()}">
+        ${AdvisorStatusIcon[safeStatus]} ${safeStatus}
+    </span>`;
+}
+
+function renderAdvisorStatusSelect(record, options) {
+
+    const labels = {
+        COMPLETED: "✅ Mark Completed",
+        DEFERRED: "⏸️ Deferred",
+        IGNORED: "⚠️ Ignored",
+        PENDING: "↩ Reopen"
+    };
+
+    return `<div class="advisor-outcome-actions">
+        <select class="advisor-outcome-select"
+            onchange="if (this.value) { updateAdvisorStatus('${escapeHtml(record.recommendationId)}', this.value); }">
+            <option value="">${options.placeholder}</option>
+            ${options.statuses
+                .map(status => `<option value="${status}">${labels[status]}</option>`)
+                .join("")}
+        </select>
+    </div>`;
+}
+
+function renderOpenRecommendation(record, snapshot) {
+
+    const plan = getPlanForRecommendation(record);
+    const comparison = compareWithBaseline(record, snapshot);
+    const created = parseAdvisorDate(record.createdDate);
+
+    return `<div class="advisor-memory-item">
+        <div class="advisor-memory-title">${escapeHtml(record.recommendation)}</div>
+        <div class="advisor-memory-meta">
+            ${created ? `Recommended ${created.toLocaleDateString()}` : ""}
+            ${plan ? ` · Monthly Plan: ${plan.completedSteps}/${plan.totalSteps} steps` : ""}
+        </div>
+        ${comparison ? `<div class="advisor-outcome">So far: ${describeComparison(comparison)}</div>` : ""}
+        ${renderAdvisorStatusSelect(record, {
+            placeholder: "Select Outcome...",
+            statuses: [
+                AdvisorMemoryStatus.COMPLETED,
+                AdvisorMemoryStatus.DEFERRED,
+                AdvisorMemoryStatus.IGNORED
+            ]
+        })}
+    </div>`;
+}
+
+function renderMeasuringRecommendation(record, snapshot) {
+
+    const due = getMeasurementDueDate(record);
+    const comparison = compareWithBaseline(record, snapshot);
+
+    return `<div class="advisor-memory-item">
+        <div class="advisor-memory-title">${escapeHtml(record.recommendation)}</div>
+        <div class="allocation-row">
+            <span>Status</span>
+            ${renderAdvisorStatusBadge(record.status)}
+        </div>
+        <div class="advisor-memory-meta">
+            ${record.completedVia === AdvisorCompletedVia.MONTHLY_PLAN ? "Completed through Monthly Plan · " : ""}
+            Result measured ${due ? due.toLocaleDateString() : "soon"}
+        </div>
+        ${comparison ? `<div class="advisor-outcome">So far: ${describeComparison(comparison)}</div>` : ""}
+        ${renderAdvisorStatusSelect(record, {
+            placeholder: "Change...",
+            statuses: [
+                AdvisorMemoryStatus.COMPLETED,
+                AdvisorMemoryStatus.DEFERRED,
+                AdvisorMemoryStatus.IGNORED,
+                AdvisorMemoryStatus.PENDING
+            ].filter(status => status !== record.status)
+        })}
+    </div>`;
+}
+
+function renderMeasuredRecommendation(record) {
+
+    const icon = {
+        IMPROVED: "📈",
+        NO_CHANGE: "➖",
+        WORSENED: "📉"
+    }[record.outcomeResult] || "";
+
+    return `<div class="advisor-memory-item">
+        <div class="advisor-memory-title">${escapeHtml(record.recommendation)}</div>
+        <div class="allocation-row">
+            <span>Status</span>
+            ${renderAdvisorStatusBadge(record.status)}
+        </div>
+        <div class="advisor-outcome">${icon} ${escapeHtml(record.outcome)}</div>
+    </div>`;
+}
+
+function formatOptionalCurrency(value) {
+    return value === null || value === undefined
+        ? "Not measured yet"
+        : formatSignedCurrency(value);
+}
+
+function renderAdvisorMemorySections() {
+
+    const policy = getAdvisorMemoryPolicy();
+    const history = getAdvisorMemoryHistory();
+    const snapshot = getWealthMetricsSnapshot();
+
+    const byNewest = (a, b) =>
+        String(b.createdDate).localeCompare(String(a.createdDate));
+
+    const open =
+        history
+            .filter(item => (item.status || AdvisorMemoryStatus.PENDING) === AdvisorMemoryStatus.PENDING)
+            .sort((a, b) =>
+                (Number(a.priorityRank) || Infinity) - (Number(b.priorityRank) || Infinity) ||
+                byNewest(a, b)
+            );
+
+    const measuring =
+        history.filter(isAwaitingMeasurement).sort(byNewest);
+
+    const latestMeasured =
+        history
+            .filter(item => item.measuredDate && item.outcome)
+            .sort((a, b) =>
+                String(b.measuredDate).localeCompare(String(a.measuredDate))
+            )[0];
+
+    const effectiveness = getAdvisorEffectiveness();
+    const monthlyReview = getMonthlyWealthReview();
+
+    return `
+        <div class="advisor-section-card">
+            <div class="advisor-section-title">
+                Open Recommendations (${open.length})
+            </div>
+            ${open.length
+                ? open.slice(0, policy.maxOpenShown)
+                    .map(record => renderOpenRecommendation(record, snapshot))
+                    .join("")
+                : `<div class="advisor-section-text">Nothing waiting on you.</div>`}
+            ${open.length > policy.maxOpenShown
+                ? `<div class="advisor-memory-meta">+${open.length - policy.maxOpenShown} more</div>`
+                : ""}
+        </div>
+
+        ${measuring.length ? `
+        <div class="advisor-section-card">
+            <div class="advisor-section-title">
+                Measuring Results (${measuring.length})
+            </div>
+            ${measuring
+                .slice(0, policy.maxOpenShown)
+                .map(record => renderMeasuringRecommendation(record, snapshot))
+                .join("")}
+        </div>
+        ` : ""}
+
+        ${latestMeasured ? `
+        <div class="advisor-section-card">
+            <div class="advisor-section-title">Latest Measured Outcome</div>
+            ${renderMeasuredRecommendation(latestMeasured)}
+        </div>
+        ` : ""}
+
+        <div class="advisor-section-card">
+            <div class="advisor-section-title"> Advisor Effectiveness </div>
+            <div class="advisor-mini-grid">
+                <div class="advisor-mini-card">
+                    <div class="advisor-mini-label"> Acted On </div>
+                    <div class="advisor-mini-value"> ${effectiveness.executionRate}% </div>
+                </div>
+                <div class="advisor-mini-card">
+                    <div class="advisor-mini-label"> Advice Worked </div>
+                    <div class="advisor-mini-value"> ${effectiveness.positiveOutcomeRate === null ? "—" : `${effectiveness.positiveOutcomeRate}%`} </div>
+                </div>
+                <div class="advisor-mini-card">
+                    <div class="advisor-mini-label"> Measured </div>
+                    <div class="advisor-mini-value"> ${effectiveness.measured} </div>
+                </div>
+                <div class="advisor-mini-card">
+                    <div class="advisor-mini-label"> Measuring </div>
+                    <div class="advisor-mini-value"> ${effectiveness.awaitingMeasurement} </div>
+                </div>
+            </div>
+            <div class="allocation-row">
+                <span>Avg net worth change after acting</span>
+                <strong>${formatOptionalCurrency(effectiveness.avgWealthImpactActed)}</strong>
+            </div>
+            <div class="allocation-row">
+                <span>Avg net worth change after skipping</span>
+                <strong>${formatOptionalCurrency(effectiveness.avgWealthImpactSkipped)}</strong>
+            </div>
+            <div class="advisor-outcome"> Advisor Performance: ${effectiveness.effectivenessLevel} </div>
+        </div>
+
+        <div class="advisor-section-card">
+            <div class="advisor-section-title"> Monthly Wealth Review </div>
+            <div class="advisor-mini-grid">
+                <div class="advisor-mini-card">
+                    <div class="advisor-mini-label"> Executed </div>
+                    <div class="advisor-mini-value"> ${monthlyReview.executed} </div>
+                </div>
+                <div class="advisor-mini-card">
+                    <div class="advisor-mini-label"> Deferred </div>
+                    <div class="advisor-mini-value"> ${monthlyReview.deferred} </div>
+                </div>
+                <div class="advisor-mini-card">
+                    <div class="advisor-mini-label"> Ignored </div>
+                    <div class="advisor-mini-value"> ${monthlyReview.ignored} </div>
+                </div>
+                <div class="advisor-mini-card">
+                    <div class="advisor-mini-label"> Acted On </div>
+                    <div class="advisor-mini-value"> ${monthlyReview.successRate}% </div>
+                </div>
+            </div>
+            <div class="advisor-outcome"> Top Outcome <strong> ${escapeHtml(monthlyReview.topOutcome)} </strong>
+            </div>
+            <div class="advisor-outcome"> Next Focus <strong> ${escapeHtml(monthlyReview.nextFocus)} </strong>
+            </div>
+            <div class="advisor-outcome">
+                Measured Wealth Change (avg after acting)
+                <strong> ${formatOptionalCurrency(monthlyReview.wealthImpactCreated)} </strong>
+            </div>
+        </div>
+    `;
+}
