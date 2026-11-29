@@ -968,10 +968,19 @@ function loadCashRequirementPlan() {
                     ),
                 0
             );
+    // Every active monthly bill, grouped by the account that pays
+    // it. Only bills paid from a Cash account need withdrawing;
+    // the rest leave their bank account or card directly.
+    const isCashAccount = account =>
+        String(account?.assetClass || account?.type || "").toUpperCase() === "CASH";
     const fundingSources = {};
     (appData.recurringBills || []).filter(bill => bill.active !== false).forEach(bill => {
-        const account = bill.account || "Unknown";
-        fundingSources[account] = (fundingSources[account] || 0) + Number(bill.defaultAmount || 0);
+        const account = (appData.accounts || []).find(a => a.accountId === bill.accountId);
+        const name = account?.accountName || bill.account || "No account set";
+        const entry = fundingSources[name] ||
+            (fundingSources[name] = { amount: 0, bills: 0, cash: isCashAccount(account) });
+        entry.amount += Number(bill.defaultAmount || 0);
+        entry.bills += 1;
     });
     const cashContainer = document.getElementById("cashToWithdraw");
     const fundingContainer = document.getElementById("fundingPlanList");
@@ -979,18 +988,40 @@ function loadCashRequirementPlan() {
         return;
     }
     cashContainer.textContent = formatCurrency(cashRequirement);
-    fundingContainer.innerHTML = Object.entries(fundingSources).sort(
-        (a, b) => b[1] - a[1]).map(
-        ([source, amount]) => `
+
+    const sources = Object.entries(fundingSources).sort((a, b) => b[1].amount - a[1].amount);
+    const cashNames = sources.filter(([, entry]) => entry.cash).map(([name]) => name);
+    const total = sources.reduce((sum, [, entry]) => sum + entry.amount, 0);
+
+    const note = document.getElementById("cashToWithdrawNote");
+    if (note) {
+        note.textContent = cashNames.length
+            ? `For the bills paid from ${cashNames.join(" and ")}. Bills paid from a bank account or card aren't withdrawn.`
+            : "No bills are paid in cash, so there's nothing to withdraw.";
+    }
+    const hint = document.getElementById("hint-cashPlanner");
+    if (hint) {
+        hint.textContent = `${formatCurrency(cashRequirement)} to withdraw this month`;
+    }
+
+    fundingContainer.innerHTML = sources.map(
+        ([source, entry]) => `
                 <div class="funding-row">
                     <span class="label">
-                        ${source}
+                        ${escapeHtml(source)}
+                        <small class="funding-meta">
+                            ${entry.bills} ${entry.bills === 1 ? "bill" : "bills"}${entry.cash ? " · withdraw" : ""}
+                        </small>
                     </span>
                     <span class="amount">
-                        ${formatCurrency(amount)}
+                        ${formatCurrency(entry.amount)}
                     </span>
                 </div>
-            `).join("");
+            `).join("") + (sources.length ? `
+                <div class="funding-row funding-total">
+                    <span class="label">All monthly bills</span>
+                    <span class="amount">${formatCurrency(total)}</span>
+                </div>` : `<div class="funding-row"><span class="label">No recurring bills yet</span></div>`);
 }
 
 // ====================
