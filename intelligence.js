@@ -572,7 +572,7 @@ function loadReleasedCapitalCard() {
         <h2>♻️ Released Capital</h2>
     
         <div class="advisor-action priority">
-            <div class="action-title">
+            <div class="action-title action-label">
                 PRIMARY DECISION
             </div>
         
@@ -582,7 +582,7 @@ function loadReleasedCapitalCard() {
         </div>
         
         <div class="advisor-action">
-            <div class="action-title">
+            <div class="action-title action-label">
                 📌 WHY NOW
             </div>
         
@@ -592,7 +592,7 @@ function loadReleasedCapitalCard() {
         </div>
         
         <div class="advisor-action success">
-            <div class="action-title">
+            <div class="action-title action-label">
                 📈 WEALTH IMPACT
             </div>
         
@@ -603,7 +603,7 @@ function loadReleasedCapitalCard() {
         </div>
         
         <div class="advisor-action warning">
-            <div class="action-title">
+            <div class="action-title action-label">
                 ⚠️ RISK
             </div>
         
@@ -1894,31 +1894,6 @@ function loadPaydayPlan() {
 
                 <h2>💰 Payday Plan</h2>
 
-                <div class="metric-row">
-                    <span>Current Cycle</span>
-                    <strong>
-                        ${cycle.cycleStart.toLocaleDateString()}
-                        →
-                        ${cycle.cycleEnd.toLocaleDateString()}
-                    </strong>
-                </div>
-
-                <div class="metric-row">
-                    <span>Next Payday</span>
-                    <strong>
-                        ${plan.nextPayday.toLocaleDateString()}
-                    </strong>
-                </div>
-
-                <div class="metric-row">
-                    <span>Days Remaining</span>
-                    <strong>
-                        ${plan.daysRemaining}
-                    </strong>
-                </div>
-
-                <hr>
-
                 <div class="advisor-action warning">
 
                     <div class="action-title">
@@ -1936,7 +1911,7 @@ function loadPaydayPlan() {
                 <div class="metric-row">
                     <span>Protected Reserves</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             protectedCash
                         )}
                     </strong>
@@ -1945,7 +1920,7 @@ function loadPaydayPlan() {
                 <div class="metric-row">
                     <span>Upcoming Bills</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             safeSpend.protectedBills
                         )}
                     </strong>
@@ -1954,7 +1929,7 @@ function loadPaydayPlan() {
                 <div class="metric-row">
                     <span>Protected Buffer</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             safeSpend.protectedBuffer
                         )}
                     </strong>
@@ -1963,7 +1938,7 @@ function loadPaydayPlan() {
                 <div class="metric-row">
                     <span>Available Cash</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             safeSpend.availableCash
                         )}
                     </strong>
@@ -1972,7 +1947,7 @@ function loadPaydayPlan() {
                 <div class="metric-row">
                     <span>Required Protection</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             requiredProtection
                         )}
                     </strong>
@@ -1981,7 +1956,7 @@ function loadPaydayPlan() {
                 <div class="metric-row">
                     <span>Protection Gap</span>
                     <strong class="text-danger">
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             protectionGap
                         )}
                     </strong>
@@ -1990,7 +1965,7 @@ function loadPaydayPlan() {
                 <hr>
 
                 <div class="advisor-action priority">
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         PRIMARY DECISION
                     </div>
                 
@@ -2000,7 +1975,7 @@ function loadPaydayPlan() {
                 </div>
                 
                 <div class="advisor-action">
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         📌 WHY NOW
                     </div>
                 
@@ -2011,7 +1986,7 @@ function loadPaydayPlan() {
                 </div>
                 
                 <div class="advisor-action warning">
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         ⚠️ RISK
                     </div>
                 
@@ -2037,84 +2012,10 @@ function loadPaydayPlan() {
             <h2>💰 Payday Plan</h2>
 
             <div class="metric-row">
-                <span>Current Cycle</span>
-                <strong>
-                    ${cycle.cycleStart.toLocaleDateString()}
-                    →
-                    ${cycle.cycleEnd.toLocaleDateString()}
-                </strong>
-            </div>
-
-            <div class="metric-row">
-                <span>Next Payday</span>
-                <strong>
-                    ${plan.nextPayday.toLocaleDateString()}
-                </strong>
-            </div>
-
-            <div class="metric-row">
-                <span>Days Remaining</span>
-                <strong>
-                    ${plan.daysRemaining}
-                </strong>
-            </div>
-
-            <hr>
-
-            <div class="metric-row">
                 <span>Deployable Capital</span>
                 <strong>
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         plan.opportunityCapital
-                    )}
-                </strong>
-            </div>
-
-            <hr>
-
-            <div class="metric-row">
-                <span>🛡️ Emergency Fund</span>
-                <strong>
-                    ${formatCurrency(
-                        plan.emergencyFund
-                    )}
-                </strong>
-            </div>
-
-            <div class="metric-row">
-                <span>💳 Debt Reduction</span>
-                <strong>
-                    ${formatCurrency(
-                        plan.debtReduction
-                    )}
-                </strong>
-            </div>
-
-            <div class="metric-row">
-                <span>🎯 Goals</span>
-                <strong>
-                    ${formatCurrency(
-                        plan.goals
-                    )}
-                </strong>
-            </div>
-
-            <div class="metric-row">
-                <span>📈 Investments</span>
-                <strong>
-                    ${formatCurrency(
-                        plan.investments
-                    )}
-                </strong>
-            </div>
-
-            <hr>
-
-            <div class="metric-row">
-                <span>Safe-To-Spend</span>
-                <strong>
-                    ${formatCurrency(
-                        plan.safeToSpend
                     )}
                 </strong>
             </div>
@@ -2130,7 +2031,7 @@ function loadPaydayPlan() {
                 <div class="allocation-row">
                     <span>Amount</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             plan.emergencyFund
                         )}
                     </strong>
@@ -2144,7 +2045,7 @@ function loadPaydayPlan() {
                 <div class="allocation-row">
                     <span>Amount</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             plan.debtReduction
                         )}
                     </strong>
@@ -2158,7 +2059,7 @@ function loadPaydayPlan() {
                 <div class="allocation-row">
                     <span>Amount</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             plan.goals
                         )}
                     </strong>
@@ -2172,7 +2073,7 @@ function loadPaydayPlan() {
                 <div class="allocation-row">
                     <span>Amount</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             plan.investments
                         )}
                     </strong>
@@ -2214,7 +2115,7 @@ function loadPaydayPlan() {
                             </span>
 
                             <strong>
-                                ${formatCurrency(
+                                ${formatCurrencyWhole(
                                     graduation.releasedMonthlyContribution
                                 )}
                             </strong>
@@ -2253,16 +2154,16 @@ function loadPayCycleCard() {
             <div class="metric-row">
                 <span>Cycle</span>
                 <strong>
-                    ${cycle.cycleStart.toLocaleDateString()}
-                    →
-                    ${cycle.cycleEnd.toLocaleDateString()}
+                    ${formatShortDate(cycle.cycleStart)}
+                    –
+                    ${formatShortDate(cycle.cycleEnd)}
                 </strong>
             </div>
     
             <div class="metric-row">
                 <span>Next Payday</span>
                 <strong>
-                    ${cycle.nextPayday.toLocaleDateString()}
+                    ${formatShortDate(cycle.nextPayday)}
                 </strong>
             </div>
     
@@ -2325,7 +2226,7 @@ function loadSafeToSpendCard() {
                 <div class="metric-row">
                     <span>Available Cash</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             result.availableCash
                         )}
                     </strong>
@@ -2334,7 +2235,7 @@ function loadSafeToSpendCard() {
                 <div class="metric-row">
                     <span>Protected Bills</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             result.protectedBills
                         )}
                     </strong>
@@ -2343,7 +2244,7 @@ function loadSafeToSpendCard() {
                 <div class="metric-row">
                     <span>Protected Buffer</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             result.protectedBuffer
                         )}
                     </strong>
@@ -2352,7 +2253,7 @@ function loadSafeToSpendCard() {
                 <div class="metric-row">
                     <span>Required Protection</span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             requiredProtection
                         )}
                     </strong>
@@ -2361,7 +2262,7 @@ function loadSafeToSpendCard() {
                 <div class="metric-row">
                     <span>Protection Gap</span>
                     <strong class="text-danger">
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             protectionGap
                         )}
                     </strong>
@@ -2371,7 +2272,7 @@ function loadSafeToSpendCard() {
 
                 <div class="advisor-action priority">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     PRIMARY DECISION
                 </div>
 
@@ -2380,7 +2281,7 @@ function loadSafeToSpendCard() {
                 </p>
 
                 <div class="advisor-action">
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         📌 WHY NOW
                     </div>
                 
@@ -2390,7 +2291,7 @@ function loadSafeToSpendCard() {
                 </div>
                 
                 <div class="advisor-action warning">
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         ⚠️ RISK
                     </div>
                 
@@ -2428,7 +2329,7 @@ function loadSafeToSpendCard() {
             <div class="metric-row">
                 <span>Available Cash</span>
                 <strong>
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         result.availableCash
                     )}
                 </strong>
@@ -2437,7 +2338,7 @@ function loadSafeToSpendCard() {
             <div class="metric-row">
                 <span>Protected Bills</span>
                 <strong>
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         result.protectedBills
                     )}
                 </strong>
@@ -2446,7 +2347,7 @@ function loadSafeToSpendCard() {
             <div class="metric-row">
                 <span>Protected Buffer</span>
                 <strong>
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         result.protectedBuffer
                     )}
                 </strong>
@@ -2455,7 +2356,7 @@ function loadSafeToSpendCard() {
             <div class="metric-row">
                 <span>Safe-To-Spend</span>
                 <strong style="color:#60a5fa;">
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         result.safeToSpend
                     )}
                 </strong>
@@ -2611,45 +2512,45 @@ async function loadBufferVsInvest() {
             </h2>
 
             <div class="advisor-action priority">
-                <div class="action-title">
+                <div class="action-title action-label">
                     PRIMARY DECISION
                 </div>
                 <p>${primaryDecision}</p>
             </div>
 
             <div class="advisor-action">
-                <div class="action-title">
+                <div class="action-title action-label">
                     🎯 CONFIDENCE
                 </div>
                 <p>${confidence}%</p>
             </div>
 
             <div class="advisor-action">
-                <div class="action-title">
+                <div class="action-title action-label">
                     📌 WHY NOW
                 </div>
                 <p>${whyNow}</p>
             </div>
 
             <div class="advisor-action success">
-                <div class="action-title">
+                <div class="action-title action-label">
                     📈 WEALTH IMPACT
                 </div>
                 <p>
-                    ${formatCurrency(wealthImpact)}
+                    ${formatCurrencyWhole(wealthImpact)}
                     influences current protection capacity.
                 </p>
             </div>
 
             <div class="advisor-action warning">
-                <div class="action-title">
+                <div class="action-title action-label">
                     ⚠️ RISK
                 </div>
                 <p>${risk}</p>
             </div>
 
             <div class="advisor-action">
-                <div class="action-title">
+                <div class="action-title action-label">
                     🔄 ALTERNATIVES
                 </div>
                 <p>
@@ -2780,7 +2681,7 @@ async function loadNetWorthVelocity() {
 
             <div class="advisor-action priority">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     PRIMARY DECISION
                 </div>
 
@@ -2796,7 +2697,7 @@ async function loadNetWorthVelocity() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     🎯 CONFIDENCE
                 </div>
 
@@ -2808,7 +2709,7 @@ async function loadNetWorthVelocity() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     📌 WHY NOW
                 </div>
 
@@ -2820,20 +2721,20 @@ async function loadNetWorthVelocity() {
 
             <div class="advisor-action success">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     📈 WEALTH IMPACT
                 </div>
 
                 <p>
                     Annual contribution pace:
-                    ${formatCurrency(annualVelocity)}
+                    ${formatCurrencyWhole(annualVelocity)}
                 </p>
 
             </div>
 
             <div class="advisor-action warning">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     ⚠️ RISK
                 </div>
 
@@ -2845,7 +2746,7 @@ async function loadNetWorthVelocity() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     🔄 ALTERNATIVES
                 </div>
 
@@ -3093,7 +2994,7 @@ async function loadFinancialHealthAdvisor() {
 
             <div class="advisor-action priority">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     PRIMARY DECISION
                 </div>
 
@@ -3105,7 +3006,7 @@ async function loadFinancialHealthAdvisor() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     🎯 CONFIDENCE
                 </div>
 
@@ -3117,7 +3018,7 @@ async function loadFinancialHealthAdvisor() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     📌 WHY NOW
                 </div>
 
@@ -3129,20 +3030,20 @@ async function loadFinancialHealthAdvisor() {
 
             <div class="advisor-action success">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     📈 WEALTH IMPACT
                 </div>
 
                 <p>
                     Potential long-term wealth contribution of
-                    ${formatCurrency(wealthImpact)}.
+                    ${formatCurrencyWhole(wealthImpact)}.
                 </p>
 
             </div>
 
             <div class="advisor-action warning">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     ⚠️ RISK
                 </div>
 
@@ -3154,7 +3055,7 @@ async function loadFinancialHealthAdvisor() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     🔄 ALTERNATIVES
                 </div>
 
@@ -3459,7 +3360,7 @@ async function loadFundingOptimizationAdvisor() {
 
             <div class="advisor-action priority">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     PRIMARY DECISION
                 </div>
 
@@ -3471,7 +3372,7 @@ async function loadFundingOptimizationAdvisor() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     🎯 CONFIDENCE
                 </div>
 
@@ -3483,7 +3384,7 @@ async function loadFundingOptimizationAdvisor() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     📌 WHY NOW
                 </div>
 
@@ -3495,12 +3396,12 @@ async function loadFundingOptimizationAdvisor() {
 
             <div class="advisor-action success">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     📈 WEALTH IMPACT
                 </div>
 
                 <p>
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         wealthImpact
                     )}
                     currently influences funding efficiency.
@@ -3510,7 +3411,7 @@ async function loadFundingOptimizationAdvisor() {
 
             <div class="advisor-action warning">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     ⚠️ RISK
                 </div>
 
@@ -3522,7 +3423,7 @@ async function loadFundingOptimizationAdvisor() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     🔄 ALTERNATIVES
                 </div>
 
@@ -3605,7 +3506,7 @@ async function loadWealthProjectionAccelerator() {
             <h2>🚀 Wealth Projection Accelerator</h2>
             <div class="metric-row">
                 <span>Monthly Investable Surplus</span>
-                <strong>${formatCurrency(investableAmount)}</strong>
+                <strong>${formatCurrencyWhole(investableAmount)}</strong>
             </div>
             <div class="metric-row">
                 <span>Assumed Return (CAGR)</span>
@@ -3616,15 +3517,15 @@ async function loadWealthProjectionAccelerator() {
 
             <div class="metric-row">
                 <span>5-Year Projection</span>
-                <strong style="color:#60a5fa;">${formatCurrency(fv5)}</strong>
+                <strong style="color:#60a5fa;">${formatCurrencyWhole(fv5)}</strong>
             </div>
             <div class="metric-row">
                 <span>10-Year Projection</span>
-                <strong style="color:#60a5fa;">${formatCurrency(fv10)}</strong>
+                <strong style="color:#60a5fa;">${formatCurrencyWhole(fv10)}</strong>
             </div>
             <div class="metric-row">
                 <span>20-Year Projection</span>
-                <strong style="color:#60a5fa;">${formatCurrency(fv20)}</strong>
+                <strong style="color:#60a5fa;">${formatCurrencyWhole(fv20)}</strong>
             </div>
         </div>
     `;
@@ -3905,7 +3806,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
 
                 <div class="advisor-action priority">
 
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         PRIMARY DECISION
                     </div>
 
@@ -3917,7 +3818,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
 
                 <div class="advisor-action">
 
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         🎯 CONFIDENCE
                     </div>
 
@@ -3929,7 +3830,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
 
                 <div class="advisor-action">
 
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         📌 WHY NOW
                     </div>
 
@@ -3941,12 +3842,12 @@ async function loadPurchaseEvaluator(testAmount = null) {
 
                 <div class="advisor-action success">
 
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         📈 WEALTH IMPACT
                     </div>
 
                     <p>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             wealthImpact
                         )}
                         of capital would be committed.
@@ -3956,7 +3857,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
 
                 <div class="advisor-action warning">
 
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         ⚠️ RISK
                     </div>
 
@@ -3968,7 +3869,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
 
                 <div class="advisor-action">
 
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         🔄 ALTERNATIVES
                     </div>
 
@@ -3985,7 +3886,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
                         Cash After Purchase
                     </span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             cashAfterPurchase
                         )}
                     </strong>
@@ -3996,7 +3897,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
                         Safe-To-Spend Remaining
                     </span>
                     <strong>
-                        ${formatCurrency(
+                        ${formatCurrencyWhole(
                             safeSpendAfterPurchase
                         )}
                     </strong>
@@ -4237,7 +4138,7 @@ async function loadWealthSweep() {
 
             <div class="advisor-action priority">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     PRIMARY DECISION
                 </div>
 
@@ -4249,7 +4150,7 @@ async function loadWealthSweep() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     🎯 CONFIDENCE
                 </div>
 
@@ -4261,7 +4162,7 @@ async function loadWealthSweep() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     📌 WHY NOW
                 </div>
 
@@ -4273,13 +4174,13 @@ async function loadWealthSweep() {
 
             <div class="advisor-action success">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     📈 WEALTH IMPACT
                 </div>
 
                 <p>
                     About
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         wealthImpact
                     )}
                     of estimated investment growth over 3 years.
@@ -4289,7 +4190,7 @@ async function loadWealthSweep() {
 
             <div class="advisor-action warning">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     ⚠️ RISK
                 </div>
 
@@ -4301,7 +4202,7 @@ async function loadWealthSweep() {
 
             <div class="advisor-action">
 
-                <div class="action-title">
+                <div class="action-title action-label">
                     🔄 ALTERNATIVES
                 </div>
 
@@ -4366,7 +4267,7 @@ async function loadMonthlyWealthActionPlan() {
             badge: "♻️ Released Capital",
     
             title:
-                `Redirect ${formatCurrency(
+                `Redirect ${formatCurrencyWhole(
                     released.totalReleasedCapital
                 )}/month`,
     
@@ -4374,7 +4275,7 @@ async function loadMonthlyWealthActionPlan() {
                 `Allocate toward ${released.destination}`,
     
             impact:
-                `${formatCurrency(
+                `${formatCurrencyWhole(
                     released.tenYearImpact
                 )} potential wealth impact`
         });
@@ -4401,7 +4302,7 @@ async function loadMonthlyWealthActionPlan() {
             badge: "🎯 Savings Gap",
             title: "Increase Monthly Savings Rate",
             detail: `Current savings rate is ${Math.round(window.qaFinancialHealthAdvisor.savingsRate)}%, under the ${CONFIG.advisor.financialHealth.savingsTargetRate}% target.`,
-            impact: `10-Year Net Worth Impact: +${formatCurrency(gap)}`
+            impact: `10-Year Net Worth Impact: +${formatCurrencyWhole(gap)}`
         });
     }
 
@@ -4415,11 +4316,11 @@ async function loadMonthlyWealthActionPlan() {
         actions.push({
             priority: 2,
             badge: "🧹 Wealth Sweep",
-            title: `Deploy ${formatCurrency(excess)} Excess Cash`,
+            title: `Deploy ${formatCurrencyWhole(excess)} Excess Cash`,
             detail: debt > 0
-                ? `Allocate ${formatCurrency(invest)} to investments & ${formatCurrency(debt)} to debt payoff.`
-                : `Allocate ${formatCurrency(invest)} to investments.`,
-            impact: `Estimated 3-Yr Return: +${formatCurrency(benefit)}`
+                ? `Allocate ${formatCurrencyWhole(invest)} to investments & ${formatCurrencyWhole(debt)} to debt payoff.`
+                : `Allocate ${formatCurrencyWhole(invest)} to investments.`,
+            impact: `Estimated 3-Yr Return: +${formatCurrencyWhole(benefit)}`
         });
     }
 
@@ -4472,7 +4373,7 @@ async function loadMonthlyWealthActionPlan() {
                 priority: 1,
                 badge: "🛡️ Emergency Fund",
                 title: "Increase Emergency Fund Reserves",
-                detail: `Current gap: ${formatCurrency(emergencyGap.gap)}`,
+                detail: `Current gap: ${formatCurrencyWhole(emergencyGap.gap)}`,
                 impact: "Improves financial resilience and protection"
             });
         
@@ -4533,15 +4434,15 @@ logQATrace(
             ` : ""}
 
             ${actions.map(act => `
-                <div class="advisor-action priority-${act.priority}" style="margin-bottom: 12px;">
-                    <div class="action-header" style="display: flex; justify-content: space-between; align-items: center;">
-                        <div class="action-title" style="font-weight: bold;">${act.title}</div>
-                        <span class="badge" style="font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; background: rgba(255,255,255,0.1);">${act.badge}</span>
+                <div class="advisor-action priority-${act.priority}">
+                    <div class="action-header">
+                        <div class="action-title">${act.title}</div>
+                        <span class="action-badge">${act.badge}</span>
                     </div>
-                    <p style="margin: 6px 0; font-size: 0.85rem; color: var(--text-muted);">${act.detail}</p>
-                    <div class="allocation-row" style="font-size: 0.85rem; color: #10b981; font-weight: bold;">
-                        <span>Projected Benefit:</span>
-                        <span>${act.impact}</span>
+                    <p class="action-detail">${act.detail}</p>
+                    <div class="action-impact">
+                        <span class="action-label">📈 Wealth Impact</span>
+                        <span class="action-impact-value">${act.impact}</span>
                     </div>
                 </div>
             `).join("")}
@@ -4666,7 +4567,7 @@ async function loadCashFlowCommandCenter() {
             "✅ Healthy Position";
 
         recommendation =
-            `You can safely deploy ${formatCurrency(opportunity)} today without impacting upcoming obligations.`;
+            `You can safely deploy ${formatCurrencyWhole(opportunity)} today without impacting upcoming obligations.`;
 
     }
 
@@ -4727,7 +4628,7 @@ async function loadCashFlowCommandCenter() {
             </div>
 
             <div class="advisor-action priority">
-                <div class="action-title">
+                <div class="action-title action-label">
                     PRIMARY DECISION
                 </div>
                 <p>
@@ -4736,7 +4637,7 @@ async function loadCashFlowCommandCenter() {
             </div>
 
             <div class="advisor-action">
-                <div class="action-title">
+                <div class="action-title action-label">
                     📌 WHY NOW
                 </div>
                 <p>
@@ -4751,14 +4652,14 @@ async function loadCashFlowCommandCenter() {
             <div class="metric-row">
                 <span>Available Cash</span>
                 <strong>
-                    ${formatCurrency(availableCash)}
+                    ${formatCurrencyWhole(availableCash)}
                 </strong>
             </div>
 
             <div class="metric-row">
                 <span>Upcoming Bills</span>
                 <strong>
-                    ${formatCurrency(remainingBills)}
+                    ${formatCurrencyWhole(remainingBills)}
                 </strong>
             </div>
 
@@ -4799,7 +4700,7 @@ async function loadCashFlowCommandCenter() {
             </div>
 
             <div class="advisor-action priority">
-                <div class="action-title">
+                <div class="action-title action-label">
                     PRIMARY DECISION
                 </div>
             
@@ -4809,7 +4710,7 @@ async function loadCashFlowCommandCenter() {
             </div>
             
             <div class="advisor-action">
-                <div class="action-title">
+                <div class="action-title action-label">
                     📌 WHY NOW
                 </div>
             
@@ -4820,7 +4721,7 @@ async function loadCashFlowCommandCenter() {
             </div>
             
             <div class="advisor-action warning">
-                <div class="action-title">
+                <div class="action-title action-label">
                     ⚠️ RISK
                 </div>
             
@@ -4835,7 +4736,7 @@ async function loadCashFlowCommandCenter() {
             <div class="metric-row">
                 <span>Available Cash</span>
                 <strong>
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         availableCash
                     )}
                 </strong>
@@ -4844,7 +4745,7 @@ async function loadCashFlowCommandCenter() {
             <div class="metric-row">
                 <span>Upcoming Bills</span>
                 <strong>
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         remainingBills
                     )}
                 </strong>
@@ -4853,7 +4754,7 @@ async function loadCashFlowCommandCenter() {
             <div class="metric-row">
                 <span>Protected Buffer</span>
                 <strong>
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         protection.tier2.requiredAmount
                     )}
                 </strong>
@@ -4862,7 +4763,7 @@ async function loadCashFlowCommandCenter() {
             <div class="metric-row">
                 <span>Required Protection</span>
                 <strong>
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         requiredProtection
                     )}
                 </strong>
@@ -4871,7 +4772,7 @@ async function loadCashFlowCommandCenter() {
             <div class="metric-row">
                 <span>Protection Gap</span>
                 <strong class="text-danger">
-                    ${formatCurrency(
+                    ${formatCurrencyWhole(
                         protectionGap
                     )}
                 </strong>
@@ -4912,7 +4813,7 @@ async function loadCashFlowCommandCenter() {
         </div>
 
         <div class="advisor-action priority">
-            <div class="action-title">
+            <div class="action-title action-label">
                 PRIMARY DECISION
             </div>
         
@@ -4922,7 +4823,7 @@ async function loadCashFlowCommandCenter() {
         </div>
         
         <div class="advisor-action">
-            <div class="action-title">
+            <div class="action-title action-label">
                 📌 WHY NOW
             </div>
         
@@ -4932,19 +4833,19 @@ async function loadCashFlowCommandCenter() {
         </div>
         
         <div class="advisor-action success">
-            <div class="action-title">
+            <div class="action-title action-label">
                 📈 WEALTH IMPACT
             </div>
         
             <p>
-                ${formatCurrency(opportunity)}
+                ${formatCurrencyWhole(opportunity)}
                 is currently available for deployment toward
                 goals, investments, or debt reduction.
             </p>
         </div>
         
         <div class="advisor-action warning">
-            <div class="action-title">
+            <div class="action-title action-label">
                 ⚠️ RISK
             </div>
         
@@ -4964,7 +4865,7 @@ async function loadCashFlowCommandCenter() {
             </div>
 
             <div class="hero-value">
-                ${formatCurrency(
+                ${formatCurrencyWhole(
                     opportunity
                 )}
             </div>
@@ -4980,7 +4881,7 @@ async function loadCashFlowCommandCenter() {
         <div class="metric-row">
             <span>🎯 Goals</span>
             <strong>
-                ${formatCurrency(
+                ${formatCurrencyWhole(
                     opportunity *
                     deploymentSplit.goals
                 )}
@@ -4990,7 +4891,7 @@ async function loadCashFlowCommandCenter() {
         <div class="metric-row">
             <span>📈 Investments</span>
             <strong>
-                ${formatCurrency(
+                ${formatCurrencyWhole(
                     opportunity *
                     deploymentSplit.investments
                 )}
@@ -5000,7 +4901,7 @@ async function loadCashFlowCommandCenter() {
         <div class="metric-row">
             <span>💳 Debt Reduction</span>
             <strong>
-                ${formatCurrency(
+                ${formatCurrencyWhole(
                     opportunity *
                     deploymentSplit.debtReduction
                 )}
@@ -5019,7 +4920,7 @@ async function loadCashFlowCommandCenter() {
         <div class="metric-row">
             <span>Protected Obligations</span>
             <strong>
-                ${formatCurrency(
+                ${formatCurrencyWhole(
                     protectedRecurringBills
                 )}
             </strong>
@@ -5108,14 +5009,14 @@ async function loadGoalFundingOptimizer() {
                     <div class="metric-row">
                         <span>Deployable Capital</span>
                         <strong>
-                            ${formatCurrency(opportunity)}
+                            ${formatCurrencyWhole(opportunity)}
                         </strong>
                     </div>
         
                     <div class="metric-row">
                         <span>Required Protection</span>
                         <strong>
-                            ${formatCurrency(
+                            ${formatCurrencyWhole(
                                 requiredProtection
                             )}
                         </strong>
@@ -5124,7 +5025,7 @@ async function loadGoalFundingOptimizer() {
                     <div class="metric-row">
                         <span>Protection Gap</span>
                         <strong class="text-danger">
-                            ${formatCurrency(
+                            ${formatCurrencyWhole(
                                 protectionGap
                             )}
                         </strong>
@@ -5319,7 +5220,7 @@ async function loadGoalFundingOptimizer() {
                 </div>
 
                 <div class="advisor-action priority">
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         PRIMARY DECISION
                     </div>
                     <p>
@@ -5340,21 +5241,21 @@ async function loadGoalFundingOptimizer() {
                 <div class="metric-row">
                     <span>Remaining</span>
                     <strong>
-                        ${formatCurrency(bestGoal.remaining)}
+                        ${formatCurrencyWhole(bestGoal.remaining)}
                     </strong>
                 </div>
 
                 <div class="metric-row">
                     <span>Available Capital</span>
                     <strong style="color:#10b981;">
-                        ${formatCurrency(opportunity)}
+                        ${formatCurrencyWhole(opportunity)}
                     </strong>
                 </div>
 
                 <div class="metric-row">
                     <span>Suggested Funding</span>
                     <strong>
-                        ${formatCurrency(suggestedFunding)}
+                        ${formatCurrencyWhole(suggestedFunding)}
                     </strong>
                 </div>
 
@@ -5364,7 +5265,7 @@ async function loadGoalFundingOptimizer() {
                         ${
                             completed
                                 ? "✅ Goal Complete"
-                                : formatCurrency(newRemaining) + " Remaining"
+                                : formatCurrencyWhole(newRemaining) + " Remaining"
                         }
                     </strong>
                 </div>
@@ -5372,14 +5273,14 @@ async function loadGoalFundingOptimizer() {
                 <div class="metric-row">
                     <span>Remaining Opportunity</span>
                     <strong style="color:#10b981;">
-                        ${formatCurrency(remainingOpportunity)}
+                        ${formatCurrencyWhole(remainingOpportunity)}
                     </strong>
                 </div>
                 
                 <hr>
                 
                 <div class="advisor-action">
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         📌 WHY NOW
                     </div>
                 
@@ -5389,19 +5290,19 @@ async function loadGoalFundingOptimizer() {
                 </div>
                 
                 <div class="advisor-action success">
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         📈 WEALTH IMPACT
                     </div>
                 
                     <p>
                         Funding this goal would reduce the remaining gap by
-                        ${formatCurrency(suggestedFunding)}
+                        ${formatCurrencyWhole(suggestedFunding)}
                         and increase goal completion velocity.
                     </p>
                 </div>
                 
                 <div class="advisor-action warning">
-                    <div class="action-title">
+                    <div class="action-title action-label">
                         ⚠️ RISK
                     </div>
                 
@@ -5549,7 +5450,7 @@ function buildCashFlowResponse() {
     const payCycle = getCurrentPayCycle();
     return {
         answer: `You can safely spend
-        ${formatCurrency(
+        ${formatCurrencyWhole(
             safeSpend.safeToSpend
         )}
         before your next payday
@@ -5568,16 +5469,16 @@ function buildPurchaseResponse() {
     if (!purchase || !(purchase.purchaseAmount > 0)) {
         answer =
             `Enter the price in the Purchase check to see if it fits. ` +
-            `Right now you can safely spend ${formatCurrency(safeToSpend)} before your next payday.`;
+            `Right now you can safely spend ${formatCurrencyWhole(safeToSpend)} before your next payday.`;
     } else if (purchase.purchaseState === "PURCHASE_RISK") {
         answer =
-            `Not now: a ${formatCurrency(purchase.purchaseAmount)} purchase would leave too little cash for bills due before payday.`;
+            `Not now: a ${formatCurrencyWhole(purchase.purchaseAmount)} purchase would leave too little cash for bills due before payday.`;
     } else if (purchase.purchaseState === "PURCHASE_STRETCH") {
         answer =
-            `A ${formatCurrency(purchase.purchaseAmount)} purchase is a stretch: it goes past your safe-to-spend of ${formatCurrency(safeToSpend)} and dips into your safety buffer.`;
+            `A ${formatCurrencyWhole(purchase.purchaseAmount)} purchase is a stretch: it goes past your safe-to-spend of ${formatCurrencyWhole(safeToSpend)} and dips into your safety buffer.`;
     } else {
         answer =
-            `Yes: a ${formatCurrency(purchase.purchaseAmount)} purchase fits within your safe-to-spend of ${formatCurrency(safeToSpend)}.`;
+            `Yes: a ${formatCurrencyWhole(purchase.purchaseAmount)} purchase fits within your safe-to-spend of ${formatCurrencyWhole(safeToSpend)}.`;
     }
     return {
         answer,

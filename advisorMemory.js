@@ -760,7 +760,7 @@ function renderOpenRecommendation(record, snapshot) {
     return `<div class="advisor-memory-item">
         <div class="advisor-memory-title">${escapeHtml(record.recommendation)}</div>
         <div class="advisor-memory-meta">
-            ${created ? `Recommended ${created.toLocaleDateString()}` : ""}
+            ${created ? `Recommended ${formatShortDate(created)}` : ""}
             ${plan ? ` · Monthly Plan: ${plan.completedSteps}/${plan.totalSteps} steps` : ""}
         </div>
         ${comparison ? `<div class="advisor-outcome">So far: ${describeComparison(comparison)}</div>` : ""}
@@ -788,7 +788,7 @@ function renderMeasuringRecommendation(record, snapshot) {
         </div>
         <div class="advisor-memory-meta">
             ${record.completedVia === AdvisorCompletedVia.MONTHLY_PLAN ? "Completed through Monthly Plan · " : ""}
-            Result measured ${due ? due.toLocaleDateString() : "soon"}
+            Result measured ${due ? formatShortDate(due) : "soon"}
         </div>
         ${comparison ? `<div class="advisor-outcome">So far: ${describeComparison(comparison)}</div>` : ""}
         ${renderAdvisorStatusSelect(record, {

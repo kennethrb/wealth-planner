@@ -490,32 +490,32 @@ targetContainer.innerHTML = `
 
     <div class="metric-row">
         <span>Current Amount</span>
-        <strong>${formatCurrency(currentAmount)}</strong>
+        <strong>${formatCurrencyWhole(currentAmount)}</strong>
     </div>
 
     <div class="metric-row">
         <span>Scenario Amount</span>
-        <strong>${formatCurrency(scenarioAmount)}</strong>
+        <strong>${formatCurrencyWhole(scenarioAmount)}</strong>
     </div>
 
     <div class="metric-row">
         <span>Difference</span>
-        <strong>${formatCurrency(difference)}</strong>
+        <strong>${formatCurrencyWhole(difference)}</strong>
     </div>
 
     <div class="metric-row">
         <span>Current Monthly Surplus</span>
-        <strong>${formatCurrency(currentSurplus)}</strong>
+        <strong>${formatCurrencyWhole(currentSurplus)}</strong>
     </div>
 
     <div class="metric-row">
         <span>Scenario Monthly Surplus</span>
-        <strong>${formatCurrency(scenarioSurplus)}</strong>
+        <strong>${formatCurrencyWhole(scenarioSurplus)}</strong>
     </div>
 
     <div class="metric-row">
         <span>Annual Impact</span>
-        <strong>${formatCurrency(annualDifference)}</strong>
+        <strong>${formatCurrencyWhole(annualDifference)}</strong>
     </div>
 
 </div>
@@ -705,24 +705,6 @@ async function initializeApp() {
     toggleTransactionFields();
 }
 initializeApp();
-
-// Back to Top Button Listener
-const backToTop = document.getElementById("backToTop");
-if (backToTop) {
-    window.addEventListener("scroll", () => {
-        if (window.scrollY > 500) {
-            backToTop.classList.add("show");
-        } else {
-            backToTop.classList.remove("show");
-        }
-    });
-    backToTop.addEventListener("click", () => {
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth"
-        });
-    });
-}
 
 const environmentToggle = document.getElementById("environmentToggle");
 if (environmentToggle) {
@@ -1001,7 +983,7 @@ function loadCashRequirementPlan() {
     }
     const hint = document.getElementById("hint-cashPlanner");
     if (hint) {
-        hint.textContent = `${formatCurrency(cashRequirement)} to withdraw this month`;
+        hint.textContent = `${formatCurrencyWhole(cashRequirement)} to withdraw this month`;
     }
 
     fundingContainer.innerHTML = sources.map(

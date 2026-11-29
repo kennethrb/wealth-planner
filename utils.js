@@ -80,6 +80,35 @@ const formatCurrencyWhole = (amount) => {
   }).format(Math.round(amount || 0));
 };
 
+// Short dates used across the app ("Dec 15"), so a date reads
+// the same on every card.
+function formatShortDate(date) {
+  if (!(date instanceof Date) || isNaN(date)) return "";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// "Due today", "Due tomorrow", "Due in 5 days": one wording for
+// every bill list.
+function formatDueIn(days) {
+  const n = Math.round(Number(days) || 0);
+  if (n <= 0) return "Due today";
+  if (n === 1) return "Due tomorrow";
+  return `Due in ${n} days`;
+}
+
+// "Due on the 20th" for a bill's day of the month.
+function formatDueDay(day) {
+  const n = Number(day) || 0;
+  const tens = n % 100;
+  const suffix =
+    tens >= 11 && tens <= 13 ? "th"
+    : n % 10 === 1 ? "st"
+    : n % 10 === 2 ? "nd"
+    : n % 10 === 3 ? "rd"
+    : "th";
+  return `Due on the ${n}${suffix}`;
+}
+
 // Fold-out sections (<details>) that stay open across redraws.
 // Cards redraw often (plan ticks, status changes), so each fold
 // remembers whether the person opened it.

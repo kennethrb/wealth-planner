@@ -2954,9 +2954,8 @@ tr.section-debt td:first-child {
     transform: none;
 }
 
-/* Let the last card scroll clear of the back-to-top button. */
 body {
-    padding-bottom: 88px;
+    padding-bottom: 48px;
 }
 
 /* ".card .card" (above) strips nested cards to padding 0, which
@@ -2967,4 +2966,267 @@ body {
 
 .advisor-details .detail-item .card .card {
     padding: 0 !important;
+}
+
+
+/* ====================
+   UI CONSISTENCY PASS
+   One look for labels, dividers, amounts, badges and forms
+   across every screen (UI DNA rules 4, 5 and colour governance).
+==================== */
+
+/* Insight labels (WHY NOW, RISK, ...): small, muted, spaced,
+   the same as "DO THIS NEXT". The decision under it stays white. */
+.action-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.advisor-action p {
+    color: var(--text-main);
+    line-height: 1.45;
+}
+
+/* Dividers inside cards: the same quiet line everywhere,
+   not the browser's bright default. */
+.card hr,
+.modal-card hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 8px 0;
+}
+
+/* Card titles line up with the button or status beside them. */
+.card .card-header h2 {
+    margin-bottom: 0;
+}
+
+.card > .card-header {
+    margin-bottom: 4px;
+}
+
+/* Advisor Details: the ? help button sits in the row's title
+   line, next to the arrow, instead of on an empty row. */
+.advisor-details .detail-item {
+    position: relative;
+}
+
+.advisor-details .detail-item[open] > summary {
+    padding-right: 68px;
+}
+
+.detail-item > summary + * > .card > .card-header:first-child {
+    position: absolute;
+    top: 14px;
+    right: 36px;
+    margin: 0;
+}
+
+/* Monthly Wealth Action Plan rows */
+.advisor-action .action-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.advisor-action .action-header .action-title {
+    font-weight: 600;
+}
+
+.action-badge {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+}
+
+.action-detail {
+    color: var(--text-muted) !important;
+}
+
+.action-impact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.action-impact-value {
+    color: var(--wp-opportunity);
+    font-weight: 600;
+}
+
+/* Released / deployable opportunity: label muted, value green
+   (green = opportunity). */
+.hero-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.hero-value {
+    color: var(--wp-opportunity);
+    font-size: 22px;
+    font-weight: 700;
+}
+
+/* Activity amounts: one sign rule and one colour on phone and
+   desktop. Pink was outside the five governance colours. */
+.amount-income,
+.amount-expense,
+.amount-savings,
+.amount-debt,
+.amount-transfer {
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.commitment-amount {
+    white-space: nowrap;
+}
+
+.activity-transfer {
+    background: rgba(148, 163, 184, 0.08);
+    color: var(--wp-secondary);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+/* Desktop activity table: text columns left, numbers right,
+   and the date column the same colour as the rest. */
+#transactionsList td:nth-child(3),
+#transactionsList th:nth-child(3),
+#transactionsList td:nth-child(4),
+#transactionsList th:nth-child(4),
+#transactionsList td:nth-child(5),
+#transactionsList th:nth-child(5) {
+    text-align: left;
+}
+
+#transactionsList td:first-child,
+#transactionsList th:first-child {
+    box-shadow: none;
+}
+
+#transactionsList th:first-child {
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.02)),
+        var(--surface);
+}
+
+/* Bill payment rows: tick, name, amount, left to right. */
+.payment-bill-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.payment-bill-row small {
+    display: block;
+    color: var(--text-muted);
+}
+
+.payment-action-card > button {
+    width: 100%;
+}
+
+/* Accounts: the account kind is a classification, so it is grey
+   (green is reserved for recommendations). */
+.account-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Net worth strip: same side padding as the cards around it. */
+.networth-strip {
+    padding: 18px 24px;
+}
+
+/* Feature guide: white title, formula and example in the app font. */
+.guide-card h2 {
+    color: var(--text-main);
+}
+
+#guideFormula,
+#guideExample {
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+#guideFormula {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Forms: every field stacked with its label, and one full-width
+   save button at the bottom of every form. */
+.modal-card .form-row {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.modal-card .form-group {
+    width: 100%;
+    min-width: 0;
+    flex: none;
+}
+
+.modal-card .form-actions,
+.modal-card .receipt-save-container {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.modal-card .form-actions button,
+.modal-card .receipt-save-container button {
+    width: 100%;
+    min-height: 48px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+@media (max-width: 768px) {
+    .networth-strip {
+        padding: 16px;
+    }
+
+    .detail-item > summary + * > .card > .card-header:first-child {
+        top: 12px;
+    }
+}
+
+/* Phone top bar: all five tabs fit, icon above the label, so
+   Goals and Details are never hidden off to the side. */
+@media (max-width: 768px) {
+    .section-nav .nav-links {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 4px;
+        overflow: visible;
+    }
+
+    .section-nav .nav-links a {
+        flex-direction: column;
+        gap: 2px;
+        padding: 6px 2px;
+        font-size: 11px;
+        justify-content: center;
+        min-width: 0;
+    }
+
+    .section-nav .nav-links a .icon {
+        margin-right: 0;
+        font-size: 18px;
+    }
 }

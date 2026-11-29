@@ -72,7 +72,7 @@ test("savings gap impact is the gap to target, not total surplus", async () => {
     const sb = await open("overspending");
     // Target 20% of 50,000 = 10,000; kept -40,000; gap 50,000 a
     // month, over 10 years 6,000,000.
-    assert.match(text(sb, "monthlyWealthActionPlan"), /10-Year Net Worth Impact: \+₱6,000,000\.00/);
+    assert.match(text(sb, "monthlyWealthActionPlan"), /10-Year Net Worth Impact: \+₱6,000,000(?![\d.,])/);
 });
 
 // ---------- Wealth growth ----------

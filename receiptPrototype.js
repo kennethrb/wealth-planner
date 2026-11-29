@@ -143,7 +143,7 @@ async function simulateOCR() {
     `
     <div class="advisor-action priority">
 
-        <div class="action-title">
+        <div class="action-title action-label">
             📷 ANALYZING RECEIPT
         </div>
 
@@ -182,7 +182,7 @@ async function simulateOCR() {
         `
         <div class="advisor-action danger">
 
-            <div class="action-title">
+            <div class="action-title action-label">
                 OCR FAILED
             </div>
 
@@ -381,7 +381,7 @@ function renderOCRDecisionCard() {
     `
     <div class="advisor-action priority">
 
-        <div class="action-title">
+        <div class="action-title action-label">
             📷 RECEIPT READY
         </div>
 
