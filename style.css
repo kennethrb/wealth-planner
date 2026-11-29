@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
 
 /* ====================
    VARIABLES & BASE (PREMIUM DARK THEME)
@@ -16,10 +16,10 @@
     --text-main: #f8fafc;
     --text-muted: #94a3b8;
     /* Custom Section Colors */
-    --color-income: #26a86d;
-    --color-expense: #fe1684;
-    --color-savings: #3285f3;
-    --color-debt: #8e94b8;
+    --color-income: #94a3b8;
+    --color-expense: #94a3b8;
+    --color-savings: #94a3b8;
+    --color-debt: #94a3b8;
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
     --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.3);
     --shadow-lg: 0 10px 30px -5px rgba(0, 0, 0, 0.4);
@@ -477,7 +477,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 .amount-expense {
-    color: #f472b6;
+    color: #94a3b8;
     font-weight: 700;
 }
 
@@ -518,11 +518,11 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 .priority-1 {
-    border-left: 4px solid #ef4444;
+    border-left: 4px solid #f87171;
 }
 
 .priority-2 {
-    border-left: 4px solid #f59e0b;
+    border-left: 4px solid #fbbf24;
 }
 
 .priority-3 {
@@ -662,7 +662,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 
 /* Deficit Alerts (Red Callout) */
 .advisor-action.deficit {
-    border-left: 3px solid #ef4444;
+    border-left: 3px solid #f87171;
     background: rgba(239, 68, 68, 0.06);
 }
 
@@ -1158,7 +1158,7 @@ button:active,
 }
 
 .btn-danger:hover {
-    background-color: #ef4444;
+    background-color: #f87171;
     color: #ffffff;
 }
 
@@ -1302,14 +1302,14 @@ tr.section-income td:first-child {
 
 tr.section-expense,
 th.col-expense {
-    background-color: rgba(254, 22, 132, 0.15) !important;
-    color: #f472b6 !important;
+    background-color: rgba(148, 163, 184, 0.15) !important;
+    color: #94a3b8 !important;
 }
 
 td.col-expense,
 tr.section-expense td:first-child {
-    background-color: rgba(254, 22, 132, 0.05) !important;
-    color: #f472b6 !important;
+    background-color: rgba(148, 163, 184, 0.05) !important;
+    color: #94a3b8 !important;
     font-weight: 600;
 }
 
@@ -1607,12 +1607,12 @@ tr.section-debt td:first-child {
 }
 
 .status-banner.warning {
-    background: linear-gradient(135deg, #f59e0b, #d97706);
+    background: linear-gradient(135deg, #fbbf24, #fbbf24);
     border: 1px solid rgba(255, 255, 255, .15);
 }
 
 .status-banner.error {
-    background: linear-gradient(135deg, #ef4444, #dc2626);
+    background: linear-gradient(135deg, #f87171, #f87171);
     border: 1px solid rgba(255, 255, 255, .15);
 }
 
@@ -1631,19 +1631,19 @@ tr.section-debt td:first-child {
 }
 
 .total-income td {
-    border-top: 4px solid #26a86d !important;
+    border-top: 4px solid #94a3b8 !important;
 }
 
 .total-expense td {
-    border-top: 4px solid #fe1684 !important;
+    border-top: 4px solid #94a3b8 !important;
 }
 
 .total-savings td {
-    border-top: 4px solid #3285f3 !important;
+    border-top: 4px solid #94a3b8 !important;
 }
 
 .total-debt td {
-    border-top: 4px solid #8e94b8 !important;
+    border-top: 4px solid #94a3b8 !important;
 }
 
 .section-header {

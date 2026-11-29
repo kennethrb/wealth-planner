@@ -44,7 +44,7 @@ function loadAssetAllocationAdvisor() {
     container.innerHTML = `
         <div class="card">
 
-            <h2>🎯 Asset Allocation Advisor</h2>
+            <h2>${icon("target")} Asset Allocation Advisor</h2>
 
             <div class="metric-row">
                 <span>Status</span>
@@ -116,7 +116,7 @@ async function loadNetWorth() {
     document.getElementById("networth").innerHTML = `
     <div class="networth-strip ${isNegative ? 'negative' : 'positive'}">
       <div class="networth-strip-main">
-        <span class="networth-strip-label">💎 Net Worth</span>
+        <span class="networth-strip-label">${icon("gem")} Net Worth</span>
         <span class="networth-strip-value">${formatCurrency(netWorth)}</span>
         <button class="info-button" onclick="showFeatureGuide('networth')"> ? </button>
       </div>
@@ -192,8 +192,8 @@ function renderAdvisorDecisionNote(headline) {
         .sort((a, b) => String(b.statusDate).localeCompare(String(a.statusDate)))[0];
     if (!record) return "";
     const labels = {
-        COMPLETED: "✓ Marked done",
-        DEFERRED: "⏸ Moved to later",
+        COMPLETED: "Marked done",
+        DEFERRED: "Moved to later",
         IGNORED: "Skipped"
     };
     const due = getMeasurementDueDate(record);
@@ -207,7 +207,7 @@ function renderAdvisorDecisionButtons(record, headline) {
     const id = escapeHtml(record.recommendationId);
     return `<div class="advisor-decision-buttons">
         <button class="advisor-decision primary"
-            onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">✓ Done</button>
+            onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">${icon("check")} Done</button>
         <button class="advisor-decision"
             onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">Later</button>
         <button class="advisor-decision"
@@ -219,24 +219,24 @@ function renderAdvisorDetails(advisor, executiveBrief) {
     const narrative = advisor.narrative || {};
     const factors = advisor.confidenceBreakdown?.factors || [];
     const statusIcon = status =>
-        status === "GOOD" ? "✅" : status === "FAIR" ? "🟡" : "⚠️";
+        icon(status === "GOOD" ? "circle-check" : status === "FAIR" ? "clock" : "triangle-alert", "ico-sm");
 
     return `
         <div class="advisor-section-card">
-            <div class="advisor-section-title"> 📈 Wealth Impact </div>
+            <div class="advisor-section-title"> ${icon("trending-up")} Wealth Impact </div>
             <div class="advisor-section-text"> ${narrative.wealthImpact || "No impact available"} </div>
         </div>
         <div class="advisor-section-card">
-            <div class="advisor-section-title"> ⚠️ Risk If Ignored </div>
+            <div class="advisor-section-title"> ${icon("triangle-alert")} Risk If Ignored </div>
             <div class="advisor-section-text"> ${narrative.riskIfIgnored || "No risk available"} </div>
         </div>
         ${narrative.alternativeActions?.length ? `
         <div class="advisor-section-card">
-            <div class="advisor-section-title"> 🔄 Alternative Actions </div>
+            <div class="advisor-section-title"> ${icon("shuffle")} Alternative Actions </div>
             ${narrative.alternativeActions.map(action => `<div class="advisor-alt-item"> ${action} </div>`).join("")}
         </div>` : ""}
         <div class="advisor-section-card">
-            <div class="advisor-section-title"> ✅ Confidence Drivers </div>
+            <div class="advisor-section-title"> ${icon("circle-check")} Confidence Drivers </div>
             ${factors.length
                 ? factors.map(factor => `
                     <div class="allocation-row">
@@ -307,7 +307,7 @@ function loadAdvisorDashboard() {
         <div class="advisor-kpis">
             <div class="advisor-kpi">
                 <div class="advisor-kpi-label"> Safe To Spend </div>
-                <div class="advisor-kpi-value tone-opportunity"> ${formatCurrencyWhole(executiveBrief.safeToSpend)} </div>
+                <div class="advisor-kpi-value tone-info"> ${formatCurrencyWhole(executiveBrief.safeToSpend)} </div>
                 <div class="advisor-kpi-note"> until payday </div>
             </div>
             <div class="advisor-kpi">
@@ -343,7 +343,7 @@ function loadAdvisorDashboard() {
     if (review) {
         review.innerHTML = `<div class="card advisor-review-card">
             <div class="card-header">
-                <h2>🗂 Your Recommendations</h2>
+                <h2>${icon("folder")} Your Recommendations</h2>
             </div>
             ${renderAdvisorMemorySections()}
         </div>`;

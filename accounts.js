@@ -19,7 +19,7 @@ function closeAccountModal() {
     const formTitle = document.getElementById("accountFormTitle");
     const submitBtn = document.getElementById("accountFormSubmitBtn");
 
-    if (formTitle) formTitle.textContent = "🏦 Add Account";
+    if (formTitle) formTitle.textContent = "Add Account";
     if (submitBtn) submitBtn.textContent = "Add Account";
 
     loadAccountTypes();
@@ -83,9 +83,13 @@ function loadAccounts() {
 
     if (activeAccounts.length === 0) {
         container.innerHTML = `
-            <div class="goal-item">
-                <span class="label">No accounts found</span>
-            </div>
+            ${renderEmptyState({
+                iconName: "landmark",
+                title: "No accounts yet",
+                text: "Add your bank, e-wallet, investment and loan accounts so the advisor can see your full position.",
+                actionLabel: "Add account",
+                actionTarget: "openAccountModal"
+            })}
         `;
         return;
     }
@@ -101,37 +105,33 @@ function loadAccounts() {
                 const type = account.netWorthType || "Asset";
 
                 return `
-                    <div class="goal-item" id="account-card-${id}">
-                        <div class="item-header">
-                            <span class="item-title">
-                                ${getAccountIcon(account)} ${escapeHtml(name)}
-                            </span>
+                    <div class="goal-item account-row" id="account-card-${id}">
+                        <div class="account-row-main">
+                            <span class="account-icon">${getAccountIcon(account)}</span>
+                            <div class="account-text">
+                                <div class="item-title">${escapeHtml(name)}</div>
+                                <div class="account-meta">
+                                    ${escapeHtml(account.type || account.assetClass || "")}${(account.type || account.assetClass) ? " · " : ""}${type}
+                                </div>
+                            </div>
                             <span class="item-value">
                                 ${typeof formatCurrency === "function" ? formatCurrency(balance) : balance}
                             </span>
+                            <button
+                                class="commitment-menu-btn"
+                                onclick="toggleAccountMenu('${id}')"
+                                aria-label="Account options"
+                                title="Account options"
+                            >${icon("ellipsis-vertical")}</button>
                         </div>
 
-                        <div class="goal-details">
-                            <span class="account-meta">
-                                ${escapeHtml(account.type || account.assetClass || "")}${(account.type || account.assetClass) ? " · " : ""}${type}
-                            </span>
-
-                            <div style="display:flex; gap:8px; align-items:center;">
-                                <button
-                                    class="btn-secondary"
-                                    onclick="editAccount('${id}')"
-                                    title="Edit Account"
-                                >
-                                    ✏️
-                                </button>
-                                <button
-                                    class="btn-danger"
-                                    onclick="deleteAccount('${id}')"
-                                    title="Delete Account"
-                                >
-                                    🗑
-                                </button>
-                            </div>
+                        <div id="account-menu-${id}" class="bill-menu account-menu hidden">
+                            <button onclick="editAccount('${id}')">
+                                ${icon("pencil")} Edit Account
+                            </button>
+                            <button onclick="deleteAccount('${id}')">
+                                ${icon("trash-2")} Delete Account
+                            </button>
                         </div>
                     </div>
                 `;
@@ -140,17 +140,27 @@ function loadAccounts() {
     `;
 }
 
+// The same ⋮ menu as bills, goals and activity: one open at a time.
+function toggleAccountMenu(accountId) {
+    const target = document.getElementById(`account-menu-${accountId}`);
+    if (!target) return;
+    document.querySelectorAll(".account-menu").forEach(menu => {
+        if (menu !== target) menu.classList.add("hidden");
+    });
+    target.classList.toggle("hidden");
+}
+
 // One icon per kind of account, so a housing loan doesn't show
 // the same card icon as a wallet.
 function getAccountIcon(account) {
     const kind = String(account.type || account.assetClass || "").toLowerCase();
-    if (kind.includes("credit")) return "💳";
-    if (kind.includes("housing") || kind.includes("property") || kind.includes("real estate")) return "🏠";
-    if (kind.includes("car") || kind.includes("vehicle")) return "🚗";
-    if (kind.includes("loan") || kind.includes("debt")) return "🧾";
-    if (kind.includes("invest") || kind.includes("retirement")) return "📈";
-    if (kind === "cash") return "💵";
-    return "🏦";
+    if (kind.includes("credit")) return icon("credit-card");
+    if (kind.includes("housing") || kind.includes("property") || kind.includes("real estate")) return icon("house");
+    if (kind.includes("car") || kind.includes("vehicle")) return icon("car");
+    if (kind.includes("loan") || kind.includes("debt")) return icon("receipt");
+    if (kind.includes("invest") || kind.includes("retirement")) return icon("trending-up");
+    if (kind === "cash") return icon("banknote");
+    return icon("landmark");
 }
 
 /**
@@ -188,7 +198,7 @@ function editAccount(accountId) {
     const formTitle = document.getElementById("accountFormTitle");
     const submitBtn = document.getElementById("accountFormSubmitBtn");
 
-    if (formTitle) formTitle.textContent = "✏️ Edit Account";
+    if (formTitle) formTitle.textContent = "Edit Account";
     if (submitBtn) submitBtn.textContent = "Save Changes";
 
     openAccountModal();
@@ -238,7 +248,7 @@ async function handleAccountFormSubmit(event) {
             const result = await response.json();
 
             if (result.success) {
-                showStatus("✅ Account updated successfully", "success");
+                showStatus("Account updated successfully", "success");
                 cancelAccountEdit();
                 closeAccountModal();
                 if (typeof loadData === "function") await loadData();
@@ -315,7 +325,7 @@ async function deleteAccount(accountId, forceDelete = false) {
         if (!result.success && result.requiresConfirmation) {
             const proceed = typeof showConfirmDialog === "function"
                 ? await showConfirmDialog("Cascade Dependency Warning", `${result.message}\n\nDo you still want to force delete this account?`)
-                : confirm(`⚠️ CASCADE WARNING:\n\n${result.message}\n\nDo you still want to force delete this account?`);
+                : confirm(`CASCADE WARNING:\n\n${result.message}\n\nDo you still want to force delete this account?`);
             
             if (proceed) {
                 await deleteAccount(accountId, true);
@@ -326,7 +336,7 @@ async function deleteAccount(accountId, forceDelete = false) {
         }
 
         if (result.success) {
-            showStatus("🗑 Account deleted successfully", "success");
+            showStatus("Account deleted successfully", "success");
             if (editingAccountId === accountId) cancelAccountEdit();
             if (typeof loadData === "function") await loadData();
             if (typeof refreshUI === "function") await refreshUI();

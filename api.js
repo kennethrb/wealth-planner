@@ -136,7 +136,7 @@ async function apiPost(action, params = {}) {
             storeAccessKey("");
             if (typeof showStatus === "function") {
                 showStatus(
-                    "🔒 Access key missing or wrong. Reload the page to try again.",
+                    "Access key missing or wrong. Reload the page to try again.",
                     "error"
                 );
             }

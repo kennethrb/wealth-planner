@@ -80,7 +80,7 @@ function closeGoalModal() {
 
     if (title) {
         title.textContent =
-            "🎯 Add Goal";
+            "Add Goal";
     }
 
     if (submitBtn) {
@@ -137,7 +137,7 @@ async function graduateGoal(goalId) {
     if (result.success) {
         await loadData();
         await refreshUI();
-        showStatus("✅ Goal Graduated", "success");
+        showStatus("Goal Graduated", "success");
     }
 }
 
@@ -152,7 +152,7 @@ async function markGoalFunded(goalId) {
     if (result.success) {
         await loadData();
         await refreshUI();
-        showStatus("💰 Goal Funded", "success");
+        showStatus("Goal Funded", "success");
     }
 }
 
@@ -189,9 +189,13 @@ function loadGoals() {
     if (!allGoals.length) {
 
         container.innerHTML = `
-            <p>
-                No active goals found.
-            </p>
+            ${renderEmptyState({
+                iconName: "target",
+                title: "No goals yet",
+                text: "Set a goal, like an emergency fund or a trip, and the advisor will tell you how much to put in each month.",
+                actionLabel: "Add goal",
+                actionTarget: "openGoalModal"
+            })}
         `;
 
         return;
@@ -358,7 +362,7 @@ function loadGoals() {
                                     )
                                 "
                             >
-                                ⋮
+                                ${icon("ellipsis-vertical")}
                             </button>
 
                         </div>
@@ -381,6 +385,10 @@ function loadGoals() {
                             ${subtitle}
                         </div>
 
+                        <div class="goal-progress-line" aria-hidden="true">
+                            <span style="width:${Math.min(Math.max(progress, 0), 100)}%"></span>
+                        </div>
+
                         <div
                             class="
                                 commitment-due
@@ -395,24 +403,24 @@ function loadGoals() {
                         >
                         
                             <button onclick="editGoal('${goalId}')">
-                                ✏️ Edit Goal
+                                ${icon("pencil")} Edit Goal
                             </button>
                         
                             <button onclick="archiveGoal('${goalId}')">
-                                📦 Archive Goal
+                                ${icon("archive")} Archive Goal
                             </button>
                         
                             ${status === "FUNDED"
                                 ? `
                                 <button onclick="graduateGoal('${goalId}')">
-                                    🎓 Graduate Goal
+                                    ${icon("graduation-cap")} Graduate Goal
                                 </button>
                                 `
                                 : ""
                             }
                         
                             <button onclick="deleteGoal('${goalId}')">
-                                🗑 Delete Goal
+                                ${icon("trash-2")} Delete Goal
                             </button>
                         
                         </div>
@@ -524,7 +532,7 @@ function editGoal(goalId) {
     const formTitle = document.getElementById("goalFormTitle");
     const submitBtn = document.getElementById("goalFormSubmitBtn");
 
-    if (formTitle) formTitle.textContent = "✏️ Edit Goal";
+    if (formTitle) formTitle.textContent = "Edit Goal";
     if (submitBtn) submitBtn.textContent = "Save Changes";
 
 
@@ -589,7 +597,7 @@ async function handleGoalFormSubmit(event) {
             const result = await response.json();
 
             if (result.success) {
-                showStatus("✅ Goal updated successfully", "success");
+                showStatus("Goal updated successfully", "success");
                 cancelGoalEdit();
                 if (typeof loadData === "function") await loadData();
                 if (typeof refreshUI === "function") await refreshUI();
@@ -620,7 +628,7 @@ async function handleGoalFormSubmit(event) {
             const result = await response.json();
 
             if (result.success) {
-                showStatus("✅ Goal added successfully", "success");
+                showStatus("Goal added successfully", "success");
                 cancelGoalEdit();
                 if (typeof loadData === "function") await loadData();
                 if (typeof refreshUI === "function") await refreshUI();
@@ -659,7 +667,7 @@ async function archiveGoal(goalId) {
         const result = await response.json();
 
         if (result.success) {
-            showStatus("📦 Goal archived", "success");
+            showStatus("Goal archived", "success");
             if (editingGoalId === goalId) cancelGoalEdit();
             if (typeof loadData === "function") await loadData();
             if (typeof refreshUI === "function") await refreshUI();
@@ -697,7 +705,7 @@ async function deleteGoal(goalId) {
         const result = await response.json();
 
         if (result.success) {
-            showStatus("🗑 Goal deleted", "success");
+            showStatus("Goal deleted", "success");
             if (editingGoalId === goalId) cancelGoalEdit();
             if (typeof loadData === "function") await loadData();
             if (typeof refreshUI === "function") await refreshUI();

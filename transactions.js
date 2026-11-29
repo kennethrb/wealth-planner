@@ -159,7 +159,7 @@ async function addTransaction() {
     }
     
     if (!date || !amount || !account) {
-        showStatus("⚠ Please complete all required fields.", "warning");
+        showStatus("Please complete all required fields.", "warning");
         return;
     }
     
@@ -197,7 +197,7 @@ async function addTransaction() {
     await loadData();
     
     await refreshUI();
-    showStatus("✅ Transaction recorded", "success");
+    showStatus("Transaction recorded", "success");
     closeTransactionModal();
 }
 
@@ -302,8 +302,7 @@ function renderTransactionCards(recent) {
                             '${transactionId}'
                         )">
         
-                    ⋮
-        
+                    ${icon("ellipsis-vertical")}
                 </button>
         
             </div>
@@ -348,7 +347,7 @@ function renderTransactionCards(recent) {
                             '${transactionId}'
                         )">
         
-                    ✏️ Edit Activity
+                    ${icon("pencil")} Edit Activity
         
                 </button>
         
@@ -358,7 +357,7 @@ function renderTransactionCards(recent) {
                             '${transactionId}'
                         )">
         
-                    🗑 Delete Activity
+                    ${icon("trash-2")} Delete Activity
         
                 </button>
         
@@ -445,13 +444,13 @@ function renderTransactionTable(container, recent) {
                   <button
                       class="btn-delete-row"
                       onclick="editTransaction('${tx.transactionId || tx['Transaction ID']}')">
-                      ✏️
+                      ${icon("pencil")}
                   </button>
                 
                   <button
                       class="btn-delete-row"
                       onclick="deleteTransactionRecord('${tx.transactionId || tx['Transaction ID']}')">
-                      🗑
+                      ${icon("trash-2")}
                   </button>
                 </td>
             </tr>
@@ -594,6 +593,21 @@ function loadTransactions() {
                 );
 
             });
+    }
+
+    if (!recent.length) {
+        container.innerHTML = renderEmptyState({
+            iconName: "arrow-left-right",
+            title: transactionFilter !== "ALL" || transactionSearchTerm
+                ? "No matching activity"
+                : "No activity yet",
+            text: transactionFilter !== "ALL" || transactionSearchTerm
+                ? "Try another filter or search."
+                : "Record income, spending and transfers to keep your advice current.",
+            actionLabel: transactionFilter !== "ALL" || transactionSearchTerm ? "" : "Record activity",
+            actionTarget: "recordActivityLauncher"
+        });
+        return;
     }
 
     if (window.innerWidth <= 768) {
@@ -759,7 +773,7 @@ async function deleteTransactionRecord(transactionId) {
     await loadData();
     
     await refreshUI();
-    showStatus("🗑 Transaction deleted", "success");
+    showStatus("Transaction deleted", "success");
 }
 
 function loadTransferAccounts() {
@@ -890,7 +904,7 @@ function closeCategoryModal() {
 
     if (title) {
         title.textContent =
-            "🏷 Create Category";
+            "Create Category";
     }
 }
 
@@ -918,7 +932,7 @@ async function saveCategoryFromModal() {
 
     if (!categoryName) {
         showStatus(
-            "⚠ Category name required",
+            "Category name required",
             "warning"
         );
         return;
@@ -974,8 +988,8 @@ async function saveCategoryFromModal() {
 
     showStatus(
         editingCategoryId
-            ? "✅ Category updated"
-            : "✅ Category created",
+            ? "Category updated"
+            : "Category created",
         "success"
     );
 
@@ -1038,7 +1052,7 @@ function editCategory(categoryId) {
     document.querySelector(
         "#categoryModal h2"
     ).textContent =
-        "✏️ Edit Category";
+        "Edit Category";
 
     document.querySelector(
         "#categoryModal button[type='button']"
@@ -1111,7 +1125,7 @@ function injectCategoryDeleteButton(category){
         "btn-danger";
 
     deleteButton.textContent =
-        "🗑 Delete Category";
+        "Delete Category";
 
     deleteButton.onclick =
         async () =>
@@ -1246,7 +1260,7 @@ function renderCategoryManager()
                     closeCategoryManagerModal();
                     editCategory('${categoryId}');
                 ">
-                ✏️
+                ${icon("pencil")}
             </button>
 
                 </div>
@@ -1342,7 +1356,7 @@ async function deleteCategoryFromManager(
     loadRecurringBillPositions();
 
     showStatus(
-        "✅ Category deleted",
+        "Category deleted",
         "success"
     );
 }

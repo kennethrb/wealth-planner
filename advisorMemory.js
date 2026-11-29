@@ -508,7 +508,7 @@ async function updateAdvisorStatus(
         console.error("Failed to update recommendation:", error);
 
         showStatus(
-            "⚠ Couldn't save that recommendation status. Please try again.",
+            "Couldn't save that recommendation status. Please try again.",
             "warning"
         );
     }
@@ -715,10 +715,10 @@ function getMonthlyWealthReview() {
 // ==================== RENDERING ====================
 
 const AdvisorStatusIcon = {
-    COMPLETED: "✅",
-    DEFERRED: "⏸️",
-    IGNORED: "⚠️",
-    PENDING: "🟡"
+    COMPLETED: "circle-check",
+    DEFERRED: "clock",
+    IGNORED: "circle-x",
+    PENDING: "circle"
 };
 
 function renderAdvisorStatusBadge(status) {
@@ -727,17 +727,17 @@ function renderAdvisorStatusBadge(status) {
         AdvisorStatusIcon[status] ? status : AdvisorMemoryStatus.PENDING;
 
     return `<span class="advisor-status-badge advisor-status-${safeStatus.toLowerCase()}">
-        ${AdvisorStatusIcon[safeStatus]} ${safeStatus}
+        ${icon(AdvisorStatusIcon[safeStatus], "ico-sm")} ${safeStatus}
     </span>`;
 }
 
 function renderAdvisorStatusSelect(record, options) {
 
     const labels = {
-        COMPLETED: "✅ Mark Completed",
-        DEFERRED: "⏸️ Deferred",
-        IGNORED: "⚠️ Ignored",
-        PENDING: "↩ Reopen"
+        COMPLETED: "Mark Completed",
+        DEFERRED: "Deferred",
+        IGNORED: "Ignored",
+        PENDING: "Reopen"
     };
 
     return `<div class="advisor-outcome-actions">
@@ -805,10 +805,10 @@ function renderMeasuringRecommendation(record, snapshot) {
 
 function renderMeasuredRecommendation(record) {
 
-    const icon = {
-        IMPROVED: "📈",
-        NO_CHANGE: "➖",
-        WORSENED: "📉"
+    const resultIcon = {
+        IMPROVED: icon("trending-up", "ico-sm"),
+        NO_CHANGE: icon("minus", "ico-sm"),
+        WORSENED: icon("trending-down", "ico-sm")
     }[record.outcomeResult] || "";
 
     return `<div class="advisor-memory-item">
@@ -817,7 +817,7 @@ function renderMeasuredRecommendation(record) {
             <span>Status</span>
             ${renderAdvisorStatusBadge(record.status)}
         </div>
-        <div class="advisor-outcome">${icon} ${escapeHtml(record.outcome)}</div>
+        <div class="advisor-outcome">${resultIcon} ${escapeHtml(record.outcome)}</div>
     </div>`;
 }
 
@@ -868,7 +868,11 @@ function renderAdvisorMemorySections() {
                 ? open.slice(0, policy.maxOpenShown)
                     .map(record => renderOpenRecommendation(record, snapshot))
                     .join("")
-                : `<div class="advisor-section-text">Nothing waiting on you.</div>`}
+                : renderEmptyState({
+                    iconName: "circle-check",
+                    title: "Nothing waiting on you",
+                    text: "New recommendations appear here when the advisor has one."
+                })}
             ${open.length > policy.maxOpenShown
                 ? `<div class="advisor-memory-meta">+${open.length - policy.maxOpenShown} more</div>`
                 : ""}

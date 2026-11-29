@@ -22,6 +22,10 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
 ## Project layout
 
 - `index.html`, `style.css`, `app.js`: app shell and data loading
+- `theme.css`: the premium "Private Banking" look (fonts, colours, spacing,
+  cards, buttons, skeletons, empty states); loaded after `style.css`
+- `icons.js`: the one icon set (Lucide, ISC licence); use `icon("name")`
+  in JS or `<span data-icon="name">` in HTML, never emoji
 - `accounts.js`, `goals.js`, `transactions.js`, `bills.js`, `dashboard.js`: screens
 - `intelligence.js` and `*Engine.js`: decision engines
 - `*.config.js` and `config.js`: all business policy, combined into `CONFIG`

@@ -118,7 +118,7 @@ async function addCategory() {
     ) {
     
         showStatus(
-            "⚠ Please complete all fields.",
+            "Please complete all fields.",
             "warning"
         );
     
@@ -136,7 +136,7 @@ async function addCategory() {
     await loadData();
     await loadCategoryDropdown();
     await loadScenarioCategories();
-    showStatus(`✅ Category ${categoryName} added successfully`, "success");
+    showStatus(`Category ${categoryName} added successfully`, "success");
     document.getElementById("categoryName").value = "";
     document.getElementById("categoryGroup").value = "";
     document.getElementById("budgetType").selectedIndex = 0;
@@ -184,7 +184,7 @@ async function deleteCategory() {
 
     await loadData();
     await refreshUI();
-    showStatus(`🗑 Category deleted`, "success");
+    showStatus(`Category deleted`, "success");
 }
 
 async function deleteCategoryById(
@@ -223,7 +223,7 @@ async function deleteCategoryById(
     await refreshUI();
 
     showStatus(
-        "🗑 Category deleted",
+        "Category deleted",
         "success"
     );
 }
@@ -406,17 +406,17 @@ async function setAppMode(mode) {
 function updateEnvironmentButton() {
     const btn = document.getElementById("environmentToggle");
     if (!btn) return;
-    btn.textContent = appMode === APP_MODE.TEST ? "🧪" : "👤";
+    btn.innerHTML = icon(appMode === APP_MODE.TEST ? "flask-conical" : "user");
 }
 
 function updateEnvironmentBanner() {
     const banner = document.getElementById("environmentBanner");
     if (!banner) return;
     if (appMode === APP_MODE.TEST) {
-        banner.innerHTML = "🧪 TEST DATA MODE";
+        banner.innerHTML = "TEST DATA MODE";
         banner.className = "environment-banner test";
     } else {
-        banner.innerHTML = "👤 PERSONAL DATA MODE";
+        banner.innerHTML = "PERSONAL DATA MODE";
         banner.className = "environment-banner personal";
     }
     updateEnvironmentButton();
@@ -480,7 +480,7 @@ targetContainer.innerHTML = `
 <div class="advisor-action priority">
 
     <div class="action-title">
-        📊 Scenario Result
+        ${icon("chart-column")} Scenario Result
     </div>
 
     <div class="metric-row">
@@ -631,7 +631,27 @@ async function refreshUI() {
         loadBillExecutionQueue()
     ]);
 }
+// Header: today's date and a greeting for the time of day.
+function renderHeroGreeting() {
+    const now = new Date();
+    const dateEl = document.getElementById("heroDate");
+    const greetingEl = document.getElementById("heroGreeting");
+    if (dateEl) {
+        dateEl.textContent = now.toLocaleDateString("en-PH", {
+            weekday: "long",
+            day: "numeric",
+            month: "long"
+        });
+    }
+    if (greetingEl) {
+        const hour = now.getHours();
+        const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+        greetingEl.textContent = `Good ${part}, Ken`;
+    }
+}
+
 async function initializeApp() {
+    renderHeroGreeting();
     await loadData();
     
     // THIS IS FOR SWITCHING FROM PERSONAL TO TEST DATA //
@@ -845,10 +865,10 @@ function loadCategoryManager() {
                                 ${
                                     dependencyCount > 0
                                     ? `<span style="color:#fbbf24;">
-                                           ⚠️ ${dependencyCount}
+                                           ${icon("triangle-alert")}${dependencyCount}
                                        </span>`
                                     : `<span style="color:#34d399;">
-                                           ✅ Unused
+                                           ${icon("circle-check")} Unused
                                        </span>`
                                 }
                             </div>
@@ -868,7 +888,7 @@ function loadCategoryManager() {
                                         '${cat.categoryId}'
                                     )
                                 ">
-                                ✏️ Edit
+                                ${icon("pencil")} Edit
                             </button>
 
                             <button
@@ -878,7 +898,7 @@ function loadCategoryManager() {
                                         '${cat.categoryId}'
                                     )
                                 ">
-                                🗑 Delete
+                                ${icon("trash-2")} Delete
                             </button>
 
                         </div>

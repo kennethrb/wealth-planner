@@ -144,7 +144,7 @@ async function simulateOCR() {
     <div class="advisor-action priority">
 
         <div class="action-title action-label">
-            📷 ANALYZING RECEIPT
+            ${icon("camera")} ANALYZING RECEIPT
         </div>
 
         <p>
@@ -382,7 +382,7 @@ function renderOCRDecisionCard() {
     <div class="advisor-action priority">
 
         <div class="action-title action-label">
-            📷 RECEIPT READY
+            ${icon("camera")} RECEIPT READY
         </div>
 
         <p>
