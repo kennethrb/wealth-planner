@@ -11,7 +11,7 @@ Script backend over Google Sheets.
 - Accounts, transactions, goals, categories and recurring bills
 - Wealth Advisor with a ranked top recommendation, confidence and evidence
 - Opportunity engine (goal completion, capital release, idle cash)
-- Monthly Wealth Plan
+- Monthly Wealth Plan with step checkboxes, saved progress and past months
 - Advisor Memory for tracking what you did with each recommendation
 - Safe-to-spend, purchase evaluator, wealth sweep and projections
 - TEST and PERSONAL data modes
@@ -35,6 +35,8 @@ hardcode business values (CONFIGURATION_STANDARD, AI-011).
 
 1. Create a Google Sheet (one for TEST, one for PERSONAL) with tabs:
    Transactions, Accounts, Categories, Goals, RecurringBills, AdvisorMemory.
+   The MonthlyPlans tab is created automatically by `Code.gs` the first time
+   the app loads in each mode.
 2. Paste `Code.gs` into Apps Script, set `TEST_SPREADSHEET_ID` and
    `PERSONAL_SPREADSHEET_ID`, and deploy it as a web app.
 3. Set `BASE_URL` in `app.js` to the web app URL.

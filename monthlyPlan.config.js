@@ -44,6 +44,17 @@ const MonthlyPlanConfig = {
             "Improves long-term wealth growth."
     },
 
+    // How each plan status reads on the dashboard. Status follows
+    // step progress: none done ACTIVE, some done IN_PROGRESS,
+    // all done COMPLETED.
+    statusLabels: {
+        DRAFT: "Draft",
+        ACTIVE: "Active",
+        IN_PROGRESS: "In Progress",
+        COMPLETED: "Completed",
+        ABANDONED: "Abandoned"
+    },
+
     fallback: {
         primaryAction: "Maintain Stability",
         secondaryAction: "No secondary action recommended",
