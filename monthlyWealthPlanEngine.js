@@ -411,7 +411,7 @@ async function toggleMonthlyPlanStep(planId, stepId, completed) {
         applyMonthlyPlanProgress(plan);
 
         showStatus(
-            "⚠ Couldn't save that step. Please try again.",
+            "Couldn't save that step. Please try again.",
             "warning"
         );
     }
@@ -618,7 +618,7 @@ function renderMonthlyWealthPlanCard(plan, options = {}) {
     <div class="card monthly-plan-card">
 
         <div class="card-header">
-            <h2>📋 ${escapeHtml(title)}</h2>
+            <h2>${icon("clipboard-list")}${escapeHtml(title)}</h2>
             <strong class="plan-status plan-status-${String(plan.status).toLowerCase()}">
                 ${statusLabel}
             </strong>

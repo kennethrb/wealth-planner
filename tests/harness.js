@@ -30,6 +30,7 @@ const SCRIPTS = [
     "opportunity.config.js",
     "monthlyPlan.config.js",
     "config.js",
+    "icons.js",
     "utils.js",
     "protectionEngine.js",
     "advisorContext.js",

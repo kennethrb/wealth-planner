@@ -1,0 +1,1210 @@
+/* ============================================================
+   PREMIUM THEME: "Private Banking"
+   ------------------------------------------------------------
+   Loaded after style.css and wins over it. One place for the
+   app's look: fonts, colours, spacing, cards, buttons, icons,
+   loading skeletons, empty states and motion.
+
+   Colour meanings follow UI DNA exactly. The five governance
+   colours are unchanged and only ever carry meaning:
+     green  recommendation, opportunity, wealth impact
+     blue   information, forecast, status
+     amber  attention, due soon
+     red    risk, deficit, overdue
+     grey   labels and classifications
+   Everything else is ink (background), ivory (text) and
+   hairline rules.
+   ============================================================ */
+
+:root {
+    /* Surfaces */
+    --bg-main: #0b0c0e;
+    --surface: #121316;
+    --surface-hover: #18191d;
+    --surface-sunken: #0e0f11;
+
+    /* Lines */
+    --border: rgba(236, 232, 225, 0.09);
+    --border-light: rgba(236, 232, 225, 0.05);
+    --border-strong: rgba(236, 232, 225, 0.16);
+
+    /* Text */
+    --text-main: #ece8e1;
+    --text-soft: #c9c4bb;
+    --text-muted: #8a867f;
+
+    /* Governance colours (UI DNA, unchanged) */
+    --wp-opportunity: #34d399;
+    --wp-info: #60a5fa;
+    --wp-attention: #fbbf24;
+    --wp-risk: #f87171;
+    --wp-secondary: #94a3b8;
+
+    /* The main button is ivory, not green: green is kept for
+       recommendations and opportunity value only. */
+    --primary: #ece8e1;
+    --primary-hover: #ffffff;
+    --primary-ink: #0b0c0e;
+    --primary-light: rgba(236, 232, 225, 0.06);
+    --primary-glow: rgba(236, 232, 225, 0.08);
+
+    /* Type */
+    --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+
+    /* Spacing scale (4px steps) */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+
+    /* Shape and depth: flat cards, hairlines, very little shadow */
+    --radius-lg: 10px;
+    --radius-md: 6px;
+    --radius-sm: 4px;
+    --shadow-sm: none;
+    --shadow-md: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+    --shadow-lg: none;
+
+    /* Motion */
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease), opacity 0.15s var(--ease), transform 0.15s var(--ease);
+}
+
+/* ---------- Base ---------- */
+html { background: var(--bg-main); }
+
+body {
+    font-family: var(--font-sans);
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-feature-settings: "cv11", "ss01";
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+::selection { background: rgba(236, 232, 225, 0.18); }
+
+h1, h2, h3 { color: var(--text-main); }
+
+/* Card titles: serif, regular weight, never shouting. */
+.card h2,
+.card-header h2,
+.section-header h2,
+.modal-card h2,
+.modal-header h2 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.card h3 {
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* Titles carry no icon in this theme; the words do the work. */
+.card h2 > .ico,
+.card h2 > .ico-wrap,
+.card-header h2 > .ico,
+.card-header h2 > .ico-wrap,
+.modal-card h2 > .ico,
+.modal-card h2 > .ico-wrap,
+.section-header h2 > .ico,
+.section-header h2 > .ico-wrap {
+    display: none;
+}
+
+/* ---------- Icons ---------- */
+.ico {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+    vertical-align: -0.18em;
+    stroke-width: 1.75;
+}
+
+.ico-sm { width: 0.95em; height: 0.95em; }
+
+.ico-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+/* Insight labels (WHY NOW, RISK, ...): the icon picks up the
+   label's grey and sits on the same line. */
+.action-label,
+.advisor-section-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.action-label .ico { width: 13px; height: 13px; }
+
+/* ---------- Header ---------- */
+.hero-header {
+    margin-bottom: var(--space-6);
+    padding-top: var(--space-2);
+}
+
+.hero-date {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: var(--space-2);
+}
+
+.hero-header h1 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 36px;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+}
+
+.hero-header p {
+    font-size: 15px;
+    color: var(--text-soft);
+    margin-top: var(--space-2);
+}
+
+#environmentToggle,
+#environmentToggle:hover {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-soft);
+    box-shadow: none;
+    font-size: 16px;
+}
+
+/* ---------- Cards ---------- */
+.card,
+.form-card,
+.networth-strip,
+.modal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+.card:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: var(--border-strong);
+}
+
+.card .card,
+.advisor-section-card,
+.advisor-mini-card,
+.advisor-action,
+.detail-item {
+    background: transparent;
+    border-color: var(--border);
+    border-radius: var(--radius-md);
+}
+
+/* Small labels everywhere: one style. */
+.card-title,
+.detail-label,
+.hero-label,
+.action-label,
+.advisor-hero-label,
+.advisor-kpi-label,
+.advisor-mini-label,
+.advisor-recommendation-label,
+.networth-strip-label,
+.plan-priority span,
+.form-group label {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+/* ---------- Advisor hero ---------- */
+.advisor-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--wp-opportunity);
+}
+
+.advisor-mode {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+}
+
+.advisor-hero-title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 30px;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    margin: var(--space-2) 0 var(--space-3);
+}
+
+.advisor-hero-why {
+    color: var(--text-soft);
+    font-size: 14.5px;
+    line-height: 1.6;
+}
+
+.advisor-kpis {
+    gap: 0;
+    margin: var(--space-5) 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.advisor-kpi {
+    background: transparent;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    padding: 14px 0 14px 12px;
+}
+
+.advisor-kpi:first-child { border-left: 0; padding-left: 0; }
+
+.advisor-kpi-label { font-size: 9.5px; letter-spacing: 0.12em; }
+
+.advisor-kpi-value {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    margin-top: 6px;
+}
+
+.advisor-kpi-note { font-size: 11.5px; }
+
+.advisor-decision-buttons { gap: var(--space-2); }
+
+.advisor-decision {
+    height: 44px;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-main);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.advisor-decision.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-ink);
+    font-weight: 600;
+    flex: 1.4;
+}
+
+.advisor-decision:hover { filter: none; border-color: var(--text-muted); }
+.advisor-decision.primary:hover { background: var(--primary-hover); }
+
+/* Ask the advisor: an underlined line, not a boxed field. */
+.advisor-chat input[type="text"] {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 0;
+    padding-left: 0;
+    font-family: var(--font-serif);
+    font-size: 16px;
+}
+
+.advisor-chat input[type="text"]::placeholder {
+    font-style: italic;
+    color: var(--text-muted);
+}
+
+.advisor-chat input[type="text"]:focus {
+    box-shadow: none;
+    border-bottom-color: var(--text-main);
+}
+
+/* ---------- Fold-outs and detail rows ---------- */
+.fold > summary,
+.detail-item > summary {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.fold > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-soft);
+}
+
+.fold > summary::before,
+.fold[open] > summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.2s var(--ease);
+    flex: none;
+    margin-right: 2px;
+}
+
+.fold[open] > summary::before { transform: rotate(45deg); }
+
+.detail-item {
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+}
+
+.advisor-details .intel-panel.active { gap: 0; }
+
+.detail-item > summary {
+    padding: 14px 32px 14px 44px;
+}
+
+.detail-item-title {
+    font-size: 14.5px;
+    font-weight: 500;
+    display: block;
+}
+
+.detail-item-title > .ico-wrap,
+.detail-item-title > .ico {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    color: var(--text-muted);
+}
+
+.detail-item-title > .ico-wrap .ico { width: 15px; height: 15px; }
+
+.detail-item > summary::after,
+.detail-item[open] > summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    right: 6px;
+    border-right: 1.5px solid var(--text-muted);
+    border-bottom: 1.5px solid var(--text-muted);
+    transform: translateY(-70%) rotate(45deg);
+    transition: transform 0.2s var(--ease);
+}
+
+.detail-item:not([open]) > summary::after { transform: translateY(-50%) rotate(-45deg); }
+
+.advisor-details .detail-item .card { padding: 0 0 16px 44px !important; }
+
+.detail-item > summary + * > .card > .card-header:first-child { right: 24px; }
+
+.detail-item[open] > summary + *,
+.fold[open] > .fold-body {
+    animation: wp-reveal 0.22s var(--ease);
+}
+
+/* ---------- Tabs (Cash / Protection / Growth / Tools) ---------- */
+.intel-tabs,
+.advisor-details .intel-tabs {
+    gap: 0;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+}
+
+.intel-tabs button,
+.advisor-details .intel-tabs button {
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 13px;
+    box-shadow: none;
+    min-width: 0;
+}
+
+.intel-tabs button:hover {
+    background: transparent;
+    color: var(--text-main);
+    border: 0;
+    transform: none;
+    box-shadow: none;
+}
+
+.intel-tabs button.active,
+.intel-tabs button.active:hover {
+    background: var(--surface-hover);
+    color: var(--text-main) !important;
+    box-shadow: 0 0 0 1px var(--border-strong) inset;
+}
+
+/* ---------- Buttons ---------- */
+button,
+.btn {
+    background: var(--primary);
+    color: var(--primary-ink);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+    box-shadow: none;
+    min-height: 40px;
+}
+
+button:hover,
+.btn:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+    transform: none;
+    box-shadow: none;
+}
+
+button:active,
+.btn:active,
+.advisor-decision:active {
+    transform: scale(0.98);
+}
+
+button:focus-visible,
+.btn:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+    outline: 2px solid var(--wp-info);
+    outline-offset: 2px;
+}
+
+.btn-secondary,
+.secondary-btn {
+    background: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+}
+
+.btn-secondary:hover,
+.secondary-btn:hover {
+    background: var(--primary-light);
+    border-color: var(--text-muted);
+}
+
+.btn-danger {
+    background: transparent;
+    color: var(--wp-risk);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.btn-danger:hover {
+    background: rgba(248, 113, 113, 0.1);
+    color: var(--wp-risk);
+    border-color: var(--wp-risk);
+}
+
+.info-button,
+.info-button:hover {
+    width: 26px;
+    height: 26px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.close-btn,
+.modal-close,
+.modal-header button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    min-height: 0;
+}
+
+/* ---------- Badges and chips ---------- */
+.badge,
+.action-badge,
+.advisor-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.badge-success { color: var(--wp-opportunity); border-color: rgba(52, 211, 153, 0.35); background: transparent; }
+.badge-warning { color: var(--wp-attention); border-color: rgba(251, 191, 36, 0.35); background: transparent; }
+
+/* ---------- Forms ---------- */
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="email"],
+input[type="password"],
+select,
+textarea {
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    min-height: 44px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--text-muted);
+    background: var(--surface-sunken);
+    box-shadow: 0 0 0 3px rgba(236, 232, 225, 0.06);
+}
+
+input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    flex: none;
+    margin: 0;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 50%;
+    background: transparent;
+    display: inline-grid;
+    place-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+input[type="checkbox"]::after {
+    content: "";
+    width: 5px;
+    height: 9px;
+    border-right: 2px solid var(--primary-ink);
+    border-bottom: 2px solid var(--primary-ink);
+    transform: translateY(-1px) rotate(45deg) scale(0);
+    transition: transform 0.18s var(--ease);
+}
+
+input[type="checkbox"]:checked {
+    background: var(--wp-opportunity);
+    border-color: var(--wp-opportunity);
+}
+
+input[type="checkbox"]:checked::after {
+    transform: translateY(-1px) rotate(45deg) scale(1);
+}
+
+/* ---------- Progress ---------- */
+.progress-bar,
+.progress,
+.goal-progress,
+.plan-progress {
+    height: 3px !important;
+    border-radius: 0 !important;
+    background: var(--border-strong) !important;
+    overflow: hidden;
+}
+
+.progress-fill,
+.progress-bar > div,
+.goal-progress > div,
+.plan-progress > div {
+    background: var(--wp-opportunity) !important;
+    border-radius: 0 !important;
+    transition: width 0.5s var(--ease);
+}
+
+/* ---------- Numbers ---------- */
+.networth-strip-value,
+.metric-big,
+.big-amount,
+.hero-value {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.networth-strip-value { font-size: 26px; }
+
+.item-value,
+.value,
+.amount,
+td,
+.advisor-kpi-value,
+.commitment-amount {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Navigation ---------- */
+.section-nav {
+    background: rgba(11, 12, 14, 0.88);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: none;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.section-nav a {
+    color: var(--text-muted);
+    font-weight: 500;
+    border: 0;
+    border-radius: var(--radius-sm);
+}
+
+.section-nav a:hover {
+    background: transparent;
+    color: var(--text-main);
+}
+
+.section-nav a.active {
+    background: transparent;
+    color: var(--text-main);
+    border: 0;
+    box-shadow: none;
+    position: relative;
+}
+
+.section-nav a.active::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--wp-opportunity);
+}
+
+.section-nav a .icon { display: inline-flex; }
+.section-nav a .ico { width: 20px; height: 20px; stroke-width: 1.5; }
+
+/* Phone: the five tabs sit at the bottom, where the thumb is. */
+@media (max-width: 768px) {
+    body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+    .section-nav {
+        position: fixed;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0;
+        padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+        border: 0;
+        border-top: 1px solid var(--border);
+        border-radius: 0;
+        z-index: 900;
+    }
+
+    .section-nav .nav-links a {
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        gap: 5px;
+        padding: 6px 2px 10px;
+    }
+
+    .section-nav .nav-links a .icon { font-size: inherit; }
+
+    .card h2,
+    .card-header h2 { font-size: 21px; }
+}
+
+/* ---------- Toasts ---------- */
+.status-banner,
+.status-banner.success,
+.status-banner.warning,
+.status-banner.error {
+    background: var(--surface-hover);
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--text-muted);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-align: left;
+}
+
+.status-banner.success { border-left-color: var(--wp-opportunity); }
+.status-banner.warning { border-left-color: var(--wp-attention); }
+.status-banner.error { border-left-color: var(--wp-risk); }
+
+/* ---------- Loading skeletons ---------- */
+.skeleton-card { display: flex; flex-direction: column; gap: 10px; }
+
+.skeleton {
+    display: block;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(90deg,
+        rgba(236, 232, 225, 0.05) 0%,
+        rgba(236, 232, 225, 0.10) 40%,
+        rgba(236, 232, 225, 0.05) 80%);
+    background-size: 300% 100%;
+    animation: wp-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-row { display: flex; gap: 8px; }
+.skeleton-row > .skeleton { flex: 1; }
+
+/* ---------- Empty states ---------- */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    padding: 24px 12px;
+}
+
+.empty-state-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    display: grid;
+    place-items: center;
+    margin-bottom: 6px;
+}
+
+.empty-state-icon .ico { width: 18px; height: 18px; }
+
+.empty-state-title { font-size: 15px; font-weight: 500; color: var(--text-main); }
+
+.empty-state-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    max-width: 280px;
+}
+
+.empty-state button { margin-top: 10px; }
+
+/* ---------- Motion ---------- */
+@keyframes wp-shimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+@keyframes wp-reveal {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes wp-enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+main > section > div > .card,
+main > section.card {
+    animation: wp-enter 0.35s var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ============================================================
+   LISTS: bills, goals, activity and accounts
+   Rows on hairlines instead of boxed cards: name and amount on
+   one line, details underneath, the ⋮ menu on the right.
+   ============================================================ */
+.commitment-grid,
+.activity-grid,
+.goals-container {
+    gap: 0;
+}
+
+.commitment-card,
+.activity-grid .commitment-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 28px;
+    column-gap: 12px;
+    row-gap: 3px;
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: 14px 0;
+    margin: 0;
+}
+
+.commitment-card:last-child { border-bottom: 0; }
+
+.commitment-top-row,
+.commitment-main-row,
+.commitment-footer-row {
+    display: contents;
+}
+
+.commitment-name {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.commitment-amount,
+.activity-grid .commitment-amount {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.commitment-menu-btn,
+.commitment-menu-btn:hover {
+    grid-column: 3;
+    grid-row: 1;
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    color: var(--text-muted);
+    font-size: 16px;
+}
+
+.commitment-menu-btn:hover { background: var(--primary-light); color: var(--text-main); }
+
+.commitment-due,
+.transaction-date {
+    grid-column: 1 / 3;
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.commitment-badge,
+.activity-type {
+    order: 1;
+    grid-column: 1 / 3;
+    justify-self: start;
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin-top: 2px;
+    font-size: 10px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.goal-progress-line {
+    order: 2;
+    grid-column: 1 / 3;
+    height: 3px;
+    margin-top: 8px;
+    background: var(--border-strong);
+    overflow: hidden;
+}
+
+.goal-progress-line > span {
+    display: block;
+    height: 100%;
+    background: var(--wp-opportunity);
+    transition: width 0.6s var(--ease);
+}
+
+#goals .commitment-badge { display: none; }
+
+.bill-menu {
+    order: 3;
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    animation: wp-reveal 0.18s var(--ease);
+}
+
+.bill-menu button {
+    flex: 1;
+    min-width: 120px;
+    min-height: 38px;
+    background: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.bill-menu button:hover { background: var(--primary-light); border-color: var(--text-muted); }
+
+.bill-menu button:last-child { color: var(--wp-risk); border-color: rgba(248, 113, 113, 0.35); }
+
+/* Accounts */
+.account-row {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 0;
+}
+
+.account-row:last-child { border-bottom: 0; }
+
+#accounts .goal-item:hover { background: transparent; padding-left: 0; padding-right: 0; }
+
+.account-row-main {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto 28px;
+    column-gap: 12px;
+    align-items: center;
+}
+
+.account-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+}
+
+.account-icon .ico { width: 15px; height: 15px; }
+
+.account-row .item-title { font-size: 15px; font-weight: 500; }
+.account-row .account-meta { font-size: 12px; margin-top: 2px; }
+.account-row .item-value { font-weight: 500; font-size: 15px; text-align: right; }
+.account-row .bill-menu { margin-top: 12px; padding-left: 44px; }
+
+/* List summaries (monthly commitments, goal portfolio) */
+.commitment-summary { text-align: left; margin-bottom: 8px; }
+
+.commitment-label {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+}
+
+.commitment-total {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 34px;
+    letter-spacing: -0.02em;
+    margin-top: 4px;
+}
+
+.commitment-meta { font-size: 13px; }
+
+.payment-action-hero { text-align: left; }
+
+.payment-action-total {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 38px;
+    letter-spacing: -0.02em;
+}
+
+.payment-action-subtitle,
+.payment-action-count { text-align: left; }
+
+/* Card header actions (Add bill, Record activity, ...): quiet
+   outline buttons, so the advisor's Done stays the main action. */
+.card-header .btn-primary,
+.card-header button:not(.info-button) {
+    background: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.card-header .btn-primary:hover,
+.card-header button:not(.info-button):hover {
+    background: var(--primary-light);
+    border-color: var(--text-muted);
+}
+
+/* Activity filters */
+.activity-chip,
+.activity-chip:hover {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.activity-chip.active,
+.activity-chip.active:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+    color: var(--text-main);
+    box-shadow: none;
+}
+
+/* Monthly plan status: a quiet chip, colour = meaning */
+.plan-status {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* Recommendations and results */
+.advisor-memory-item {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: 12px 0;
+}
+
+.advisor-mini-grid,
+.advisor-mini-grid-3 {
+    gap: 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.advisor-mini-card {
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    padding: 12px 0 12px 12px;
+    background: transparent;
+}
+
+.advisor-mini-card:first-child { border-left: 0; padding-left: 0; }
+
+.advisor-mini-value {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 400;
+}
+
+.advisor-section-card { padding: 12px 0; border: 0; }
+
+/* Net worth */
+.networth-strip-main { align-items: baseline; }
+
+/* Footer */
+.app-footer {
+    color: var(--text-muted);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.account-row-main { width: 100%; }
+.account-row-main > .account-icon { grid-column: 1; grid-row: 1; }
+.account-row-main > .account-text { grid-column: 2; grid-row: 1; min-width: 0; }
+.account-row-main > .item-value { grid-column: 3; grid-row: 1; }
+.account-row-main > .commitment-menu-btn { grid-column: 4; grid-row: 1; }
+
+/* Ask: a quiet outline button beside the line, so Done stays
+   the one filled button on the card. */
+.advisor-chat .advisor-button,
+.advisor-chat .advisor-button:hover {
+    background: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+    font-weight: 500;
+}
+
+.advisor-chat .advisor-button:hover { background: var(--primary-light); }
+
+.advisor-outcome-select,
+.plan-history-select {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.modal-close,
+.modal-close:hover {
+    width: 36px;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+}
+
+.modal-close:hover { color: var(--text-main); border-color: var(--border-strong); }
+
+.activity-filters { margin-bottom: 4px; }
+#transactionsList { margin-top: 8px; }
+
+/* Desktop: one readable column, like a private-bank statement. */
+@media (min-width: 769px) {
+    .container { max-width: 760px; }
+}
+
+/* Accounts and Goals stack in the single desktop column. */
+#goals.grid-2 { grid-template-columns: 1fr; }

@@ -569,7 +569,7 @@ function loadReleasedCapitalCard() {
     container.innerHTML = `
     <div class="card">
     
-        <h2>♻️ Released Capital</h2>
+        <h2>${icon("recycle")} Released Capital</h2>
     
         <div class="advisor-action priority">
             <div class="action-title action-label">
@@ -583,7 +583,7 @@ function loadReleasedCapitalCard() {
         
         <div class="advisor-action">
             <div class="action-title action-label">
-                📌 WHY NOW
+                ${icon("pin")} WHY NOW
             </div>
         
             <p>
@@ -593,7 +593,7 @@ function loadReleasedCapitalCard() {
         
         <div class="advisor-action success">
             <div class="action-title action-label">
-                📈 WEALTH IMPACT
+                ${icon("trending-up")} WEALTH IMPACT
             </div>
         
             <p>
@@ -604,7 +604,7 @@ function loadReleasedCapitalCard() {
         
         <div class="advisor-action warning">
             <div class="action-title action-label">
-                ⚠️ RISK
+                ${icon("triangle-alert")} RISK
             </div>
         
             <p>
@@ -1892,12 +1892,12 @@ function loadPaydayPlan() {
         container.innerHTML = `
             <div class="card">
 
-                <h2>💰 Payday Plan</h2>
+                <h2>${icon("coins")} Payday Plan</h2>
 
                 <div class="advisor-action warning">
 
                     <div class="action-title">
-                        🛡️ Capital Preservation Mode
+                        ${icon("shield")} Capital Preservation Mode
                     </div>
 
                     <p>
@@ -1976,7 +1976,7 @@ function loadPaydayPlan() {
                 
                 <div class="advisor-action">
                     <div class="action-title action-label">
-                        📌 WHY NOW
+                        ${icon("pin")} WHY NOW
                     </div>
                 
                     <p>
@@ -1987,7 +1987,7 @@ function loadPaydayPlan() {
                 
                 <div class="advisor-action warning">
                     <div class="action-title action-label">
-                        ⚠️ RISK
+                        ${icon("triangle-alert")} RISK
                     </div>
                 
                     <p>
@@ -2009,7 +2009,7 @@ function loadPaydayPlan() {
     container.innerHTML = `
         <div class="card">
 
-            <h2>💰 Payday Plan</h2>
+            <h2>${icon("coins")} Payday Plan</h2>
 
             <div class="metric-row">
                 <span>Deployable Capital</span>
@@ -2022,7 +2022,7 @@ function loadPaydayPlan() {
 
             <hr>
 
-            <h3>⭐ Recommended Execution Order</h3>
+            <h3>${icon("star")} Recommended Execution Order</h3>
 
             <div class="advisor-action">
                 <div class="action-title">
@@ -2085,7 +2085,7 @@ function loadPaydayPlan() {
             <div class="advisor-action priority">
 
                 <div class="action-title">
-                    🎯 Highest Priority
+                    ${icon("target")} Highest Priority
                 </div>
 
                 <p>
@@ -2102,7 +2102,7 @@ function loadPaydayPlan() {
                     <div class="advisor-action success">
 
                         <div class="action-title">
-                            🎓 Goal Graduated
+                            ${icon("graduation-cap")} Goal Graduated
                         </div>
 
                         <p>
@@ -2142,7 +2142,7 @@ function loadPayCycleCard() {
         <div class="card">
     
         <div class="card-header">
-            <h2>📅 Pay Cycle</h2>
+            <h2>${icon("calendar-days")} Pay Cycle</h2>
         
             <button
                 class="info-button"
@@ -2197,7 +2197,7 @@ function loadSafeToSpendCard() {
                 <div class="card-header">
 
                     <h2>
-                        💵 Safe To Spend
+                        ${icon("banknote")} Safe To Spend
                     </h2>
 
                     <button
@@ -2211,7 +2211,7 @@ function loadSafeToSpendCard() {
                 <div class="advisor-action warning">
 
                     <div class="action-title">
-                        🛡️ Spending Hold
+                        ${icon("shield")} Spending Hold
                     </div>
 
                     <p>
@@ -2282,7 +2282,7 @@ function loadSafeToSpendCard() {
 
                 <div class="advisor-action">
                     <div class="action-title action-label">
-                        📌 WHY NOW
+                        ${icon("pin")} WHY NOW
                     </div>
                 
                     <p>
@@ -2292,7 +2292,7 @@ function loadSafeToSpendCard() {
                 
                 <div class="advisor-action warning">
                     <div class="action-title action-label">
-                        ⚠️ RISK
+                        ${icon("triangle-alert")} RISK
                     </div>
                 
                     <p>
@@ -2312,7 +2312,7 @@ function loadSafeToSpendCard() {
             <div class="card-header">
 
                 <h2>
-                    💵 Safe To Spend
+                    ${icon("banknote")} Safe To Spend
                 </h2>
 
                 <button
@@ -2508,7 +2508,7 @@ async function loadBufferVsInvest() {
         <div class="card">
 
             <h2>
-                🛡️ Protection Capacity Evidence
+                ${icon("shield")} Protection Capacity Evidence
             </h2>
 
             <div class="advisor-action priority">
@@ -2520,21 +2520,21 @@ async function loadBufferVsInvest() {
 
             <div class="advisor-action">
                 <div class="action-title action-label">
-                    🎯 CONFIDENCE
+                    ${icon("target")} CONFIDENCE
                 </div>
                 <p>${confidence}%</p>
             </div>
 
             <div class="advisor-action">
                 <div class="action-title action-label">
-                    📌 WHY NOW
+                    ${icon("pin")} WHY NOW
                 </div>
                 <p>${whyNow}</p>
             </div>
 
             <div class="advisor-action success">
                 <div class="action-title action-label">
-                    📈 WEALTH IMPACT
+                    ${icon("trending-up")} WEALTH IMPACT
                 </div>
                 <p>
                     ${formatCurrencyWhole(wealthImpact)}
@@ -2544,14 +2544,14 @@ async function loadBufferVsInvest() {
 
             <div class="advisor-action warning">
                 <div class="action-title action-label">
-                    ⚠️ RISK
+                    ${icon("triangle-alert")} RISK
                 </div>
                 <p>${risk}</p>
             </div>
 
             <div class="advisor-action">
                 <div class="action-title action-label">
-                    🔄 ALTERNATIVES
+                    ${icon("shuffle")} ALTERNATIVES
                 </div>
                 <p>
                     ${alternatives.join("<br>")}
@@ -2676,7 +2676,7 @@ async function loadNetWorthVelocity() {
         <div class="card">
 
             <h2>
-                📈 Wealth Growth Evidence
+                ${icon("trending-up")} Wealth Growth Evidence
             </h2>
 
             <div class="advisor-action priority">
@@ -2698,7 +2698,7 @@ async function loadNetWorthVelocity() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    🎯 CONFIDENCE
+                    ${icon("target")} CONFIDENCE
                 </div>
 
                 <p>
@@ -2710,7 +2710,7 @@ async function loadNetWorthVelocity() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    📌 WHY NOW
+                    ${icon("pin")} WHY NOW
                 </div>
 
                 <p>
@@ -2722,7 +2722,7 @@ async function loadNetWorthVelocity() {
             <div class="advisor-action success">
 
                 <div class="action-title action-label">
-                    📈 WEALTH IMPACT
+                    ${icon("trending-up")} WEALTH IMPACT
                 </div>
 
                 <p>
@@ -2735,7 +2735,7 @@ async function loadNetWorthVelocity() {
             <div class="advisor-action warning">
 
                 <div class="action-title action-label">
-                    ⚠️ RISK
+                    ${icon("triangle-alert")} RISK
                 </div>
 
                 <p>
@@ -2747,7 +2747,7 @@ async function loadNetWorthVelocity() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    🔄 ALTERNATIVES
+                    ${icon("shuffle")} ALTERNATIVES
                 </div>
 
                 <p>
@@ -2989,7 +2989,7 @@ async function loadFinancialHealthAdvisor() {
         <div class="card">
 
             <h2>
-                🎯 Financial Health Evidence
+                ${icon("target")} Financial Health Evidence
             </h2>
 
             <div class="advisor-action priority">
@@ -3007,7 +3007,7 @@ async function loadFinancialHealthAdvisor() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    🎯 CONFIDENCE
+                    ${icon("target")} CONFIDENCE
                 </div>
 
                 <p>
@@ -3019,7 +3019,7 @@ async function loadFinancialHealthAdvisor() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    📌 WHY NOW
+                    ${icon("pin")} WHY NOW
                 </div>
 
                 <p>
@@ -3031,7 +3031,7 @@ async function loadFinancialHealthAdvisor() {
             <div class="advisor-action success">
 
                 <div class="action-title action-label">
-                    📈 WEALTH IMPACT
+                    ${icon("trending-up")} WEALTH IMPACT
                 </div>
 
                 <p>
@@ -3044,7 +3044,7 @@ async function loadFinancialHealthAdvisor() {
             <div class="advisor-action warning">
 
                 <div class="action-title action-label">
-                    ⚠️ RISK
+                    ${icon("triangle-alert")} RISK
                 </div>
 
                 <p>
@@ -3056,7 +3056,7 @@ async function loadFinancialHealthAdvisor() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    🔄 ALTERNATIVES
+                    ${icon("shuffle")} ALTERNATIVES
                 </div>
 
                 <p>
@@ -3355,7 +3355,7 @@ async function loadFundingOptimizationAdvisor() {
         <div class="card">
 
             <h2>
-                ⚡ Funding Optimization Evidence
+                ${icon("zap")} Funding Optimization Evidence
             </h2>
 
             <div class="advisor-action priority">
@@ -3373,7 +3373,7 @@ async function loadFundingOptimizationAdvisor() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    🎯 CONFIDENCE
+                    ${icon("target")} CONFIDENCE
                 </div>
 
                 <p>
@@ -3385,7 +3385,7 @@ async function loadFundingOptimizationAdvisor() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    📌 WHY NOW
+                    ${icon("pin")} WHY NOW
                 </div>
 
                 <p>
@@ -3397,7 +3397,7 @@ async function loadFundingOptimizationAdvisor() {
             <div class="advisor-action success">
 
                 <div class="action-title action-label">
-                    📈 WEALTH IMPACT
+                    ${icon("trending-up")} WEALTH IMPACT
                 </div>
 
                 <p>
@@ -3412,7 +3412,7 @@ async function loadFundingOptimizationAdvisor() {
             <div class="advisor-action warning">
 
                 <div class="action-title action-label">
-                    ⚠️ RISK
+                    ${icon("triangle-alert")} RISK
                 </div>
 
                 <p>
@@ -3424,7 +3424,7 @@ async function loadFundingOptimizationAdvisor() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    🔄 ALTERNATIVES
+                    ${icon("shuffle")} ALTERNATIVES
                 </div>
 
                 <p>
@@ -3503,7 +3503,7 @@ async function loadWealthProjectionAccelerator() {
 
     container.innerHTML = `
         <div class="card">
-            <h2>🚀 Wealth Projection Accelerator</h2>
+            <h2>${icon("rocket")} Wealth Projection Accelerator</h2>
             <div class="metric-row">
                 <span>Monthly Investable Surplus</span>
                 <strong>${formatCurrencyWhole(investableAmount)}</strong>
@@ -3781,7 +3781,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
         <div class="card">
 
             <h2>
-                🛒 Purchase Evidence
+                ${icon("shopping-cart")} Purchase Evidence
             </h2>
 
             <div class="form-group">
@@ -3819,7 +3819,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
                 <div class="advisor-action">
 
                     <div class="action-title action-label">
-                        🎯 CONFIDENCE
+                        ${icon("target")} CONFIDENCE
                     </div>
 
                     <p>
@@ -3831,7 +3831,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
                 <div class="advisor-action">
 
                     <div class="action-title action-label">
-                        📌 WHY NOW
+                        ${icon("pin")} WHY NOW
                     </div>
 
                     <p>
@@ -3843,7 +3843,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
                 <div class="advisor-action success">
 
                     <div class="action-title action-label">
-                        📈 WEALTH IMPACT
+                        ${icon("trending-up")} WEALTH IMPACT
                     </div>
 
                     <p>
@@ -3858,7 +3858,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
                 <div class="advisor-action warning">
 
                     <div class="action-title action-label">
-                        ⚠️ RISK
+                        ${icon("triangle-alert")} RISK
                     </div>
 
                     <p>
@@ -3870,7 +3870,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
                 <div class="advisor-action">
 
                     <div class="action-title action-label">
-                        🔄 ALTERNATIVES
+                        ${icon("shuffle")} ALTERNATIVES
                     </div>
 
                     <p>
@@ -4133,7 +4133,7 @@ async function loadWealthSweep() {
         <div class="card">
 
             <h2>
-                🧹 Capital Deployment Evidence
+                ${icon("wand-sparkles")} Capital Deployment Evidence
             </h2>
 
             <div class="advisor-action priority">
@@ -4151,7 +4151,7 @@ async function loadWealthSweep() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    🎯 CONFIDENCE
+                    ${icon("target")} CONFIDENCE
                 </div>
 
                 <p>
@@ -4163,7 +4163,7 @@ async function loadWealthSweep() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    📌 WHY NOW
+                    ${icon("pin")} WHY NOW
                 </div>
 
                 <p>
@@ -4175,7 +4175,7 @@ async function loadWealthSweep() {
             <div class="advisor-action success">
 
                 <div class="action-title action-label">
-                    📈 WEALTH IMPACT
+                    ${icon("trending-up")} WEALTH IMPACT
                 </div>
 
                 <p>
@@ -4191,7 +4191,7 @@ async function loadWealthSweep() {
             <div class="advisor-action warning">
 
                 <div class="action-title action-label">
-                    ⚠️ RISK
+                    ${icon("triangle-alert")} RISK
                 </div>
 
                 <p>
@@ -4203,7 +4203,7 @@ async function loadWealthSweep() {
             <div class="advisor-action">
 
                 <div class="action-title action-label">
-                    🔄 ALTERNATIVES
+                    ${icon("shuffle")} ALTERNATIVES
                 </div>
 
                 <p>
@@ -4246,7 +4246,7 @@ async function loadMonthlyWealthActionPlan() {
     
         actions.push({
             priority: 0,
-            badge: "🧠 Advisor",
+            badge: "Advisor",
             title: recommendation.title,
             detail: recommendation.reason,
             impact: "Primary Advisor Recommendation"
@@ -4264,7 +4264,7 @@ async function loadMonthlyWealthActionPlan() {
     
         actions.push({
             priority: 2,
-            badge: "♻️ Released Capital",
+            badge: "Released Capital",
     
             title:
                 `Redirect ${formatCurrencyWhole(
@@ -4286,7 +4286,7 @@ async function loadMonthlyWealthActionPlan() {
     if (window.qaFundingAdvisor?.deficitCount > 0){
         actions.push({
             priority: 1,
-            badge: "🚨 Critical Deficit",
+            badge: "Critical Deficit",
             title: "Resolve Account Funding Shortfalls",
             detail: "Address projected account deficits to prevent overdrafts on scheduled obligations.",
             impact: "Avoids penalty fees and keeps budget on track"
@@ -4299,7 +4299,7 @@ async function loadMonthlyWealthActionPlan() {
         const gap = window.qaFinancialHealthAdvisor.savingsGapAmount * 12 * 10;
         actions.push({
             priority: 3,
-            badge: "🎯 Savings Gap",
+            badge: "Savings Gap",
             title: "Increase Monthly Savings Rate",
             detail: `Current savings rate is ${Math.round(window.qaFinancialHealthAdvisor.savingsRate)}%, under the ${CONFIG.advisor.financialHealth.savingsTargetRate}% target.`,
             impact: `10-Year Net Worth Impact: +${formatCurrencyWhole(gap)}`
@@ -4315,7 +4315,7 @@ async function loadMonthlyWealthActionPlan() {
 
         actions.push({
             priority: 2,
-            badge: "🧹 Wealth Sweep",
+            badge: "Wealth Sweep",
             title: `Deploy ${formatCurrencyWhole(excess)} Excess Cash`,
             detail: debt > 0
                 ? `Allocate ${formatCurrencyWhole(invest)} to investments & ${formatCurrencyWhole(debt)} to debt payoff.`
@@ -4334,7 +4334,7 @@ async function loadMonthlyWealthActionPlan() {
     
         actions.unshift({
             priority: 0,
-            badge: "🚨 Cash Flow Risk",
+            badge: "Cash Flow Risk",
             title: "Resolve Immediate Cash Flow Shortfall",
             detail:
                 "Available cash is insufficient for upcoming obligations.",
@@ -4350,7 +4350,7 @@ async function loadMonthlyWealthActionPlan() {
     
             priority: 1,
     
-            badge: "🎯 Goal Funding",
+            badge: "Goal Funding",
     
             title:
                 window.qaGoalFundingOptimizer.priorityAction,
@@ -4371,7 +4371,7 @@ async function loadMonthlyWealthActionPlan() {
         
             actions.push({
                 priority: 1,
-                badge: "🛡️ Emergency Fund",
+                badge: "Emergency Fund",
                 title: "Increase Emergency Fund Reserves",
                 detail: `Current gap: ${formatCurrencyWhole(emergencyGap.gap)}`,
                 impact: "Improves financial resilience and protection"
@@ -4416,7 +4416,7 @@ logQATrace(
     container.innerHTML = `
         <div class="card">
         <div class="card-header">
-            <h2>📋 Monthly Wealth Action Plan</h2>
+            <h2>${icon("clipboard-list")} Monthly Wealth Action Plan</h2>
         
             <button
                 class="info-button"
@@ -4426,7 +4426,7 @@ logQATrace(
         </div>
             ${actions.length === 0 ? `
                 <div class="advisor-action">
-                    <div class="action-title">✅ Everything is Optimized!</div>
+                    <div class="action-title">${icon("circle-check")} Everything is Optimized!</div>
                     <p style="color: var(--text-muted); font-size: 0.85rem;">
                         No critical actions required for this period. Keep executing your current plan.
                     </p>
@@ -4441,7 +4441,7 @@ logQATrace(
                     </div>
                     <p class="action-detail">${act.detail}</p>
                     <div class="action-impact">
-                        <span class="action-label">📈 Wealth Impact</span>
+                        <span class="action-label">${icon("trending-up")} Wealth Impact</span>
                         <span class="action-impact-value">${act.impact}</span>
                     </div>
                 </div>
@@ -4460,7 +4460,7 @@ async function loadScenarioWorkbench() {
     container.innerHTML = `
         <div class="card">
 
-            <h2>🧪 Scenario Simulator</h2>
+            <h2>${icon("flask-conical")} Scenario Simulator</h2>
 
             <div class="form-group">
                 <label>Category</label>
@@ -4477,7 +4477,7 @@ async function loadScenarioWorkbench() {
 
             <div class="action-buttons">
                 <button onclick="runScenario()">
-                    📊 Run Scenario
+                    ${icon("chart-column")} Run Scenario
                 </button>
             </div>
 
@@ -4545,7 +4545,7 @@ async function loadCashFlowCommandCenter() {
     ) {
 
         status =
-            "🚨 Liquidity Protection Mode";
+            "Liquidity Protection Mode";
 
         recommendation =
             "Protect liquidity before deploying capital.";
@@ -4556,7 +4556,7 @@ async function loadCashFlowCommandCenter() {
     ) {
 
         status =
-            "⚠️ Tight Cash Flow";
+            "Tight Cash Flow";
 
         recommendation =
             "Maintain liquidity and avoid major purchases until obligations are covered.";
@@ -4564,7 +4564,7 @@ async function loadCashFlowCommandCenter() {
     } else {
 
         status =
-            "✅ Healthy Position";
+            "Healthy Position";
 
         recommendation =
             `You can safely deploy ${formatCurrencyWhole(opportunity)} today without impacting upcoming obligations.`;
@@ -4612,7 +4612,7 @@ async function loadCashFlowCommandCenter() {
             <div class="card-header">
 
                 <h2>
-                    💰 Cash Flow Command Center
+                    ${icon("coins")} Cash Flow Command Center
                 </h2>
 
                 <button
@@ -4638,7 +4638,7 @@ async function loadCashFlowCommandCenter() {
 
             <div class="advisor-action">
                 <div class="action-title action-label">
-                    📌 WHY NOW
+                    ${icon("pin")} WHY NOW
                 </div>
                 <p>
                     Bills due before payday are covered, but cash is
@@ -4684,7 +4684,7 @@ async function loadCashFlowCommandCenter() {
             <div class="card-header">
 
                 <h2>
-                    💰 Cash Flow Command Center
+                    ${icon("coins")} Cash Flow Command Center
                 </h2>
 
                 <button
@@ -4696,7 +4696,7 @@ async function loadCashFlowCommandCenter() {
             </div>
 
             <div class="advisor-status danger">
-                🚨 Liquidity Protection Mode
+                ${icon("octagon-alert")} Liquidity Protection Mode
             </div>
 
             <div class="advisor-action priority">
@@ -4711,7 +4711,7 @@ async function loadCashFlowCommandCenter() {
             
             <div class="advisor-action">
                 <div class="action-title action-label">
-                    📌 WHY NOW
+                    ${icon("pin")} WHY NOW
                 </div>
             
                 <p>
@@ -4722,7 +4722,7 @@ async function loadCashFlowCommandCenter() {
             
             <div class="advisor-action warning">
                 <div class="action-title action-label">
-                    ⚠️ RISK
+                    ${icon("triangle-alert")} RISK
                 </div>
             
                 <p>
@@ -4797,7 +4797,7 @@ async function loadCashFlowCommandCenter() {
         <div class="card-header">
 
             <h2>
-                💰 Cash Flow Command Center
+                ${icon("coins")} Cash Flow Command Center
             </h2>
 
             <button
@@ -4824,7 +4824,7 @@ async function loadCashFlowCommandCenter() {
         
         <div class="advisor-action">
             <div class="action-title action-label">
-                📌 WHY NOW
+                ${icon("pin")} WHY NOW
             </div>
         
             <p>
@@ -4834,7 +4834,7 @@ async function loadCashFlowCommandCenter() {
         
         <div class="advisor-action success">
             <div class="action-title action-label">
-                📈 WEALTH IMPACT
+                ${icon("trending-up")} WEALTH IMPACT
             </div>
         
             <p>
@@ -4846,7 +4846,7 @@ async function loadCashFlowCommandCenter() {
         
         <div class="advisor-action warning">
             <div class="action-title action-label">
-                ⚠️ RISK
+                ${icon("triangle-alert")} RISK
             </div>
         
             <p>
@@ -4879,7 +4879,7 @@ async function loadCashFlowCommandCenter() {
         </h3>
 
         <div class="metric-row">
-            <span>🎯 Goals</span>
+            <span>${icon("target")} Goals</span>
             <strong>
                 ${formatCurrencyWhole(
                     opportunity *
@@ -4889,7 +4889,7 @@ async function loadCashFlowCommandCenter() {
         </div>
 
         <div class="metric-row">
-            <span>📈 Investments</span>
+            <span>${icon("trending-up")} Investments</span>
             <strong>
                 ${formatCurrencyWhole(
                     opportunity *
@@ -4899,7 +4899,7 @@ async function loadCashFlowCommandCenter() {
         </div>
 
         <div class="metric-row">
-            <span>💳 Debt Reduction</span>
+            <span>${icon("credit-card")} Debt Reduction</span>
             <strong>
                 ${formatCurrencyWhole(
                     opportunity *
@@ -4981,7 +4981,7 @@ async function loadGoalFundingOptimizer() {
                     <div class="card-header">
         
                         <h2>
-                            🎯 Goal Funding Optimizer
+                            ${icon("target")} Goal Funding Optimizer
                         </h2>
         
                         <button
@@ -4995,7 +4995,7 @@ async function loadGoalFundingOptimizer() {
                     <div class="advisor-action warning">
         
                         <div class="action-title">
-                            ⏸ Goal Funding Paused
+                            ${icon("clock")} Goal Funding Paused
                         </div>
         
                         <p>
@@ -5036,7 +5036,7 @@ async function loadGoalFundingOptimizer() {
                     <div class="advisor-action priority">
         
                         <div class="action-title">
-                            🎯 Recommended Action
+                            ${icon("target")} Recommended Action
                         </div>
         
                         <p>
@@ -5136,7 +5136,7 @@ async function loadGoalFundingOptimizer() {
             container.innerHTML = `
                 <div class="card">
         
-                    <h2>🎯 Goal Funding Optimizer</h2>
+                    <h2>${icon("target")} Goal Funding Optimizer</h2>
         
                     <div class="advisor-action">
         
@@ -5210,7 +5210,7 @@ async function loadGoalFundingOptimizer() {
             <div class="card">
 
                 <div class="card-header">
-                    <h2>🎯 Goal Funding Optimizer</h2>
+                    <h2>${icon("target")} Goal Funding Optimizer</h2>
                 
                     <button
                         class="info-button"
@@ -5264,7 +5264,7 @@ async function loadGoalFundingOptimizer() {
                     <strong>
                         ${
                             completed
-                                ? "✅ Goal Complete"
+                                ? "Goal Complete"
                                 : formatCurrencyWhole(newRemaining) + " Remaining"
                         }
                     </strong>
@@ -5281,7 +5281,7 @@ async function loadGoalFundingOptimizer() {
                 
                 <div class="advisor-action">
                     <div class="action-title action-label">
-                        📌 WHY NOW
+                        ${icon("pin")} WHY NOW
                     </div>
                 
                     <p>
@@ -5291,7 +5291,7 @@ async function loadGoalFundingOptimizer() {
                 
                 <div class="advisor-action success">
                     <div class="action-title action-label">
-                        📈 WEALTH IMPACT
+                        ${icon("trending-up")} WEALTH IMPACT
                     </div>
                 
                     <p>
@@ -5303,7 +5303,7 @@ async function loadGoalFundingOptimizer() {
                 
                 <div class="advisor-action warning">
                     <div class="action-title action-label">
-                        ⚠️ RISK
+                        ${icon("triangle-alert")} RISK
                     </div>
                 
                     <p>

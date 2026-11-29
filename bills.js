@@ -7,7 +7,7 @@ function openBillModal() {
         document.getElementById(
             "billFormTitle"
         ).textContent =
-            "🔁 Add Recurring Bill";
+            "Add Recurring Bill";
 
         document.getElementById(
             "billFormSubmitBtn"
@@ -33,7 +33,7 @@ function closeBillModal() {
     
     if (formTitle) {
         formTitle.textContent =
-            "🔁 Add Recurring Bill";
+            "Add Recurring Bill";
     }
 
     editingBillId = null;
@@ -86,7 +86,7 @@ async function addRecurringBill() {
     const account = accountInput?.value;
 
     if (!billName || !amount || !dueDay) {
-        showStatus("⚠ Please complete all required fields.", "warning");
+        showStatus("Please complete all required fields.", "warning");
         return;
     }
 
@@ -134,8 +134,8 @@ async function addRecurringBill() {
     
     showStatus(
         wasEditing
-            ? "✅ Recurring bill updated"
-            : "✅ Recurring bill created",
+            ? "Recurring bill updated"
+            : "Recurring bill created",
         "success"
     );
 }
@@ -150,7 +150,7 @@ async function deleteRecurringBill(billId) {
     await loadData();
     loadRecurringBills();
     await refreshFinancialViews();
-    showStatus("🗑 Recurring Bill Deleted", "success");
+    showStatus("Recurring Bill Deleted", "success");
 }
 
 // Edit recurring bill amount
@@ -165,7 +165,7 @@ function editRecurringBill(billId) {
     
     if (formTitle) {
         formTitle.textContent =
-            "✏️ Edit Recurring Bill";
+            "Edit Recurring Bill";
     }
     const bill =
         appData.recurringBills.find(
@@ -228,7 +228,7 @@ async function generateBills() {
   loadTransactions();
   await refreshFinancialViews();
 
-  showStatus(`✅ ${result.count} bills generated`,"success");
+  showStatus(`${result.count} bills generated`,"success");
 }
 
 function loadUpcomingBills() {
@@ -248,8 +248,12 @@ const activeBills =
   if (!activeBills.length) {
     container.innerHTML = `
       <div class="card">
-        <h2>📅 Upcoming Bills</h2>
-        <p>No recurring bills found.</p>
+        <h2>${icon("calendar-days")} Upcoming Bills</h2>
+        ${renderEmptyState({
+            iconName: "calendar-days",
+            title: "No bills due before payday",
+            text: "Add a recurring bill and the advisor will plan cash for it automatically."
+        })}
       </div>
     `;
     return;
@@ -349,7 +353,7 @@ const activeBills =
 
   container.innerHTML = `
     <div class="card">
-      <h2>🔔 Upcoming Bills</h2>
+      <h2>${icon("bell")} Upcoming Bills</h2>
       <div class="funding-row">
       <span>Bill Completion</span>
       <span>${paidCount}/${totalBills} (${completionPercent}%)</span>
@@ -361,15 +365,15 @@ const activeBills =
 
 
       <div class="funding-row">
-        <span>✅ Paid Bills</span>
+        <span>${icon("circle-check")} Paid Bills</span>
         <span>${paidCount}</span>
       </div>
       <div class="funding-row">
-        <span>🟡 Remaining Bills</span>
+        <span>${icon("clock")} Remaining Bills</span>
         <span>${dueCount}</span>
       </div>
       <div class="funding-row">
-        <span>🔴 Overdue Bills</span>
+        <span>${icon("triangle-alert")} Overdue Bills</span>
         <span>${overdueCount}</span>
       </div>
       <div class="funding-row">
@@ -386,7 +390,7 @@ const activeBills =
       </div>
       ${nextBill ? `
       <div class="funding-row">
-        <span>📅 Next Bill Due</span>
+        <span>${icon("calendar-days")} Next Bill Due</span>
         <span></span>
       </div>
       
@@ -401,8 +405,8 @@ const activeBills =
       </div>
       ` : `
       <div class="funding-row">
-        <span>🎉 All Bills Paid</span>
-        <span>✅</span>
+        <span>${icon("party-popper")} All Bills Paid</span>
+        <span>${icon("circle-check")}</span>
       </div>
       `}
 
@@ -424,16 +428,16 @@ const activeBills =
         let statusClass = "";
 
         if (isPaid) {
-            status = "✅ Paid";
+            status = "Paid";
             statusClass = "text-success";
         } else if (daysRemaining <= 0) {
-            status = "🔴 Due today";
+            status = "Due today";
             statusClass = "bill-overdue";
         } else if (daysRemaining <= 7) {
-            status = `🟡 ${formatDueIn(daysRemaining)}`;
+            status = `${icon("clock")}${formatDueIn(daysRemaining)}`;
             statusClass = "bill-due-soon";
         } else {
-            status = `🔵 ${formatDueIn(daysRemaining)}`;
+            status = `${icon("calendar-days")}${formatDueIn(daysRemaining)}`;
             statusClass = "bill-upcoming";
         }
 
@@ -472,9 +476,13 @@ function loadRecurringBills() {
     if (!bills.length) {
 
         container.innerHTML = `
-            <p>
-                No recurring commitments found.
-            </p>
+            ${renderEmptyState({
+                iconName: "repeat",
+                title: "No recurring bills yet",
+                text: "Add rent, loans, utilities and subscriptions once. The advisor keeps cash aside for each one.",
+                actionLabel: "Add bill",
+                actionTarget: "openBillModal"
+            })}
         `;
 
         return;
@@ -568,8 +576,7 @@ function loadRecurringBills() {
                                 class="commitment-menu-btn"
                                 onclick="toggleBillMenu('${bill.billId}')">
                         
-                                ⋮
-                        
+                                ${icon("ellipsis-vertical")}
                             </button>
                         
                         </div>
@@ -603,14 +610,14 @@ function loadRecurringBills() {
                             <button
                                 onclick="editRecurringBill('${bill.billId}')">
                         
-                                ✏️ Edit Bill
+                                ${icon("pencil")} Edit Bill
                         
                             </button>
                         
                             <button
                                 onclick="deleteRecurringBill('${bill.billId}')">
                         
-                                🗑 Delete Bill
+                                ${icon("trash-2")} Delete Bill
                         
                             </button>
                         
@@ -845,7 +852,7 @@ function loadBillExecutionQueue() {
             <div class="card payment-action-card">
 
                 <div class="payment-action-label">
-                    ✅ PAYMENT ACTIONS
+                    ${icon("circle-check")} PAYMENT ACTIONS
                 </div>
 
                 <div class="payment-action-total">
@@ -887,7 +894,7 @@ function loadBillExecutionQueue() {
         <div class="payment-action-hero">
         
             <div class="payment-action-label">
-                ⚠ PAYMENT ACTIONS
+                ${icon("triangle-alert")} PAYMENT ACTIONS
             </div>
         
             <div class="payment-action-total">
@@ -907,7 +914,7 @@ function loadBillExecutionQueue() {
         </div>
 
             <div class="advisor-action">
-                <div class="action-title action-label">🎯 RECOMMENDED ACTION</div>
+                <div class="action-title action-label">${icon("target")} RECOMMENDED ACTION</div>
                 <p>
                     Record payments for
                     ${count}
@@ -916,7 +923,7 @@ function loadBillExecutionQueue() {
             </div>
 
             <div class="advisor-action">
-                <div class="action-title action-label">📈 WEALTH IMPACT</div>
+                <div class="action-title action-label">${icon("trending-up")} WEALTH IMPACT</div>
                 <p>
                     Maintaining commitments protects
                     cash flow stability and prevents
@@ -978,7 +985,7 @@ function loadBillExecutionQueue() {
                 onclick="
                     generateSelectedBills()
                 ">
-                💸 Record Selected Payments
+                ${icon("hand-coins")} Record Selected Payments
             </button>
 
         </div>
@@ -1017,7 +1024,7 @@ async function generateSelectedBills() {
     await refreshUI();
 
     showStatus(
-        "✅ Bills Generated",
+        "Bills Generated",
         "success"
     );
 }

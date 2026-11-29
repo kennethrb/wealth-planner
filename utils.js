@@ -130,6 +130,20 @@ function renderFold(id, summary, body, className = "fold") {
   </details>`;
 }
 
+// One empty state for every list: icon, a short title, what to do
+// next and, when there is one, the button that does it.
+function renderEmptyState({ iconName = "inbox", title, text = "", actionLabel = "", actionTarget = "" }) {
+    const action = actionLabel && actionTarget
+        ? `<button class="btn-secondary" onclick="document.getElementById('${actionTarget}')?.click()">${icon("plus")} ${escapeHtml(actionLabel)}</button>`
+        : "";
+    return `<div class="empty-state">
+        <div class="empty-state-icon">${icon(iconName)}</div>
+        <div class="empty-state-title">${escapeHtml(title)}</div>
+        ${text ? `<div class="empty-state-text">${escapeHtml(text)}</div>` : ""}
+        ${action}
+    </div>`;
+}
+
 function showStatus(message, type = "success") {
     const status = document.getElementById("globalStatus");
     if (!status) return;

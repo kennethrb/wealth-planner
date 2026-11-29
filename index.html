@@ -3,9 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#07090e">
-  <title>Financial Dashboard</title>
+  <meta name="theme-color" content="#0b0c0e">
+  <title>Wealth Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
@@ -16,11 +20,12 @@
   <!-- App Title Header -->
   <header class="hero-header">
     <!-- <h1>Wealth Planner</h1>
-    <p>💎 Personal Wealth Operating System</p> --> 
-    <h1>Hey Ken!👋</h1>
-    <p>Here's what to do with your money this month.</p> 
+    <p><span class="ico-wrap" data-icon="gem"></span> Personal Wealth Operating System</p> --> 
+    <div class="hero-date" id="heroDate"></div>
+    <h1 id="heroGreeting">Good day, Ken</h1>
+    <p>Here's what to do with your money this month.</p>
     <!-- TEST / PERSONAL switch: in the header so it never floats over card values -->
-    <button id="environmentToggle" title="Switch Environment"> 🧪 </button>
+    <button id="environmentToggle" title="Switch Environment"> <span class="ico-wrap" data-icon="flask-conical"></span></button>
   </header>
 
 
@@ -28,11 +33,11 @@
 <!-- Advisor-first navigation (roadmap phase 4) -->
 <nav class="section-nav">
   <div class="nav-links">
-    <a href="#advisorWorkspace" class="nav-item active"><span class="icon">🧠</span><span>Advisor</span></a>
-    <a href="#planWorkspace" class="nav-item"><span class="icon">✅</span><span>Plan</span></a>
-    <a href="#execution" class="nav-item"><span class="icon">💳</span><span>Activity</span></a>
-    <a href="#goals" class="nav-item"><span class="icon">🎯</span><span>Goals</span></a>
-    <a href="#intelligence" class="nav-item"><span class="icon">🔍</span><span>Details</span></a>
+    <a href="#advisorWorkspace" class="nav-item active"><span class="icon"><span class="ico-wrap" data-icon="compass"></span></span><span>Advisor</span></a>
+    <a href="#planWorkspace" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="list-checks"></span></span><span>Plan</span></a>
+    <a href="#execution" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="arrow-left-right"></span></span><span>Activity</span></a>
+    <a href="#goals" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="target"></span></span><span>Goals</span></a>
+    <a href="#intelligence" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="layout-grid"></span></span><span>Details</span></a>
   </div>
 </nav>
 
@@ -44,24 +49,47 @@
 
   <!-- ① One advisor: the single most important action first -->
   <section id="advisorWorkspace" class="section">
-    <div id="wealthAdvisor"></div>
+    <div id="wealthAdvisor">
+      <div class="card skeleton-card" aria-busy="true" aria-label="Loading your advice">
+        <span class="skeleton" style="width:55%;height:12px"></span>
+        <span class="skeleton" style="width:28%;height:10px;margin-top:10px"></span>
+        <span class="skeleton" style="width:85%;height:28px"></span>
+        <span class="skeleton" style="width:100%;height:12px"></span>
+        <span class="skeleton" style="width:70%;height:12px"></span>
+        <div class="skeleton-row" style="margin-top:8px"><span class="skeleton" style="height:60px"></span><span class="skeleton" style="height:60px"></span><span class="skeleton" style="height:60px"></span></div>
+        <div class="skeleton-row"><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span></div>
+      </div>
+    </div>
   </section>
 
   <!-- ② This month's plan, then open recommendations and results -->
   <section id="planWorkspace" class="section">
-    <div id="monthlyWealthPlan"></div>
+    <div id="monthlyWealthPlan">
+      <div class="card skeleton-card" aria-busy="true" aria-label="Loading this month's plan">
+        <span class="skeleton" style="width:45%;height:22px"></span>
+        <span class="skeleton" style="width:100%;height:3px;margin:8px 0"></span>
+        <span class="skeleton" style="width:80%;height:14px"></span>
+        <span class="skeleton" style="width:65%;height:14px"></span>
+        <span class="skeleton" style="width:72%;height:14px"></span>
+      </div>
+    </div>
     <div id="advisorReview"></div>
   </section>
 
   <!-- ③ Net worth, below the decisions -->
   <section id="dashboardWorkspace" class="section">
-    <div id="networth"></div>
+    <div id="networth">
+      <div class="card skeleton-card" aria-busy="true" aria-label="Loading net worth">
+        <span class="skeleton" style="width:30%;height:10px"></span>
+        <span class="skeleton" style="width:60%;height:28px"></span>
+      </div>
+    </div>
   </section>
 
   <!-- ④ Every detailed advisor card, grouped and opened on tap -->
   <section id="intelligence" class="card advisor-details">
     <div class="card-header">
-      <h2>🔍 Advisor Details</h2>
+      <h2><span class="ico-wrap" data-icon="layout-grid"></span> Advisor Details</h2>
     </div>
     <div class="intel-tabs">
       <button id="btn-cash" class="active" onclick="showIntelTab('cash')"> Cash </button>
@@ -72,27 +100,27 @@
 
     <div id="tab-cash" class="intel-panel active">
       <details class="detail-item">
-        <summary><span class="detail-item-title">💵 Safe To Spend</span><span class="detail-item-hint" id="hint-safeToSpend">What you can spend before payday</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="banknote"></span> Safe To Spend</span><span class="detail-item-hint" id="hint-safeToSpend">What you can spend before payday</span></summary>
         <div id="safeToSpendCard"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">📅 Pay Cycle</span><span class="detail-item-hint" id="hint-payCycle">Current cycle and next payday</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="calendar-days"></span> Pay Cycle</span><span class="detail-item-hint" id="hint-payCycle">Current cycle and next payday</span></summary>
         <div id="payCycleCard"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">💰 Payday Plan</span><span class="detail-item-hint" id="hint-paydayPlan">What to do with your next pay</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="coins"></span> Payday Plan</span><span class="detail-item-hint" id="hint-paydayPlan">What to do with your next pay</span></summary>
         <div id="paydayPlan"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">🧭 Cash Flow Command Center</span><span class="detail-item-hint" id="hint-cashFlow">Cash coverage and the next move</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="compass"></span> Cash Flow Command Center</span><span class="detail-item-hint" id="hint-cashFlow">Cash coverage and the next move</span></summary>
         <div id="cashFlowCommandCenter"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">🧾 Upcoming Bills</span><span class="detail-item-hint" id="hint-upcomingBills">Bills due before payday</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="receipt"></span> Upcoming Bills</span><span class="detail-item-hint" id="hint-upcomingBills">Bills due before payday</span></summary>
         <div id="upcomingBills"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">🏧 Cash Requirement Planner</span><span class="detail-item-hint" id="hint-cashPlanner">Cash to withdraw and where it comes from</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="banknote"></span> Cash Requirement Planner</span><span class="detail-item-hint" id="hint-cashPlanner">Cash to withdraw and where it comes from</span></summary>
         <div class="card">
           <div class="cash-withdraw-banner">
             <div class="detail-label">Cash to withdraw this month</div>
@@ -106,56 +134,56 @@
         </div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">🔓 Released Capital</span><span class="detail-item-hint" id="hint-releasedCapital">Money freed up by finished goals and debts</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="lock-open"></span> Released Capital</span><span class="detail-item-hint" id="hint-releasedCapital">Money freed up by finished goals and debts</span></summary>
         <div id="releasedCapital"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">📋 Monthly Wealth Action Plan</span><span class="detail-item-hint" id="hint-actionPlan">Every action the advisor ranked this month</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="clipboard-list"></span> Monthly Wealth Action Plan</span><span class="detail-item-hint" id="hint-actionPlan">Every action the advisor ranked this month</span></summary>
         <div id="monthlyWealthActionPlan"></div>
       </details>
     </div>
 
     <div id="tab-protection" class="intel-panel">
       <details class="detail-item">
-        <summary><span class="detail-item-title">🎯 Financial Health</span><span class="detail-item-hint" id="hint-financialHealth">Surplus, savings rate and health checks</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="target"></span> Financial Health</span><span class="detail-item-hint" id="hint-financialHealth">Surplus, savings rate and health checks</span></summary>
         <div id="financialHealthAdvisor"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">🛡️ Protection Capacity</span><span class="detail-item-hint" id="hint-bufferVsInvest">Emergency reserve versus investing</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="shield"></span> Protection Capacity</span><span class="detail-item-hint" id="hint-bufferVsInvest">Emergency reserve versus investing</span></summary>
         <div id="bufferVsInvest"></div>
       </details>
     </div>
 
     <div id="tab-growth" class="intel-panel">
       <details class="detail-item">
-        <summary><span class="detail-item-title">🎯 Goal Funding Optimizer</span><span class="detail-item-hint" id="hint-goalFunding">How much to put toward each goal</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="target"></span> Goal Funding Optimizer</span><span class="detail-item-hint" id="hint-goalFunding">How much to put toward each goal</span></summary>
         <div id="goalFundingOptimizer"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">🧹 Wealth Sweep</span><span class="detail-item-hint" id="hint-wealthSweep">Where spare cash should go</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="wand-sparkles"></span> Wealth Sweep</span><span class="detail-item-hint" id="hint-wealthSweep">Where spare cash should go</span></summary>
         <div id="wealthSweep"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">📈 Wealth Growth</span><span class="detail-item-hint" id="hint-velocity">How fast your net worth is growing</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="trending-up"></span> Wealth Growth</span><span class="detail-item-hint" id="hint-velocity">How fast your net worth is growing</span></summary>
         <div id="netWorthVelocity"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">🚀 Wealth Projection</span><span class="detail-item-hint" id="hint-projection">Where your wealth is heading</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="rocket"></span> Wealth Projection</span><span class="detail-item-hint" id="hint-projection">Where your wealth is heading</span></summary>
         <div id="wealthProjectionAccelerator"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">🥧 Asset Allocation</span><span class="detail-item-hint" id="hint-allocation">Cash versus investments</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="chart-pie"></span> Asset Allocation</span><span class="detail-item-hint" id="hint-allocation">Cash versus investments</span></summary>
         <div id="assetAllocationAdvisor"></div>
       </details>
     </div>
 
     <div id="tab-tools" class="intel-panel">
       <details class="detail-item">
-        <summary><span class="detail-item-title">🛒 Purchase Evaluator</span><span class="detail-item-hint" id="hint-purchase">Check if a purchase fits your plan</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="shopping-cart"></span> Purchase Evaluator</span><span class="detail-item-hint" id="hint-purchase">Check if a purchase fits your plan</span></summary>
         <div id="purchaseEvaluator"></div>
       </details>
       <details class="detail-item">
-        <summary><span class="detail-item-title">🧪 Scenario Workbench</span><span class="detail-item-hint" id="hint-scenario">Try a change and see the effect</span></summary>
+        <summary><span class="detail-item-title"><span class="ico-wrap" data-icon="flask-conical"></span> Scenario Workbench</span><span class="detail-item-hint" id="hint-scenario">Try a change and see the effect</span></summary>
         <div id="scenarioWorkbench"></div>
       </details>
     </div>
@@ -168,13 +196,13 @@
     
         <div class="card-header">
     
-            <h2>🔁 Recurring Bills</h2>
+            <h2><span class="ico-wrap" data-icon="repeat"></span> Recurring Bills</h2>
     
             <button
                 id="openBillModal"
                 class="btn-primary">
     
-                + Add Bill
+                <span class="ico-wrap" data-icon="plus"></span> Add Bill
     
             </button>
     
@@ -194,13 +222,13 @@
     <section id="execution" class="card">
       <div class="card-header">
       <h2>
-          💳 Recent Activity
+          <span class="ico-wrap" data-icon="credit-card"></span> Recent Activity
       </h2>
       
         <button
             id="recordActivityLauncher"
             class="btn-primary">
-            + Record Activity
+            <span class="ico-wrap" data-icon="plus"></span> Record Activity
         </button>
       </div>
     
@@ -262,13 +290,13 @@
   <div class="card">
   <div class="card-header">
   
-      <h2>🏦 Accounts</h2>
+      <h2><span class="ico-wrap" data-icon="landmark"></span> Accounts</h2>
   
       <button
           id="openAccountModal"
           class="btn-primary">
   
-          + Add Account
+          <span class="ico-wrap" data-icon="plus"></span> Add Account
   
       </button>
   
@@ -288,13 +316,13 @@
           <div class="modal-header">
   
               <h2 id="accountFormTitle">
-                  🏦 Add Account
+                  <span class="ico-wrap" data-icon="landmark"></span> Add Account
               </h2>
   
               <button
                   class="modal-close"
                   onclick="closeAccountModal()">
-                  ✕
+                  <span class="ico-wrap" data-icon="x"></span>
               </button>
   
           </div>
@@ -370,14 +398,14 @@
         <div class="modal-header">
 
             <h2 id="goalFormTitle">
-                🎯 Add Goal
+                <span class="ico-wrap" data-icon="target"></span> Add Goal
             </h2>
 
             <button
                 class="modal-close"
                 onclick="closeGoalModal()">
 
-                ✕
+                <span class="ico-wrap" data-icon="x"></span>
 
             </button>
 
@@ -470,13 +498,13 @@
 
         <div class="modal-header">
             <h2 id="billFormTitle">
-                🔁 Add Recurring Bill
+                <span class="ico-wrap" data-icon="repeat"></span> Add Recurring Bill
             </h2>
 
             <button
                 class="modal-close"
                 onclick="closeBillModal()">
-                ✕
+                <span class="ico-wrap" data-icon="x"></span>
             </button>
         </div>
 
@@ -522,7 +550,7 @@
                     type="button"
                     class="btn-secondary"
                     onclick="openCategoryManagerModal()">
-                    ⚙ Manage Categories
+                    <span class="ico-wrap" data-icon="settings"></span> Manage Categories
                 </button>
             
             </div>
@@ -580,11 +608,11 @@
   <!-- 🎯 GOALS CARD -->
   <div class="card">
     <div class="card-header">
-        <h2>🎯 Goals</h2>
+        <h2><span class="ico-wrap" data-icon="target"></span> Goals</h2>
         <button
             id="openGoalModal"
             class="btn-primary">
-            + Add Goal
+            <span class="ico-wrap" data-icon="plus"></span> Add Goal
         </button>
     </div>
       <hr class="divider">
@@ -605,12 +633,12 @@
     <div class="modal-card">
   
       <div class="modal-header">
-        <h2>💳 Record Activity</h2>
+        <h2><span class="ico-wrap" data-icon="credit-card"></span> Record Activity</h2>
   
         <button
           class="modal-close"
           onclick="closeTransactionModal()">
-          ✕
+          <span class="ico-wrap" data-icon="x"></span>
         </button>
       </div>
   
@@ -659,7 +687,7 @@
               type="button"
               class="btn-secondary"
               onclick="openCategoryManagerModal()">
-              ⚙ Manage Categories
+              <span class="ico-wrap" data-icon="settings"></span> Manage Categories
           </button>
         </div>
         </div>
@@ -689,12 +717,12 @@
       <div class="modal-card">
   
           <div class="modal-header">
-              <h2>🏷 Create Category</h2>
+              <h2><span class="ico-wrap" data-icon="tag"></span> Create Category</h2>
   
               <button
                   class="modal-close"
                   onclick="closeCategoryModal()">
-                  ✕
+                  <span class="ico-wrap" data-icon="x"></span>
               </button>
           </div>
   
@@ -747,12 +775,12 @@
 
         <div class="modal-header">
 
-            <h2>🏷 Manage Categories</h2>
+            <h2><span class="ico-wrap" data-icon="tag"></span> Manage Categories</h2>
 
             <button
                 class="modal-close"
                 onclick="closeCategoryManagerModal()">
-                ✕
+                <span class="ico-wrap" data-icon="x"></span>
             </button>
 
         </div>
@@ -768,12 +796,12 @@
     <div class="modal-card">
 
         <div class="modal-header">
-            <h2>📷 Scan Receipt</h2>
+            <h2><span class="ico-wrap" data-icon="camera"></span> Scan Receipt</h2>
 
             <button
                 class="modal-close"
                 onclick="closeReceiptModal()">
-                ✕
+                <span class="ico-wrap" data-icon="x"></span>
             </button>
         </div>
 
@@ -858,12 +886,12 @@
     <div class="modal-card">
 
         <div class="modal-header">
-            <h2>💳 Record Activity</h2>
+            <h2><span class="ico-wrap" data-icon="credit-card"></span> Record Activity</h2>
 
             <button
                 class="modal-close"
                 onclick="closeActivityMethodModal()">
-                ✕
+                <span class="ico-wrap" data-icon="x"></span>
             </button>
         </div>
 
@@ -874,7 +902,7 @@
                 onclick="openManualTransactionFlow()">
 
                 <div class="activity-icon">
-                    ✍️
+                    <span class="ico-wrap" data-icon="pen-line"></span>
                 </div>
 
                 <div class="activity-content">
@@ -896,7 +924,7 @@
                 onclick="openReceiptFlow()">
 
                 <div class="activity-icon">
-                    📷
+                    <span class="ico-wrap" data-icon="camera"></span>
                 </div>
 
                 <div class="activity-content">
@@ -983,7 +1011,7 @@
 <!-- Add QA Button
 <section id="qaPanel">
     <div class="card">
-        <h2>🧪 QA Tools</h2>
+        <h2><span class="ico-wrap" data-icon="flask-conical"></span> QA Tools</h2>
         <button class="btn btn-warning" onclick="runIntelligenceQA()"> Run Intelligence QA </button>
     </div>
 </section>
@@ -1002,6 +1030,7 @@
   <script src="monthlyPlan.config.js"></script>
   <script src="config.js"></script>
   <!-- Core Foundation -->
+  <script src="icons.js"></script>
   <script src="utils.js"></script>
   <!-- Business Engines: -->
   <script src="protectionEngine.js"></script>
