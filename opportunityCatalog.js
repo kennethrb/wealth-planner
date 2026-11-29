@@ -10,22 +10,5 @@ const OpportunityCatalog = {
 
     IDLE_CASH: {
         type: OpportunityType.IDLE_CASH
-    },
-
-    WINDFALL: {
-        type:
-            OpportunityType.WINDFALL
-    },
-
-    PROTECTION_GAP: {
-        type: OpportunityType.PROTECTION_GAP
-    },
-
-    DEBT_REDUCTION: {
-        type: OpportunityType.DEBT_REDUCTION
-    },
-
-    INVESTMENT_DEPLOYMENT: {
-        type: OpportunityType.INVESTMENT_DEPLOYMENT
     }
 };

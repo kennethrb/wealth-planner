@@ -1,47 +1,41 @@
 # Wealth Planner
 
-A personal finance dashboard built using:
+A personal wealth advisor that tells you what to do next with your money,
+following Protect → Allocate → Grow → Spend.
 
-- HTML
-- CSS
-- JavaScript
-- Google Apps Script
-- Google Sheets
+Built with plain HTML, CSS and JavaScript (no build step) on a Google Apps
+Script backend over Google Sheets.
 
 ## Features
 
-✅ Net Worth Tracking
+- Accounts, transactions, goals, categories and recurring bills
+- Wealth Advisor with a ranked top recommendation, confidence and evidence
+- Opportunity engine (goal completion, capital release, idle cash)
+- Monthly Wealth Plan
+- Advisor Memory for tracking what you did with each recommendation
+- Safe-to-spend, purchase evaluator, wealth sweep and projections
+- TEST and PERSONAL data modes
+- Mobile responsive
 
-✅ Budget Planner
+See [ROADMAP.md](ROADMAP.md) for what comes next.
 
-✅ Multi-Year Budgeting
+## Project layout
 
-✅ Financial Goals
+- `index.html`, `style.css`, `app.js`: app shell and data loading
+- `accounts.js`, `goals.js`, `transactions.js`, `bills.js`, `dashboard.js`: screens
+- `intelligence.js` and `*Engine.js`: decision engines
+- `*.config.js` and `config.js`: all business policy, combined into `CONFIG`
+- `Code.gs`: Apps Script backend
+- `qa.js`, `qa-utils.js`: in-browser QA checks
 
-✅ Scenario Planning
-
-✅ Wealth Projection
-
-✅ Funding Plan
-
-✅ Mobile Responsive
-
-## Screenshots
-
-(Add screenshots here)
+Engines read thresholds, weights and rules from `CONFIG`; they should not
+hardcode business values (CONFIGURATION_STANDARD, AI-011).
 
 ## Setup
 
-1. Create Google Sheets
-2. Add required tabs:
-   - Accounts
-   - Categories
-   - BudgetPlan
-   - Goals
-
-3. Deploy Apps Script
-
-4. Update:
-
-```javascript
-const BASE_URL = "...";
+1. Create a Google Sheet (one for TEST, one for PERSONAL) with tabs:
+   Transactions, Accounts, Categories, Goals, RecurringBills, AdvisorMemory.
+2. Paste `Code.gs` into Apps Script, set `TEST_SPREADSHEET_ID` and
+   `PERSONAL_SPREADSHEET_ID`, and deploy it as a web app.
+3. Set `BASE_URL` in `app.js` to the web app URL.
+4. Open `index.html`.

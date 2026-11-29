@@ -275,10 +275,14 @@ function getRecommendationScores() {
     //
     // Emergency Fund
     //
+    const scoring = CONFIG.advisor.priorityScoring;
     let emergencyScore = 0;
     if (!emergency.fullyFunded) {
-        emergencyScore += 50;
-        emergencyScore += Math.min(emergency.gap / 10000, 30);
+        emergencyScore += scoring.emergencyFund.base;
+        emergencyScore += Math.min(
+            emergency.gap / scoring.emergencyFund.gapDivisor,
+            scoring.emergencyFund.gapCap
+        );
     }
     scores.push({
         category: "Emergency Fund",
@@ -295,7 +299,7 @@ function getRecommendationScores() {
         cashFlow.coverage >= CONFIG.cashFlowDomain.cashFlow.healthyCoverage
     ) {
     
-        goalScore += 100;
+        goalScore += scoring.goalCompletion.base;
     
     }
     scores.push({
@@ -308,8 +312,11 @@ function getRecommendationScores() {
     //
     let investScore = 0;
     if (sweep && sweep.total3YrBenefit > 0) {
-        investScore += 40;
-        investScore += Math.min(sweep.total3YrBenefit / 100000, 20);
+        investScore += scoring.investments.base;
+        investScore += Math.min(
+            sweep.total3YrBenefit / scoring.investments.benefitDivisor,
+            scoring.investments.benefitCap
+        );
     }
     scores.push({
         category: "Investments",
@@ -321,8 +328,11 @@ function getRecommendationScores() {
     //
     let debtScore = 0;
     if (sweep && sweep.debtSweep > 0) {
-        debtScore += 25;
-        debtScore += Math.min(sweep.debtSweep / 5000, 40);
+        debtScore += scoring.debtReduction.base;
+        debtScore += Math.min(
+            sweep.debtSweep / scoring.debtReduction.sweepDivisor,
+            scoring.debtReduction.sweepCap
+        );
     }
     scores.push({
         category: "Debt Reduction",
@@ -334,7 +344,7 @@ function getRecommendationScores() {
 
     let cashFlowScore = 0;
     if (cashFlow.coverage < CONFIG.cashFlowDomain.cashFlow.minimumCoverage) {
-        cashFlowScore = 999;
+        cashFlowScore = scoring.cashFlowProtection.overrideScore;
     }
     scores.push({
         category: "Cash Flow Protection",
@@ -932,6 +942,9 @@ function getRecommendationEvidence(recommendation)
             )
         );
 
+    const confidencePolicy =
+        CONFIG.advisor.confidence;
+
     let confidenceRaw = 0;
 
     supportingEvidence.forEach(e =>
@@ -944,31 +957,35 @@ function getRecommendationEvidence(recommendation)
         supportingEvidence.length > 0
             ? confidenceRaw /
               supportingEvidence.length
-            : 50;
+            : confidencePolicy.noEvidenceBaseline;
 
     const severityBonus =
         supportingEvidence.reduce(
             (total, e) =>
             {
+                const bonus =
+                    confidencePolicy.severityBonus;
+
                 if (e.severity === "HIGH")
-                    return total + 10;
+                    return total + bonus.HIGH;
 
                 if (e.severity === "MEDIUM")
-                    return total + 5;
+                    return total + bonus.MEDIUM;
 
-                return total + 2;
+                return total + bonus.LOW;
             },
             0
         );
 
     const conflictPenalty =
-        conflictingEvidence.length * 2;
+        conflictingEvidence.length *
+        confidencePolicy.conflictPenalty;
 
     const confidenceAdjusted =
         Math.max(
-            0,
+            confidencePolicy.min,
             Math.min(
-                100,
+                confidencePolicy.max,
                 confidenceRaw +
                 severityBonus -
                 conflictPenalty
@@ -1006,13 +1023,16 @@ function getRecommendationConfidence(recommendation)
     const score =
         result.confidenceAdjusted;
 
+    const bands =
+        CONFIG.advisor.confidence.bands;
+
     let level = "LOW";
 
-    if (score >= 90)
+    if (score >= bands.high)
     {
         level = "HIGH";
     }
-    else if (score >= 70)
+    else if (score >= bands.medium)
     {
         level = "MEDIUM";
     }
@@ -1095,8 +1115,9 @@ function getRecommendationConfidenceBreakdown(
 
 
 function getConfidenceReason(score) {
-    if (score >= 90) return "Strong financial data supports this recommendation.";
-    if (score >= 70) return "Healthy liquidity and available deployable capital support this recommendation.";
+    const bands = CONFIG.advisor.confidence.bands;
+    if (score >= bands.high) return "Strong financial data supports this recommendation.";
+    if (score >= bands.medium) return "Healthy liquidity and available deployable capital support this recommendation.";
     return "Recommendation is based on limited supporting indicators.";
 }
 
@@ -2341,7 +2362,7 @@ async function loadBufferVsInvest() {
 
         evidence.push({
             type: "BUFFER_PRIORITY",
-            confidence: 98,
+            confidence: CONFIG.advisor.evidenceConfidence.BUFFER_PRIORITY,
             severity: "HIGH",
             message:
                 "Protection reserves remain below target."
@@ -2351,7 +2372,7 @@ async function loadBufferVsInvest() {
 
         evidence.push({
             type: "DEPLOYMENT_CAPACITY",
-            confidence: 95,
+            confidence: CONFIG.advisor.evidenceConfidence.DEPLOYMENT_CAPACITY,
             severity: "LOW",
             message:
                 "Capital available for future deployment."
@@ -2534,7 +2555,7 @@ async function loadNetWorthVelocity() {
         evidence.push({
             type: "WEALTH_GROWING",
             severity: "LOW",
-            confidence: 95,
+            confidence: CONFIG.advisor.evidenceConfidence.WEALTH_GROWING,
             message:
                 "Current behavior contributes positively to wealth growth."
         });
@@ -2544,7 +2565,7 @@ async function loadNetWorthVelocity() {
         evidence.push({
             type: "GROWTH_STALLED",
             severity: "HIGH",
-            confidence: 95,
+            confidence: CONFIG.advisor.evidenceConfidence.GROWTH_STALLED,
             message:
                 "Limited wealth contribution detected."
         });
@@ -2716,7 +2737,7 @@ async function loadFinancialHealthAdvisor() {
         evidence.push({
             type: "SAVINGS_GAP",
             severity: "HIGH",
-            confidence: 95,
+            confidence: CONFIG.advisor.evidenceConfidence.SAVINGS_GAP,
             message:
                 "Savings rate remains below the configured target."
         });
@@ -2731,7 +2752,7 @@ async function loadFinancialHealthAdvisor() {
         evidence.push({
             type: "DEBT_PRESSURE",
             severity: "HIGH",
-            confidence: 95,
+            confidence: CONFIG.advisor.evidenceConfidence.DEBT_PRESSURE,
             message:
                 "Debt payments consume too much income."
         });
@@ -2745,7 +2766,7 @@ async function loadFinancialHealthAdvisor() {
         evidence.push({
             type: "SURPLUS_AVAILABLE",
             severity: "LOW",
-            confidence: 100,
+            confidence: CONFIG.advisor.evidenceConfidence.SURPLUS_AVAILABLE,
             message:
                 "Monthly surplus is available for future capital deployment."
         });
@@ -3036,7 +3057,7 @@ async function loadFundingOptimizationAdvisor() {
                 account:
                     account.name,
 
-                confidence: 95,
+                confidence: CONFIG.advisor.evidenceConfidence.ACCOUNT_FUNDING_DEFICIT,
 
                 severity:
                     "HIGH",
@@ -3068,7 +3089,7 @@ async function loadFundingOptimizationAdvisor() {
             type:
                 "IDLE_CAPITAL",
 
-            confidence: 90,
+            confidence: CONFIG.advisor.evidenceConfidence.IDLE_CAPITAL,
 
             severity:
                 "MEDIUM",
@@ -3475,7 +3496,10 @@ async function loadPurchaseEvaluator(testAmount = null) {
     let purchaseState =
         "PURCHASE_SAFE";
 
-    let confidence = 95;
+    const purchaseConfidence =
+        CONFIG.advisor.purchaseConfidence;
+
+    let confidence = purchaseConfidence.PURCHASE_SAFE;
 
     if (
         purchaseAmount >
@@ -3485,12 +3509,12 @@ async function loadPurchaseEvaluator(testAmount = null) {
         purchaseState =
             "PURCHASE_STRETCH";
 
-        confidence = 90;
+        confidence = purchaseConfidence.PURCHASE_STRETCH;
 
         evidence.push({
             type: "SAFE_SPEND_EXCEEDED",
             severity: "MEDIUM",
-            confidence: 90,
+            confidence: CONFIG.advisor.evidenceConfidence.SAFE_SPEND_EXCEEDED,
             message:
                 "Purchase exceeds current Safe-To-Spend capacity."
         });
@@ -3504,12 +3528,12 @@ async function loadPurchaseEvaluator(testAmount = null) {
         purchaseState =
             "PURCHASE_RISK";
 
-        confidence = 98;
+        confidence = purchaseConfidence.PURCHASE_RISK;
 
         evidence.push({
             type: "PROTECTION_BREACH",
             severity: "HIGH",
-            confidence: 98,
+            confidence: CONFIG.advisor.evidenceConfidence.PROTECTION_BREACH,
             message:
                 "Purchase would reduce protected liquidity."
         });
@@ -3523,7 +3547,7 @@ async function loadPurchaseEvaluator(testAmount = null) {
         evidence.push({
             type: "BUFFER_REDUCTION",
             severity: "HIGH",
-            confidence: 95,
+            confidence: CONFIG.advisor.evidenceConfidence.BUFFER_REDUCTION,
             message:
                 "Purchase reduces available protection reserves."
         });
@@ -3873,7 +3897,7 @@ async function loadWealthSweep() {
             severity:
                 "MEDIUM",
 
-            confidence: 95,
+            confidence: CONFIG.advisor.evidenceConfidence.DEPLOYABLE_CAPITAL,
 
             amount:
                 excessCash,
@@ -3895,7 +3919,7 @@ async function loadWealthSweep() {
             severity:
                 "LOW",
 
-            confidence: 90,
+            confidence: CONFIG.advisor.evidenceConfidence.GROWTH_OPPORTUNITY,
 
             projectedBenefit:
                 total3YrBenefit,
@@ -5177,7 +5201,7 @@ function buildOpportunityResponse() {
     const item = result.opportunities[0];
     return {
         answer: item ? item.action : "No opportunities detected",
-        confidence: 90,
+        confidence: CONFIG.advisor.responseConfidence.opportunity,
         source: "DI-012",
         generatedAt: new Date().toISOString()
     };
@@ -5187,7 +5211,7 @@ function buildGoalResponse() {
     const goal = window.qaGoalFundingOptimizer;
     return {
         answer: goal ? goal.priorityAction : "No goal recommendation available",
-        confidence: 85,
+        confidence: CONFIG.advisor.responseConfidence.goal,
         source: "DI-010",
         generatedAt: new Date().toISOString()
     };
@@ -5206,7 +5230,7 @@ function buildInvestmentResponse() {
             recommendation?.title ||
             "No investment recommendation available",
 
-        confidence: 85,
+        confidence: CONFIG.advisor.responseConfidence.investment,
 
         source: "AB-006",
 
@@ -5226,7 +5250,7 @@ function buildCashFlowResponse() {
         before your next payday
         in ${payCycle.daysRemaining}
         days.`,
-        confidence: 95,
+        confidence: CONFIG.advisor.responseConfidence.safeToSpend,
         source: "DI-017",
         generatedAt: new Date().toISOString()
     };
@@ -5238,7 +5262,7 @@ function buildPurchaseResponse() {
         answer:
             purchase?.purchaseState ||
             "Run Purchase Evaluator first",
-        confidence: 80,
+        confidence: CONFIG.advisor.responseConfidence.purchase,
         source: "DI-006",
         generatedAt: new Date().toISOString()
     };
@@ -5306,7 +5330,8 @@ function getAdvisorEffectiveness() {
     const pending = history.filter(item => item.status === "PENDING").length;
     const successRate = total > 0 ? Math.round(
         (completed / total) * 100) : 0;
-    const effectivenessLevel = successRate >= 80 ? "HIGH" : successRate >= 60 ? "MEDIUM" : "LOW";
+    const effectivenessBands = CONFIG.advisor.memoryEffectiveness;
+    const effectivenessLevel = successRate >= effectivenessBands.high ? "HIGH" : successRate >= effectivenessBands.medium ? "MEDIUM" : "LOW";
     return {
         total,
         completed,

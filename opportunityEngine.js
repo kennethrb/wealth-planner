@@ -1,17 +1,17 @@
 // ==================== FILE: opportunityEngine.js ====================
 
+// Enums per DATA_MODEL_REGISTRY (Opportunities entity).
+// New values need registry change governance first; debt,
+// windfall, protection and investment opportunities are
+// planned for the Opportunity Expansion phase (ROADMAP.md).
+
 const OpportunityType = {
     GOAL_COMPLETION: "GOAL_COMPLETION",
     CAPITAL_RELEASE: "CAPITAL_RELEASE",
-    IDLE_CASH: "IDLE_CASH",
-    WINDFALL: "WINDFALL",
-    PROTECTION_GAP: "PROTECTION_GAP",
-    DEBT_REDUCTION: "DEBT_REDUCTION",
-    INVESTMENT_DEPLOYMENT: "INVESTMENT_DEPLOYMENT"
+    IDLE_CASH: "IDLE_CASH"
 };
 
 const OpportunityPriority = {
-    CRITICAL: "CRITICAL",
     HIGH: "HIGH",
     MEDIUM: "MEDIUM",
     LOW: "LOW"
