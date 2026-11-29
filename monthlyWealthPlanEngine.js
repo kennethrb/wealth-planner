@@ -214,17 +214,11 @@ function storeMonthlyPlan(plan) {
 
 async function requestMonthlyPlanAction(action, params) {
 
-    const query =
-        Object.entries(params)
-            .map(([key, value]) =>
-                `&${key}=${encodeURIComponent(value)}`
-            )
-            .join("");
-
     const response =
-        await fetch(
-            `${BASE_URL}?action=${action}&mode=${appMode}${query}`
-        );
+        await apiPost(action, {
+            mode: appMode,
+            ...params
+        });
 
     const result =
         await response.json();

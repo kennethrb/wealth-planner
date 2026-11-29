@@ -5300,19 +5300,11 @@ async function saveAdvisorRecommendation(brief) {
     if (latest && latest.recommendation === brief.headline) {
         return;
     }
-    await fetch(
-    
-        `${BASE_URL}?action=addAdvisorMemory` +
-    
-        `&mode=${appMode}` +
-    
-        `&recommendation=${encodeURIComponent(
-            brief.headline
-        )}` +
-    
-        `&confidence=${brief.confidenceScore}`
-    
-    );
+    await apiPost("addAdvisorMemory", {
+        mode: appMode,
+        recommendation: brief.headline,
+        confidence: brief.confidenceScore
+    });
 }
 
 function getLatestAdvisorMemory() {
@@ -5414,15 +5406,12 @@ async function updateAdvisorStatus(
     status,
     outcome = ""
 ) {
-    await fetch(
-        `${BASE_URL}?action=updateAdvisorMemory` +
-        `&mode=${appMode}` +
-        `&recommendationId=${recommendationId}` +
-        `&status=${status}` +
-        `&outcome=${encodeURIComponent(
-            outcome
-        )}`
-    );
+    await apiPost("updateAdvisorMemory", {
+        mode: appMode,
+        recommendationId,
+        status,
+        outcome
+    });
     await loadData();
 
     loadAdvisorDashboard();

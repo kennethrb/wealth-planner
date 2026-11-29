@@ -204,7 +204,6 @@ async function handleAccountFormSubmit(event) {
         return;
     }
 
-    const baseUrl = typeof GOOGLE_SCRIPT_URL !== "undefined" ? GOOGLE_SCRIPT_URL : (typeof BASE_URL !== "undefined" ? BASE_URL : "");
     const mode = getCurrentMode();
 
     if (editingAccountId) {
@@ -225,7 +224,7 @@ async function handleAccountFormSubmit(event) {
                 minimumBalance: minimumBalance
             });
 
-            const response = await fetch(`${baseUrl}?${params.toString()}`);
+            const response = await apiPostSearchParams(params);
             const result = await response.json();
 
             if (result.success) {
@@ -258,7 +257,7 @@ async function handleAccountFormSubmit(event) {
                 minimumBalance: minimumBalance
             });
 
-            const response = await fetch(`${baseUrl}?${params.toString()}`);
+            const response = await apiPostSearchParams(params);
             const result = await response.json();
 
             if (result.success) {
@@ -291,7 +290,6 @@ async function deleteAccount(accountId, forceDelete = false) {
     showStatus("Deleting account...", "info");
 
     try {
-        const baseUrl = typeof GOOGLE_SCRIPT_URL !== "undefined" ? GOOGLE_SCRIPT_URL : (typeof BASE_URL !== "undefined" ? BASE_URL : "");
         const mode = getCurrentMode();
 
         const params = new URLSearchParams({
@@ -301,7 +299,7 @@ async function deleteAccount(accountId, forceDelete = false) {
             forceDelete: forceDelete ? "true" : "false"
         });
 
-        const response = await fetch(`${baseUrl}?${params.toString()}`);
+        const response = await apiPostSearchParams(params);
         const result = await response.json();
 
         if (!result.success && result.requiresConfirmation) {

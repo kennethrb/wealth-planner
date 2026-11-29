@@ -132,7 +132,7 @@ async function graduateGoal(goalId) {
         mode: getCurrentMode(),
         goalId
     });
-    const response = await fetch(`${BASE_URL}?${params}`);
+    const response = await apiPostSearchParams(params);
     const result = await response.json();
     if (result.success) {
         await loadData();
@@ -147,7 +147,7 @@ async function markGoalFunded(goalId) {
         mode: getCurrentMode(),
         goalId
     });
-    const response = await fetch(`${BASE_URL}?${params}`);
+    const response = await apiPostSearchParams(params);
     const result = await response.json();
     if (result.success) {
         await loadData();
@@ -562,7 +562,6 @@ async function handleGoalFormSubmit(event) {
         return;
     }
 
-    const baseUrl = typeof GOOGLE_SCRIPT_URL !== "undefined" ? GOOGLE_SCRIPT_URL : (typeof BASE_URL !== "undefined" ? BASE_URL : "");
     const mode = getCurrentMode();
 
     if (editingGoalId) {
@@ -586,7 +585,7 @@ async function handleGoalFormSubmit(event) {
                 goalAccountId: goalAccountId
             });
 
-            const response = await fetch(`${baseUrl}?${params.toString()}`);
+            const response = await apiPostSearchParams(params);
             const result = await response.json();
 
             if (result.success) {
@@ -617,7 +616,7 @@ async function handleGoalFormSubmit(event) {
                 goalAccountId: goalAccountId
             });
 
-            const response = await fetch(`${baseUrl}?${params.toString()}`);
+            const response = await apiPostSearchParams(params);
             const result = await response.json();
 
             if (result.success) {
@@ -648,7 +647,6 @@ async function archiveGoal(goalId) {
     showStatus("Archiving goal...", "info");
 
     try {
-        const baseUrl = typeof GOOGLE_SCRIPT_URL !== "undefined" ? GOOGLE_SCRIPT_URL : (typeof BASE_URL !== "undefined" ? BASE_URL : "");
         const mode = getCurrentMode();
 
         const params = new URLSearchParams({
@@ -657,7 +655,7 @@ async function archiveGoal(goalId) {
             goalId: goalId
         });
 
-        const response = await fetch(`${baseUrl}?${params.toString()}`);
+        const response = await apiPostSearchParams(params);
         const result = await response.json();
 
         if (result.success) {
@@ -687,7 +685,6 @@ async function deleteGoal(goalId) {
     showStatus("Deleting goal...", "info");
 
     try {
-        const baseUrl = typeof GOOGLE_SCRIPT_URL !== "undefined" ? GOOGLE_SCRIPT_URL : (typeof BASE_URL !== "undefined" ? BASE_URL : "");
         const mode = getCurrentMode();
 
         const params = new URLSearchParams({
@@ -696,7 +693,7 @@ async function deleteGoal(goalId) {
             goalId: goalId
         });
 
-        const response = await fetch(`${baseUrl}?${params.toString()}`);
+        const response = await apiPostSearchParams(params);
         const result = await response.json();
 
         if (result.success) {

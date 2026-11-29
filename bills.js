@@ -92,34 +92,32 @@ async function addRecurringBill() {
 
         if (editingBillId) {
         
-            await fetch(
-                `${BASE_URL}?action=updateRecurringBill`
-                + `&mode=${appMode}`
-                + `&billId=${editingBillId}`
-                + `&billName=${encodeURIComponent(billName)}`
-                + `&commitmentType=${encodeURIComponent(commitmentType)}`
-                + `&budgetType=${encodeURIComponent(budgetType)}`
-                + `&budgetPosition=${encodeURIComponent(budgetPosition)}`
-                + `&amountType=${encodeURIComponent(amountType)}`
-                + `&amount=${amount}`
-                + `&dueDay=${dueDay}`
-                + `&account=${encodeURIComponent(account)}`
-            );
+            await apiPost("updateRecurringBill", {
+                mode: appMode,
+                billId: editingBillId,
+                billName,
+                commitmentType,
+                budgetType,
+                budgetPosition,
+                amountType,
+                amount,
+                dueDay,
+                account
+            });
         
         } else {
     
-        await fetch(
-            `${BASE_URL}?action=addRecurringBill`
-            + `&mode=${appMode}`
-            + `&billName=${encodeURIComponent(billName)}`
-            + `&commitmentType=${encodeURIComponent(commitmentType)}`
-            + `&budgetType=${encodeURIComponent(budgetType)}`
-            + `&budgetPosition=${encodeURIComponent(budgetPosition)}`
-            + `&amountType=${encodeURIComponent(amountType)}`
-            + `&amount=${amount}`
-            + `&dueDay=${dueDay}`
-            + `&account=${encodeURIComponent(account)}`
-        );
+        await apiPost("addRecurringBill", {
+            mode: appMode,
+            billName,
+            commitmentType,
+            budgetType,
+            budgetPosition,
+            amountType,
+            amount,
+            dueDay,
+            account
+        });
     
     }
 
@@ -145,11 +143,10 @@ async function addRecurringBill() {
 async function deleteRecurringBill(billId) {
     const confirmed = await showConfirmDialog("Delete Recurring Bill", "Delete this recurring bill?");
     if (!confirmed) return;
-    await fetch(
-        `${BASE_URL}?action=deleteRecurringBill`
-        + `&mode=${appMode}`
-        + `&billId=${billId}`
-    );
+    await apiPost("deleteRecurringBill", {
+        mode: appMode,
+        billId
+    });
     await loadData();
     loadRecurringBills();
     await refreshFinancialViews();
@@ -221,10 +218,9 @@ async function generateBills() {
   if (!confirmed) return;
 
     const response =
-        await fetch(
-            `${BASE_URL}?action=generateBills`
-            + `&mode=${appMode}`
-        );
+        await apiPost("generateBills", {
+            mode: appMode
+        });
   const result = await response.json();
 
   await loadData();
@@ -1023,11 +1019,10 @@ async function generateSelectedBills() {
 
     for (const billId of selectedIds) {
 
-        await fetch(
-            `${BASE_URL}?action=generateSingleBill`
-            + `&billId=${billId}`
-            + `&mode=${appMode}`
-        );
+        await apiPost("generateSingleBill", {
+            billId,
+            mode: appMode
+        });
 
     }
 

@@ -155,22 +155,23 @@ async function addTransaction() {
     
     const action = editingTransactionId ? "updateTransaction" : "addTransaction";
     
-    let url = `${BASE_URL}?action=${action}`
-        + `&mode=${appMode}`
-        + `&date=${encodeURIComponent(date)}`
-        + `&amount=${amount}`
-        + `&details=${encodeURIComponent(details)}`
-        + `&account=${encodeURIComponent(account)}`
-        + `&budgetType=${encodeURIComponent(budgetType)}`
-        + `&budgetPosition=${encodeURIComponent(budgetPosition)}`
-        + `&transferToAccount=${encodeURIComponent(transferToAccount)}`;
+    const payload = {
+        mode: appMode,
+        date,
+        amount,
+        details,
+        account,
+        budgetType,
+        budgetPosition,
+        transferToAccount
+    };
     
     // Pass 'id' so backend updateTransaction(params) can read params.id
     if (editingTransactionId) {
-        url += `&id=${encodeURIComponent(editingTransactionId)}`;
+        payload.id = editingTransactionId;
     }
     
-    await fetch(url);
+    await apiPost(action, payload);
     
     // Reset state
     editingTransactionId = null;
@@ -746,11 +747,10 @@ async function deleteTransactionRecord(transactionId) {
     if (!confirmed) return;
     
     // Updated 'transactionId=' to 'id='
-    await fetch(
-        `${BASE_URL}?action=deleteTransaction`
-        + `&mode=${appMode}`
-        + `&id=${transactionId}`
-    );
+    await apiPost("deleteTransaction", {
+        mode: appMode,
+        id: transactionId
+    });
     
     await loadData();
     
@@ -925,20 +925,19 @@ async function saveCategoryFromModal() {
             ? "updateCategory"
             : "addCategory";
 
-    let url =
-        `${BASE_URL}?action=${action}`
-        + `&mode=${appMode}`
-        + `&categoryName=${encodeURIComponent(categoryName)}`
-        + `&budgetType=${encodeURIComponent(budgetType)}`
-        + `&group=${encodeURIComponent(group)}`
-        + `&preferredFundingSource=${encodeURIComponent(fundingSource)}`;
+    const payload = {
+        mode: appMode,
+        categoryName,
+        budgetType,
+        group,
+        preferredFundingSource: fundingSource
+    };
 
     if (editingCategoryId) {
-        url +=
-            `&categoryId=${encodeURIComponent(editingCategoryId)}`;
+        payload.categoryId = editingCategoryId;
     }
 
-    await fetch(url);
+    await apiPost(action, payload);
 
     await loadData();
 
@@ -1311,11 +1310,10 @@ async function deleteCategoryFromManager(
         return;
 
     const response =
-        await fetch(
-            `${BASE_URL}?action=deleteCategory`
-            + `&mode=${appMode}`
-            + `&categoryId=${encodeURIComponent(categoryId)}`
-        );
+        await apiPost("deleteCategory", {
+            mode: appMode,
+            categoryId
+        });
 
     const result =
         await response.json();

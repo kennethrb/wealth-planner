@@ -8,11 +8,17 @@ with mode ("TEST" or "PERSONAL") passed from the frontend.
 /* ===================================================
     1. CONFIGURATION & CONSTANTS
 =================================================== */
-const TEST_SPREADSHEET_ID =
-    "1pztW52iVx1h6VuP-sXEDFmF2dIpt3tJDw2Q1MrZl-r4";
-
-const PERSONAL_SPREADSHEET_ID =
-    "1Sddj-gfNj06zPdOqW_WGPEtNWb13hiQa-3WG2TzLiL4";
+// Spreadsheet IDs live in Apps Script "Script Properties", not in
+// this file, so they are not published in the GitHub repo.
+// Set them once in Apps Script: Project Settings (gear icon) >
+// Script Properties > Add script property:
+//   TEST_SPREADSHEET_ID      = ID of the TEST spreadsheet
+//   PERSONAL_SPREADSHEET_ID  = ID of the PERSONAL spreadsheet
+// (The ID is the long part of the sheet's URL between /d/ and /edit.)
+const SPREADSHEET_ID_PROPERTY = {
+  TEST: "TEST_SPREADSHEET_ID",
+  PERSONAL: "PERSONAL_SPREADSHEET_ID"
+};
 
 const SPREADSHEET_CACHE = {};
 
@@ -27,13 +33,24 @@ function getSpreadsheet(mode) {
     return SPREADSHEET_CACHE[cacheKey];
   }
 
+  const propertyName =
+    SPREADSHEET_ID_PROPERTY[cacheKey];
+
   const id =
-    mode === "PERSONAL"
-      ? PERSONAL_SPREADSHEET_ID
-      : TEST_SPREADSHEET_ID;
+    PropertiesService
+      .getScriptProperties()
+      .getProperty(propertyName);
+
+  if (!id) {
+    throw new Error(
+      "Missing Script Property " + propertyName +
+      ". In Apps Script open Project Settings > Script Properties " +
+      "and add it with the spreadsheet ID."
+    );
+  }
 
   SPREADSHEET_CACHE[cacheKey] =
-    SpreadsheetApp.openById(id);
+    SpreadsheetApp.openById(id.trim());
 
   return SPREADSHEET_CACHE[cacheKey];
 }
@@ -90,9 +107,86 @@ const MONTHLY_PLAN_STATUS = {
 /* ===================================================
     2. WEB APP HANDLERS (ROUTERS)
 =================================================== */
+
+// ACCESS KEY
+// Anyone who has the web app URL can call it, and the URL is in
+// the public site. To lock it down, add the Script Property
+// ACCESS_KEY (any long password). From then on:
+//   - every request must be a POST that carries the same key,
+//   - GET requests are refused completely, so the key and your
+//     data never travel in a URL.
+// Each browser asks for the key once and remembers it.
+// Without ACCESS_KEY the app stays open, as before (this keeps the
+// live site working while you deploy).
+function getAccessKey() {
+  const key = PropertiesService
+    .getScriptProperties()
+    .getProperty("ACCESS_KEY");
+
+  return key ? key.trim() : "";
+}
+
+function accessDeniedResponse(message) {
+  return createJsonResponse({
+    success: false,
+    accessDenied: true,
+    error: message
+  });
+}
+
 function doGet(e) {
   try {
-    const params = e ? e.parameter : {};
+    if (getAccessKey()) {
+      return accessDeniedResponse(
+        "This app is locked. Requests must be sent as POST with the access key."
+      );
+    }
+
+    const params = e && e.parameter ? e.parameter : {};
+    return routeRequest(params);
+  } catch (err) {
+    return createJsonResponse({ error: err.toString() });
+  }
+}
+
+// The frontend posts a JSON object as text/plain (no CORS
+// preflight). Every value is a string, the same as a GET query
+// parameter, so all handlers below read params the same way.
+function doPost(e) {
+  try {
+    const params = {};
+
+    if (e && e.postData && e.postData.contents) {
+      const contents = JSON.parse(e.postData.contents);
+      Object.keys(contents).forEach(key => {
+        const value = contents[key];
+        params[key] =
+          value === null || value === undefined
+            ? String(value)
+            : typeof value === "object"
+              ? JSON.stringify(value)
+              : String(value);
+      });
+    }
+
+    const accessKey = getAccessKey();
+
+    if (accessKey && params.key !== accessKey) {
+      return accessDeniedResponse("Wrong or missing access key.");
+    }
+
+    delete params.key;
+
+    return routeRequest(params);
+  } catch (err) {
+    return createJsonResponse({
+      success: false,
+      error: err.toString()
+    });
+  }
+}
+
+function routeRequest(params) {
     const action = params.action;
 
     switch (action) {
@@ -201,34 +295,6 @@ function doGet(e) {
       default:
         return createJsonResponse({ error: "Invalid Action: " + action });
     }
-  } catch (err) {
-    return createJsonResponse({ error: err.toString() });
-  }
-}
-
-function doPost(e) {
-  try {
-    const contents = JSON.parse(e.postData.contents);
-    const action = contents.action;
-
-    if (action === "deleteCategory") {
-      return deleteCategory({
-          mode: contents.mode,
-          categoryId: contents.categoryId
-      });
-    }
-
-    return createJsonResponse({
-      success: false,
-      error: "Invalid POST Action: " + action
-    });
-
-  } catch (err) {
-    return createJsonResponse({
-      success: false,
-      error: err.toString()
-    });
-  }
 }
 
 /* ===================================================
@@ -366,7 +432,7 @@ function addGoal(data) {
       );
 
   const goalId =
-      "GOAL" + Date.now();
+      generatePrefixedId("GOAL");
 
   const row =
       new Array(
@@ -868,7 +934,7 @@ function addAccount(data) {
           data.mode
       );
 
-  const accountId = "ACC" + Date.now();
+  const accountId = generatePrefixedId("ACC");
   const row = new Array(sheet.getLastColumn()).fill("");
 
   if (cols["Account ID"]) row[cols["Account ID"] - 1] = accountId;
@@ -1223,7 +1289,7 @@ function addAdvisorMemory(data) {
         ).fill("");
 
     const id =
-        "ADV" + Date.now();
+        generatePrefixedId("ADV");
 
     row[
         cols["Recommendation ID"] - 1
@@ -1972,7 +2038,7 @@ function addCategory(request) {
       );
 
   const row = new Array(sheet.getLastColumn()).fill("");
-  const categoryId = "CAT" + Date.now();
+  const categoryId = generatePrefixedId("CAT");
 
   row[cols["Category ID"] - 1] = categoryId;
   row[cols["Budget Type"] - 1] = request.budgetType;
@@ -2255,17 +2321,28 @@ function deleteCategory(request) {
     });
 }
 
+// Recurring bill IDs are RB001, RB002, ... Bills are deleted
+// outright, so the next number also looks at the Recurring Bill
+// ID on existing transactions. Otherwise deleting the newest bill
+// would hand its number to the next new bill, and that bill would
+// inherit the old bill's generated transactions.
 function generateRecurringBillId(mode) {
 
-    const bills =
-        getRecurringBills(mode);
+    const usedIds =
+        getRecurringBills(mode)
+            .map(bill => bill.billId)
+            .concat(
+                getTransactions(mode)
+                    .map(tx => tx.recurringBillId)
+            );
 
     let highest = 0;
 
-    bills.forEach(bill => {
+    usedIds.forEach(billId => {
 
         const match =
-            String(bill.billId || "")
+            String(billId || "")
+                .trim()
                 .match(/^RB(\d+)$/);
 
         if (match) {
@@ -2577,6 +2654,23 @@ function testUUIDGeneration() {
 =================================================== */
 function generateUUID() {
   return Utilities.getUuid();
+}
+
+// IDs for accounts (ACC), goals (GOAL), categories (CAT) and
+// advisor memory (ADV): prefix + millisecond timestamp, the same
+// format already stored in the sheets. The counter guarantees
+// two IDs made in the same run never share a millisecond.
+let LAST_PREFIXED_ID_TIME = 0;
+
+function generatePrefixedId(prefix) {
+  const now = Math.max(
+    Date.now(),
+    LAST_PREFIXED_ID_TIME + 1
+  );
+
+  LAST_PREFIXED_ID_TIME = now;
+
+  return prefix + now;
 }
 
 function createJsonResponse(data) {
