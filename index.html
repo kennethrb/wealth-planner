@@ -162,18 +162,7 @@
   </section>
 
 
-  <!--<div style="display:none;">
-    <!-- 🗂 PLANNING -->
-    <div class="section-header">
-      <h2>
-        🗂 Planning
-      </h2>
-      <p>
-        Define categories and allocate
-        your money intentionally.
-      </p>
-    </div>
-    <!---</div>-->
+
     
     <section class="card card-section">
     
@@ -185,7 +174,7 @@
                 id="openBillModal"
                 class="btn-primary">
     
-                ➕ Add Bill
+                + Add Bill
     
             </button>
     
@@ -199,20 +188,6 @@
     
     </section>
 
-    <!-- 💳 Transactions -->
-    <div class="section-header">
-    
-      <h2>
-        💳 Transactions
-      </h2>
-    
-      <p>
-        Record and manage your
-        real-world transactions.
-      </p>
-    
-    </div>
-
 
   
     <!-- Monthly Transaction Section -->
@@ -225,7 +200,7 @@
         <button
             id="recordActivityLauncher"
             class="btn-primary">
-            ➕ Record Activity
+            + Record Activity
         </button>
       </div>
     
@@ -280,24 +255,6 @@
     
     </section>
 
-    <!-- 📈 PERFORMANCE -->
-    <div class="section-header">
-  
-    <h2>
-      📊 Analytics
-    </h2>
-  
-    <p>
-      Compare expected commitments
-      against actual spending.
-    </p>
-    </div>
-
-<!-- 🎯 Wealth Goals -->
-<div class="section-header">
-  <h2>🎯 Wealth Goals</h2>
-  <p>Track wealth-building progress and long-term objectives.</p>
-</div>
 
 <!-- Accounts & Goals Grid -->
 <section id="goals" class="grid-2">
@@ -311,7 +268,7 @@
           id="openAccountModal"
           class="btn-primary">
   
-          ➕ Add Account
+          + Add Account
   
       </button>
   
@@ -331,7 +288,7 @@
           <div class="modal-header">
   
               <h2 id="accountFormTitle">
-                  ➕ Add Account
+                  🏦 Add Account
               </h2>
   
               <button
@@ -345,11 +302,14 @@
           <form id="addAccountForm">
       
             <div class="form-row">
-              <input
-                type="text"
-                id="accountName"
-                placeholder="Account Name"
-                required />
+              <div class="form-group">
+                <label>Account Name</label>
+                <input
+                  type="text"
+                  id="accountName"
+                  placeholder="Account Name"
+                  required />
+              </div>
       
               <div class="form-group">
                 <label>Net Worth Type</label>
@@ -364,12 +324,15 @@
                 <select id="accountType"></select>
               </div>
       
-              <input
-                type="number"
-                id="openingBalance"
-                placeholder="Opening Balance"
-                step="0.01"
-                required />
+              <div class="form-group">
+                <label>Opening Balance</label>
+                <input
+                  type="number"
+                  id="openingBalance"
+                  placeholder="Opening Balance"
+                  step="0.01"
+                  required />
+              </div>
       
               <div class="form-group">
                 <label>Protected</label>
@@ -388,9 +351,9 @@
                   step="0.01" />
               </div>
       
-              <div class="form-actions" style="display: flex; gap: 8px; width: 100%; margin-top: 10px;">
+              <div class="form-actions">
                 <button type="submit" id="accountFormSubmitBtn" class="btn-primary">
-                  ➕ Add Account
+                  Add Account
                 </button>
               </div>
             </div>
@@ -407,7 +370,7 @@
         <div class="modal-header">
 
             <h2 id="goalFormTitle">
-                🎯 Create Goal
+                🎯 Add Goal
             </h2>
 
             <button
@@ -423,59 +386,77 @@
 
         <form id="addGoalForm">
           <div class="form-row">
-            <input type="text" id="goalName" placeholder="Goal Name" required>
-            <input type="number"
-                   id="goalTarget"
-                   placeholder="Target Amount"
-                   step="0.01"
-                   required>
+            <div class="form-group">
+              <label>Goal Name</label>
+              <input type="text" id="goalName" placeholder="Goal Name" required>
+            </div>
+            <div class="form-group">
+              <label>Target Amount</label>
+              <input type="number"
+                     id="goalTarget"
+                     placeholder="Target Amount"
+                     step="0.01"
+                     required>
+            </div>
             
-            <input type="number"
-                   id="goalContribution"
-                   placeholder="Monthly Contribution"
-                   step="0.01"
-                   required>
+            <div class="form-group">
+              <label>Monthly Contribution</label>
+              <input type="number"
+                     id="goalContribution"
+                     placeholder="Monthly Contribution"
+                     step="0.01"
+                     required>
+            </div>
   
-            <select id="goalMode">
-                <option value="VIRTUAL">
-                    Virtual Goal
-                </option>
-            
-                <option value="PROTECTED">
-                    Protected Goal
-                </option>
-            </select>
+            <div class="form-group">
+              <label>Goal Type</label>
+              <select id="goalMode">
+                  <option value="VIRTUAL">
+                      Virtual Goal
+                  </option>
+              
+                  <option value="PROTECTED">
+                      Protected Goal
+                  </option>
+              </select>
+            </div>
   
-            <select id="goalProtectionRole">
-                <option value="OPTIONAL">
-                    Optional
-                </option>
-            
-                <option value="EMERGENCY">
-                    Emergency Reserve
-                </option>
-            
-                <option value="SAFETY">
-                    Safety Reserve
-                </option>
-            
-                <option value="COMMITTED">
-                    Committed Goal
-                </option>
-            
-                <option value="GROWTH">
-                    Growth Capital
-                </option>
-            </select>
+            <div class="form-group">
+              <label>Purpose</label>
+              <select id="goalProtectionRole">
+                  <option value="OPTIONAL">
+                      Optional
+                  </option>
+              
+                  <option value="EMERGENCY">
+                      Emergency Reserve
+                  </option>
+              
+                  <option value="SAFETY">
+                      Safety Reserve
+                  </option>
+              
+                  <option value="COMMITTED">
+                      Committed Goal
+                  </option>
+              
+                  <option value="GROWTH">
+                      Growth Capital
+                  </option>
+              </select>
+            </div>
   
-            <select id="goalAccountId">
-                <option value="">
-                    No Linked Account
-                </option>
-            </select>
+            <div class="form-group">
+              <label>Linked Account</label>
+              <select id="goalAccountId">
+                  <option value="">
+                      No Linked Account
+                  </option>
+              </select>
+            </div>
             
-            <div class="form-actions" style="display: flex; gap: 8px; width: 100%; margin-top: 10px;">
-              <button type="submit" id="goalFormSubmitBtn" class="btn-primary">➕ Add Goal</button>
+            <div class="form-actions">
+              <button type="submit" id="goalFormSubmitBtn" class="btn-primary">Add Goal</button>
             </div>
           </div>
         </form>
@@ -489,7 +470,7 @@
 
         <div class="modal-header">
             <h2 id="billFormTitle">
-                ➕ Add Recurring Bill
+                🔁 Add Recurring Bill
             </h2>
 
             <button
@@ -501,25 +482,34 @@
 
         <div class="form-row">
 
-            <input
-                type="text"
-                id="billName"
-                placeholder="Bill Name">
+            <div class="form-group">
+              <label>Bill Name</label>
+              <input
+                  type="text"
+                  id="billName"
+                  placeholder="Bill Name">
+            </div>
 
-            <select id="billCommitmentType">
-                <option value="BILL">Bill</option>
-                <option value="DEBT">Debt</option>
-                <option value="CASH_REQUIREMENT">Cash Requirement</option>
-                <option value="LIFESTYLE">Lifestyle</option>
-            </select>
+            <div class="form-group">
+              <label>Commitment Type</label>
+              <select id="billCommitmentType">
+                  <option value="BILL">Bill</option>
+                  <option value="DEBT">Debt</option>
+                  <option value="CASH_REQUIREMENT">Cash Requirement</option>
+                  <option value="LIFESTYLE">Lifestyle</option>
+              </select>
+            </div>
 
-            <select
-                id="billBudgetType"
-                onchange="loadRecurringBillPositions()">
-                <option value="Expense">Expense</option>
-                <option value="Savings">Savings</option>
-                <option value="Debt">Debt</option>
-            </select>
+            <div class="form-group">
+              <label>Budget Type</label>
+              <select
+                  id="billBudgetType"
+                  onchange="loadRecurringBillPositions()">
+                  <option value="Expense">Expense</option>
+                  <option value="Savings">Savings</option>
+                  <option value="Debt">Debt</option>
+              </select>
+            </div>
 
             <div class="form-group">
                 <label>Category</label>
@@ -539,30 +529,43 @@
 
             </div>
 
-            <select id="billAmountType">
-                <option value="Fixed">Fixed</option>
-                <option value="Variable">Variable</option>
-            </select>
+            <div class="form-group">
+              <label>Amount Type</label>
+              <select id="billAmountType">
+                  <option value="Fixed">Fixed</option>
+                  <option value="Variable">Variable</option>
+              </select>
+            </div>
 
-            <input
-                type="number"
-                id="billAmount"
-                placeholder="Amount">
+            <div class="form-group">
+              <label>Amount</label>
+              <input
+                  type="number"
+                  id="billAmount"
+                  placeholder="Amount">
+            </div>
 
-            <input
-                type="number"
-                id="billDueDay"
-                min="1"
-                max="31"
-                placeholder="Due Day">
+            <div class="form-group">
+              <label>Due Day</label>
+              <input
+                  type="number"
+                  id="billDueDay"
+                  min="1"
+                  max="31"
+                  placeholder="Due Day">
+            </div>
 
-            <select id="billAccount"></select>
+            <div class="form-group">
+              <label>Paid From</label>
+              <select id="billAccount"></select>
+            </div>
 
             <div class="form-actions">
                 <button
                     id="billFormSubmitBtn"
+                    class="btn-primary"
                     onclick="addRecurringBill()">
-                    ➕ Add Bill
+                    Add Bill
                 </button>
             </div>
 
@@ -581,7 +584,7 @@
         <button
             id="openGoalModal"
             class="btn-primary">
-            🎯 Create Goal
+            + Add Goal
         </button>
     </div>
       <hr class="divider">
@@ -602,7 +605,7 @@
     <div class="modal-card">
   
       <div class="modal-header">
-        <h2>➕ Record Activity</h2>
+        <h2>💳 Record Activity</h2>
   
         <button
           class="modal-close"
@@ -670,11 +673,11 @@
           <select id="txToAccount"></select>
         </div>
   
-      <button
-          type="button"
-          onclick="addTransaction()">
-          Save Activity
-      </button>
+      <div class="form-actions">
+  
+          <button type="button" class="btn-primary" onclick="addTransaction()">Save Activity</button>
+  
+      </div>
   
       </div>
   
@@ -727,11 +730,11 @@
                   <select id="modalFundingSource"></select>
               </div>
   
-              <button
-                  type="button"
-                  onclick="saveCategoryFromModal()">
-                  Save Category
-              </button>
+              <div class="form-actions">
+  
+                  <button type="button" class="btn-primary" onclick="saveCategoryFromModal()">Save Category</button>
+  
+              </div>
   
           </div>
   
@@ -838,7 +841,7 @@
                     type="button"
                     onclick="saveReceiptDraft()">
             
-                    💾 Save Transaction
+                    Save Transaction
             
                 </button>
             
@@ -855,7 +858,7 @@
     <div class="modal-card">
 
         <div class="modal-header">
-            <h2>Record Activity</h2>
+            <h2>💳 Record Activity</h2>
 
             <button
                 class="modal-close"
@@ -945,8 +948,6 @@
      class="environment-banner">
 </div>
   
-  <!-- THIS IS FOR SWITCHING PERSONAL DATA TO TEST DATA-->
-  <button id="backToTop" title="Go to top">↑</button>
   
   <!-- Feature Guide Modal -->
   <div id="featureGuideModal" class="confirm-modal">

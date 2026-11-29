@@ -1,3 +1,13 @@
+// One sign rule for activity amounts on phone cards and the
+// desktop table: money in gets "+", money out gets "−", and a
+// transfer between your own accounts gets no sign.
+function formatActivityAmount(budgetType, amount) {
+    const text = formatCurrency(Math.abs(Number(amount) || 0));
+    if (budgetType === "Income") return `+${text}`;
+    if (budgetType === "Transfer") return text;
+    return `−${text}`;
+}
+
 let transactionDisplayCount = 5;
 let transactionSearchTerm = "";
 let transactionFilter = "ALL";
@@ -181,7 +191,7 @@ async function addTransaction() {
     
     const button = document.querySelector('button[onclick="addTransaction()"]');
     if (button) {
-        button.innerHTML = "➕ Record Activity";
+        button.innerHTML = "Save Activity";
     }
     
     await loadData();
@@ -254,14 +264,10 @@ function renderTransactionCards(recent) {
             tx["Transaction ID"];
 
         const amountDisplay =
-            budgetType === "Income"
-                ? `+${formatCurrency(amount)}`
-            : budgetType === "Transfer"
-                ? `${formatCurrency(amount)}`
-            : `-${formatCurrency(amount)}`;
+            formatActivityAmount(budgetType, amount);
 
         let badgeClass =
-            "activity-info";
+            "activity-transfer";
 
         if (budgetType === "Income") {
             badgeClass = "activity-income";
@@ -418,9 +424,7 @@ function renderTransactionTable(container, recent) {
                 budgetType === "Transfer" ? "amount-transfer" :
                 "";
             const amountText =
-                budgetType === "Income"
-                    ? `+${formatCurrency(tx.Amount || tx.amount)}`
-                    : formatCurrency(tx.Amount || tx.amount);
+                formatActivityAmount(budgetType, tx.Amount || tx.amount);
         
             return `
                 <tr>
@@ -680,7 +684,7 @@ function resetTransactionForm() {
     const saveButton = document.querySelector('button[onclick="addTransaction()"]');
     if (saveButton) {
         saveButton.innerHTML =
-            "➕ Record Activity";
+            "Save Activity";
     }
 
 }
@@ -736,7 +740,7 @@ function editTransaction(transactionId) {
     
     const button = document.querySelector('button[onclick="addTransaction()"]');
     if (button) {
-        button.innerHTML = "💾 Save Changes";
+        button.innerHTML = "Save Changes";
     }
     
     openTransactionModal();
@@ -1260,7 +1264,7 @@ function renderCategoryManager()
                     closeCategoryManagerModal();
                     openCategoryModal();
                 ">
-                ➕ Create Category
+                + Create Category
             </button>
 
         </div>

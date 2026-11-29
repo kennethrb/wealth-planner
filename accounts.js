@@ -19,8 +19,8 @@ function closeAccountModal() {
     const formTitle = document.getElementById("accountFormTitle");
     const submitBtn = document.getElementById("accountFormSubmitBtn");
 
-    if (formTitle) formTitle.textContent = "➕ Add Account";
-    if (submitBtn) submitBtn.textContent = "➕ Add Account";
+    if (formTitle) formTitle.textContent = "🏦 Add Account";
+    if (submitBtn) submitBtn.textContent = "Add Account";
 
     loadAccountTypes();
     document
@@ -104,7 +104,7 @@ function loadAccounts() {
                     <div class="goal-item" id="account-card-${id}">
                         <div class="item-header">
                             <span class="item-title">
-                                💳 ${escapeHtml(name)}
+                                ${getAccountIcon(account)} ${escapeHtml(name)}
                             </span>
                             <span class="item-value">
                                 ${typeof formatCurrency === "function" ? formatCurrency(balance) : balance}
@@ -112,11 +112,8 @@ function loadAccounts() {
                         </div>
 
                         <div class="goal-details">
-                            <span>
-                                Type:
-                                <strong class="${type === "Asset" ? "text-success" : "text-danger"}">
-                                    ${type}
-                                </strong>
+                            <span class="account-meta">
+                                ${escapeHtml(account.type || account.assetClass || "")}${(account.type || account.assetClass) ? " · " : ""}${type}
                             </span>
 
                             <div style="display:flex; gap:8px; align-items:center;">
@@ -141,6 +138,19 @@ function loadAccounts() {
             }).join("")}
         </div>
     `;
+}
+
+// One icon per kind of account, so a housing loan doesn't show
+// the same card icon as a wallet.
+function getAccountIcon(account) {
+    const kind = String(account.type || account.assetClass || "").toLowerCase();
+    if (kind.includes("credit")) return "💳";
+    if (kind.includes("housing") || kind.includes("property") || kind.includes("real estate")) return "🏠";
+    if (kind.includes("car") || kind.includes("vehicle")) return "🚗";
+    if (kind.includes("loan") || kind.includes("debt")) return "🧾";
+    if (kind.includes("invest") || kind.includes("retirement")) return "📈";
+    if (kind === "cash") return "💵";
+    return "🏦";
 }
 
 /**

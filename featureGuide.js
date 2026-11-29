@@ -5,7 +5,7 @@ const FEATURE_GUIDES = {
         formula: "Assets − Liabilities",
         example: "₱789,000 − ₱440,000 = ₱349,000",
         interpretation: () => {
-            const amount = document.querySelector("#networth .big-amount")?.textContent || "Unavailable";
+            const amount = document.querySelector("#networth .networth-strip-value")?.textContent || "Unavailable";
             return `
       Your current net worth is ${amount}.
       A positive net worth means your assets exceed your liabilities.

@@ -226,7 +226,7 @@ test("no debt: never suggests paying down debt", async () => {
     assert.equal(sb.get("getCapitalAllocationPlan().debtAllocation"), 0);
     assert.ok(!sb.get("getCapitalAllocationRecommendation().map(r => r.category)").includes("Debt Reduction"));
     assert.doesNotMatch(text(sb, "monthlyWealthActionPlan"), /debt payoff/i);
-    assert.match(text(sb, "cashFlowCommandCenter"), /Debt Reduction ₱0\.00/);
+    assert.match(text(sb, "cashFlowCommandCenter"), /Debt Reduction ₱0(?![\d.,])/);
 });
 
 test("with debt: part of spare cash still goes to debt", async () => {
@@ -480,7 +480,7 @@ test("Safe To Spend shows its amount once inside the card", async () => {
     const sb = await open("ownerLike");
     const html = sb.elements.safeToSpendCard.innerHTML;
     assert.doesNotMatch(html, /hero-metric/);
-    assert.equal(text(sb, "safeToSpendCard").match(/₱16,276\.05/g).length, 1);
+    assert.equal(text(sb, "safeToSpendCard").match(/₱16,276(?![\d.,])/g).length, 1);
 });
 
 test("cash planner: only bills paid from a cash account are withdrawn", async () => {

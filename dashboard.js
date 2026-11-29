@@ -156,7 +156,7 @@ function getAdvisorModeTone(mode) {
 }
 
 function formatPayday(date) {
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return formatShortDate(date);
 }
 
 // Third tile: the reserve gap while the emergency target isn't
@@ -198,7 +198,7 @@ function renderAdvisorDecisionNote(headline) {
     };
     const due = getMeasurementDueDate(record);
     return `<div class="advisor-decision-note">
-        ${labels[record.status] || escapeHtml(record.status)}${due ? ` · result measured ${due.toLocaleDateString()}` : ""}
+        ${labels[record.status] || escapeHtml(record.status)}${due ? ` · result measured ${formatShortDate(due)}` : ""}
     </div>`;
 }
 
@@ -273,11 +273,11 @@ function renderAdvisorDetailHints(executiveBrief, cycle, third) {
         .reduce((sum, bill) => sum + Number(bill.defaultAmount || 0), 0);
 
     setHint("hint-safeToSpend",
-        `${formatCurrency(executiveBrief.safeToSpend)} after bills and buffer`);
+        `${formatCurrencyWhole(executiveBrief.safeToSpend)} after bills and buffer`);
     setHint("hint-payCycle",
         `Next payday ${formatPayday(cycle.nextPayday)} · ${cycle.daysRemaining} days left`);
     setHint("hint-upcomingBills",
-        `${formatCurrency(billsDue)} due before payday`);
+        `${formatCurrencyWhole(billsDue)} due before payday`);
     setHint("hint-bufferVsInvest",
         `${third.label}: ${third.value}`);
 }

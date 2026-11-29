@@ -80,12 +80,12 @@ function closeGoalModal() {
 
     if (title) {
         title.textContent =
-            "➕ Add Goal";
+            "🎯 Add Goal";
     }
 
     if (submitBtn) {
         submitBtn.textContent =
-            "➕ Add Goal";
+            "Add Goal";
     }
 
     document
@@ -236,7 +236,7 @@ function loadGoals() {
             </div>
 
             <div class="commitment-total">
-                ${formatCurrency(totalRemaining)}
+                ${formatCurrencyWhole(totalRemaining)}
             </div>
 
             <div class="commitment-meta">
@@ -327,7 +327,7 @@ function loadGoals() {
                 else {
 
                     subtitle =
-                        `${formatCurrency(
+                        `${formatCurrencyWhole(
                             remaining
                         )} Remaining`;
 

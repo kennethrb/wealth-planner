@@ -577,32 +577,32 @@ function renderMonthlyWealthPlanCard(plan, options = {}) {
         </div>
 
         <div class="advisor-action">
-            <div class="action-title">SECONDARY ACTION</div>
+            <div class="action-title action-label">SECONDARY ACTION</div>
             <p>${plan.secondaryAction}</p>
         </div>
 
         <div class="advisor-action">
-            <div class="action-title">WHY NOW</div>
+            <div class="action-title action-label">WHY NOW</div>
             <p>${plan.advisorReason}</p>
         </div>
 
         <div class="advisor-action warning">
-            <div class="action-title">URGENCY</div>
+            <div class="action-title action-label">URGENCY</div>
             <p>Immediate Action Required</p>
         </div>
 
         <div class="advisor-action success">
-            <div class="action-title">WEALTH IMPACT</div>
+            <div class="action-title action-label">WEALTH IMPACT</div>
             <p>${plan.wealthImpactNarrative}</p>
         </div>
 
         <div class="advisor-action warning">
-            <div class="action-title">RISK</div>
+            <div class="action-title action-label">RISK</div>
             <p>${plan.risk}</p>
         </div>
 
         <div class="advisor-action">
-            <div class="action-title">ALTERNATIVES</div>
+            <div class="action-title action-label">ALTERNATIVES</div>
             ${
                 plan.alternatives.length
                 ? plan.alternatives

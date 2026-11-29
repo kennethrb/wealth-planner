@@ -7,12 +7,12 @@ function openBillModal() {
         document.getElementById(
             "billFormTitle"
         ).textContent =
-            "➕ Add Recurring Bill";
+            "🔁 Add Recurring Bill";
 
         document.getElementById(
             "billFormSubmitBtn"
         ).textContent =
-            "➕ Add Bill";
+            "Add Bill";
     }
 
     const modal =
@@ -33,7 +33,7 @@ function closeBillModal() {
     
     if (formTitle) {
         formTitle.textContent =
-            "➕ Add Recurring Bill";
+            "🔁 Add Recurring Bill";
     }
 
     editingBillId = null;
@@ -48,7 +48,7 @@ function closeBillModal() {
 
     document.getElementById(
         "billFormSubmitBtn"
-    ).textContent = "➕ Add Bill";
+    ).textContent = "Add Bill";
 
     const modal =
         document.getElementById(
@@ -394,7 +394,7 @@ const activeBills =
         <div>
           <div>${nextBill.billName}</div>
             <small>
-            Due in ${nextBillDays} day(s)
+            ${formatDueIn(nextBillDays)}
             </small>
         </div>
         <span>${formatCurrency(nextBill.defaultAmount)}</span>
@@ -427,13 +427,13 @@ const activeBills =
             status = "✅ Paid";
             statusClass = "text-success";
         } else if (daysRemaining <= 0) {
-            status = "🔴 Due Today";
+            status = "🔴 Due today";
             statusClass = "bill-overdue";
         } else if (daysRemaining <= 7) {
-            status = `🟡 Due in ${daysRemaining} day(s)`;
+            status = `🟡 ${formatDueIn(daysRemaining)}`;
             statusClass = "bill-due-soon";
         } else {
-            status = `🔵 Due in ${daysRemaining} day(s)`;
+            status = `🔵 ${formatDueIn(daysRemaining)}`;
             statusClass = "bill-upcoming";
         }
 
@@ -591,7 +591,7 @@ function loadRecurringBills() {
                         <div class="commitment-footer-row">
                         
                             <div class="commitment-due">
-                                Due Day ${bill.dueDay}
+                                ${formatDueDay(bill.dueDay)}
                             </div>
                         
                         </div>
@@ -907,34 +907,26 @@ function loadBillExecutionQueue() {
         </div>
 
             <div class="advisor-action">
-
-                <strong>
-                    Recommended Action
-                </strong>
-
-                Record payments for
-                ${count}
-                outstanding commitment${count > 1 ? "s" : ""}.
-
+                <div class="action-title action-label">🎯 RECOMMENDED ACTION</div>
+                <p>
+                    Record payments for
+                    ${count}
+                    outstanding commitment${count > 1 ? "s" : ""}.
+                </p>
             </div>
 
             <div class="advisor-action">
-
-                <strong>
-                    Wealth Impact
-                </strong>
-
-                Maintaining commitments protects
-                cash flow stability and prevents
-                avoidable financial friction.
-
+                <div class="action-title action-label">📈 WEALTH IMPACT</div>
+                <p>
+                    Maintaining commitments protects
+                    cash flow stability and prevents
+                    avoidable financial friction.
+                </p>
             </div>
-
-            <hr>
 
             ${unpaidBills.map(bill => `
 
-                <label class="funding-row">
+                <label class="funding-row payment-bill-row">
 
                     <input
                         type="checkbox"
@@ -963,13 +955,7 @@ function loadBillExecutionQueue() {
                                     (1000 * 60 * 60 * 24)
                                 );
                         
-                            if (days <= 0)
-                                return "Due Today";
-                        
-                            if (days === 1)
-                                return "Due Tomorrow";
-                        
-                            return `Due in ${days} Days`;
+                            return formatDueIn(days);
                         
                         })()}
                         
@@ -988,6 +974,7 @@ function loadBillExecutionQueue() {
             `).join("")}
 
             <button
+                class="btn-primary"
                 onclick="
                     generateSelectedBills()
                 ">
