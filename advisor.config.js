@@ -119,9 +119,11 @@ const AdvisorConfig = {
     // their real outcome is measured after you act on them.
     memory: {
 
-        // Every ranked recommendation is saved except these
-        // (the "nothing to do" fallback has no outcome to measure).
-        skipRecommendationTypes: ["MAINTAIN_STABILITY"],
+        // Every ranked recommendation is saved except these:
+        // the "nothing to do" fallback has no outcome to measure,
+        // and "Delay Major Purchase" only reacts to a what-if
+        // amount typed into the Purchase check.
+        skipRecommendationTypes: ["MAINTAIN_STABILITY", "DEFER_PURCHASE"],
 
         // A recommendation type is saved again only once it is no
         // longer pending and its last save is at least this old.

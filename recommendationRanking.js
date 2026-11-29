@@ -10,6 +10,23 @@ function getRankedRecommendations()
     const recommendations = [];
 
     //
+    // NO DATA YET
+    //
+    // Without accounts there is nothing to protect or deploy, so
+    // the only useful advice is to start entering data.
+    if ((appData.accounts || []).length === 0)
+    {
+        return [{
+            id: "MAINTAIN_STABILITY",
+            priority: priorities.MAINTAIN_STABILITY,
+            title: "Add your first account",
+            reason:
+                "Add your accounts, bills and goals so the advisor can see your position.",
+            state: AdvisorStates.STABLE
+        }];
+    }
+
+    //
     // EVIDENCE COLLECTION
     //
 

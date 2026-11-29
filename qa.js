@@ -214,12 +214,13 @@ function assertMetric(label, actual, expected, tolerance = 1) {
 }
 
 function validateDateLineage() {
-    const parsed = parseTransactionDate("2024-12-31T16:00:00.000Z");
+    // Dates arrive as local midnight written in UTC.
+    const parsed = parseTransactionDate(new Date(2024, 11, 31).toISOString());
     assertMetric("Date Lineage Year", parsed.year, 2024);
     assertMetric("Date Lineage Month", parsed.monthIndex, 11);
     assertMetric("Date Lineage Day", parsed.day, 31);
     // Month Boundary Test
-    const boundary = parseTransactionDate("2025-01-31T16:00:00.000Z");
+    const boundary = parseTransactionDate(new Date(2025, 0, 31).toISOString());
     assertMetric("Boundary Year", boundary.year, 2025);
     assertMetric("Boundary Month", boundary.monthIndex, 0);
     assertMetric("Boundary Day", boundary.day, 31);

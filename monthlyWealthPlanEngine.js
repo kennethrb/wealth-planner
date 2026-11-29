@@ -13,8 +13,14 @@ function getMonthlyWealthPlan() {
     const advisor =
         getWealthAdvisorSummary();
 
+    const excludedTypes =
+        CONFIG.monthlyPlan.excludeRecommendationTypes || [];
+
+    // The highest-ranked recommendation that can be a month's
+    // plan (getWealthAdvisorSummary above refreshed the evidence).
     const recommendation =
-        advisor?.recommendation ||
+        getRankedRecommendations()
+            .find(rec => !excludedTypes.includes(rec.id)) ||
         advisor?.topRecommendation ||
         {};
 
@@ -45,7 +51,7 @@ function getMonthlyWealthPlan() {
         );
 
     const narrative =
-        getAdvisorNarrative();
+        getAdvisorNarrative(recommendation);
 
     const stepLabels =
         planPolicy.executionSteps[

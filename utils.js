@@ -150,10 +150,15 @@ function parseTransactionDate(rawDate) {
         return null;
     }
 
+    // Local calendar date, the same way the month views read
+    // dates. Google Sheets sends a date as local midnight written
+    // in UTC (in Manila, 15 Nov arrives as 14 Nov 16:00 UTC), so
+    // reading the UTC day showed the day before and moved the
+    // transaction back a day each time it was edited.
     return {
-        year: date.getUTCFullYear(),
-        monthIndex: date.getUTCMonth(),
-        day: date.getUTCDate()
+        year: date.getFullYear(),
+        monthIndex: date.getMonth(),
+        day: date.getDate()
     };
 }
 
