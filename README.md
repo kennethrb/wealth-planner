@@ -46,15 +46,15 @@ hardcode business values (CONFIGURATION_STANDARD, AI-011).
 
 ## Privacy
 
-- All saves (create, update, delete) are sent as POST requests with the data
-  in the request body, through `apiPost` in `api.js`. Only read calls use GET,
-  and those carry just the action name and TEST/PERSONAL mode.
-- After the new frontend is live, add the Script Property
-  `BLOCK_GET_WRITES = true` so `Code.gs` refuses saves sent the old way.
+- Every call to `Code.gs`, reads included, is a POST with the data in the
+  request body, through `apiPost` in `api.js`. Nothing private goes in a URL.
+- Access key: add the Script Property `ACCESS_KEY` (any long password) and
+  `Code.gs` only answers POST requests that carry it, and refuses all GET
+  requests. Each browser asks for the key once and remembers it in
+  localStorage. Without `ACCESS_KEY` the web app is open to anyone with its URL.
 - Spreadsheet IDs are kept in Script Properties, not in this repo.
 - `BASE_URL` stays in `api.js` because every browser running the app needs it.
-  Anyone who has that URL can call the web app, so keep the repo and the
-  deployed page private, and don't share the URL.
+  The access key is what keeps the data private.
 
 ## IDs
 

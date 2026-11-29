@@ -108,42 +108,41 @@ const MONTHLY_PLAN_STATUS = {
     2. WEB APP HANDLERS (ROUTERS)
 =================================================== */
 
-// Actions that only read data. These are the only actions that
-// may arrive as a GET request; everything else changes data and
-// is sent by the frontend as a POST with the data in the body,
-// so amounts and names never appear in URLs or request logs.
-const READ_ACTIONS = [
-  "getAllData",
-  "getTransactions",
-  "getCategories",
-  "getGoals",
-  "getMonthlyPlans"
-];
-
-// Safety switch for the switch-over. While old copies of the
-// frontend may still send saves as GET, they keep working.
-// Once the new frontend is live, add the Script Property
-// BLOCK_GET_WRITES = true and GET saves are refused.
-function getWritesBlocked() {
-  return PropertiesService
+// ACCESS KEY
+// Anyone who has the web app URL can call it, and the URL is in
+// the public site. To lock it down, add the Script Property
+// ACCESS_KEY (any long password). From then on:
+//   - every request must be a POST that carries the same key,
+//   - GET requests are refused completely, so the key and your
+//     data never travel in a URL.
+// Each browser asks for the key once and remembers it.
+// Without ACCESS_KEY the app stays open, as before (this keeps the
+// live site working while you deploy).
+function getAccessKey() {
+  const key = PropertiesService
     .getScriptProperties()
-    .getProperty("BLOCK_GET_WRITES") === "true";
+    .getProperty("ACCESS_KEY");
+
+  return key ? key.trim() : "";
+}
+
+function accessDeniedResponse(message) {
+  return createJsonResponse({
+    success: false,
+    accessDenied: true,
+    error: message
+  });
 }
 
 function doGet(e) {
   try {
-    const params = e && e.parameter ? e.parameter : {};
-
-    if (
-      READ_ACTIONS.indexOf(params.action) === -1 &&
-      getWritesBlocked()
-    ) {
-      return createJsonResponse({
-        success: false,
-        error: "Saves must be sent as POST: " + params.action
-      });
+    if (getAccessKey()) {
+      return accessDeniedResponse(
+        "This app is locked. Requests must be sent as POST with the access key."
+      );
     }
 
+    const params = e && e.parameter ? e.parameter : {};
     return routeRequest(params);
   } catch (err) {
     return createJsonResponse({ error: err.toString() });
@@ -157,10 +156,6 @@ function doPost(e) {
   try {
     const params = {};
 
-    Object.keys((e && e.parameter) || {}).forEach(key => {
-      params[key] = e.parameter[key];
-    });
-
     if (e && e.postData && e.postData.contents) {
       const contents = JSON.parse(e.postData.contents);
       Object.keys(contents).forEach(key => {
@@ -173,6 +168,14 @@ function doPost(e) {
               : String(value);
       });
     }
+
+    const accessKey = getAccessKey();
+
+    if (accessKey && params.key !== accessKey) {
+      return accessDeniedResponse("Wrong or missing access key.");
+    }
+
+    delete params.key;
 
     return routeRequest(params);
   } catch (err) {
