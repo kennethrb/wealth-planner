@@ -371,8 +371,17 @@
         <form id="addGoalForm">
           <div class="form-row">
             <input type="text" id="goalName" placeholder="Goal Name" required>
-            <input type="number" id="goalTarget" placeholder="Target Amount" required>
-            <input type="number" id="goalContribution" placeholder="Monthly Contribution" required>
+            <input type="number"
+                   id="goalTarget"
+                   placeholder="Target Amount"
+                   step="0.01"
+                   required>
+            
+            <input type="number"
+                   id="goalContribution"
+                   placeholder="Monthly Contribution"
+                   step="0.01"
+                   required>
   
             <select id="goalMode">
                 <option value="VIRTUAL">
