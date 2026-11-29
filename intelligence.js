@@ -222,6 +222,19 @@ function getOpportunityCapital() {
 }
 
 
+// True when cash doesn't cover the Protection Layer: bills due
+// before payday, the safety buffer and protected goal money.
+// This, not "months of commitments in cash", is what decides a
+// shortfall, Protection Mode and spending holds (one rule).
+function hasRealProtectionGap() {
+    return getUnifiedProtectionStatus(
+        appData.accounts,
+        appData.recurringBills,
+        appData.goals,
+        []
+    ).protectionGap > 0;
+}
+
 // Total owed across liability accounts (credit cards, loans).
 function getTotalDebt() {
     return (appData.accounts || [])
@@ -613,6 +626,38 @@ function loadReleasedCapitalCard() {
     `;
 }
 
+// The evidence engines only need to rerun when the data or the
+// month being viewed changes. loadData() replaces every list, so
+// comparing the lists themselves tells whether anything changed.
+// (Without this, one dashboard load reran them about 20 times.)
+let advisorEvidenceKey = null;
+
+function getAdvisorEvidenceKey() {
+    return [
+        appData.accounts,
+        appData.transactions,
+        appData.goals,
+        appData.recurringBills,
+        getViewMonth(),
+        getViewYear()
+    ];
+}
+
+function isAdvisorEvidenceStale() {
+    const key = getAdvisorEvidenceKey();
+    return (
+        !advisorEvidenceKey ||
+        !window.qaBuffer ||
+        !window.qaFinancialHealthAdvisor ||
+        !window.qaSweep ||
+        key.some((part, index) => part !== advisorEvidenceKey[index])
+    );
+}
+
+function markAdvisorEvidenceFresh() {
+    advisorEvidenceKey = getAdvisorEvidenceKey();
+}
+
 function getPrimaryRecommendation()
 {
     /*
@@ -622,9 +667,12 @@ function getPrimaryRecommendation()
     change. (These run synchronously: none of them awaits.)
     */
 
-    loadBufferVsInvest();
-    loadFinancialHealthAdvisor();
-    loadWealthSweep();
+    if (isAdvisorEvidenceStale()) {
+        loadBufferVsInvest();
+        loadFinancialHealthAdvisor();
+        loadWealthSweep();
+        markAdvisorEvidenceFresh();
+    }
 
     const recommendations =
         getRankedRecommendations();
@@ -718,10 +766,10 @@ function getWealthAdvisorSummary() {
     /**
      * Cash Flow Warning
      *
-     * Detect insufficient coverage
-     * for upcoming obligations.
+     * Detect cash that doesn't cover the bills due
+     * before payday and protection requirements.
      */
-    if (window.qaCashFlow && window.qaCashFlow.coverage < CONFIG.cashFlowDomain.cashFlow.minimumCoverage) {
+    if ((appData.accounts || []).length > 0 && hasRealProtectionGap()) {
         warnings.push({
             category: "Cash Flow",
             message: "Available cash is insufficient for upcoming obligations"
@@ -1220,10 +1268,12 @@ function getAdvisorState() {
                 objective: "Protect Liquidity"
             };
 
+        // Bills due before payday are covered, but cash is under
+        // one month of commitments: careful, not Protection Mode.
         case AdvisorStates.CASH_CONSTRAINED:
             return {
-                state: "PROTECTION MODE",
-                objective: "Increase Cash Buffer"
+                state: "CAUTION MODE",
+                objective: "Build Cash Buffer"
             };
 
         case AdvisorStates.GOAL_ACCELERATION:
@@ -1650,13 +1700,15 @@ function getSafeToSpend() {
         protection.tier3.requiredAmount;
     
     const safeToSpend =
-        Math.max(
-            0,
-            availableCash -
-            protectedBills -
-            protectedBuffer -
-            strategicProtection
-        );
+        Math.round(
+            Math.max(
+                0,
+                availableCash -
+                protectedBills -
+                protectedBuffer -
+                strategicProtection
+            ) * 100
+        ) / 100;
 
     return {
         availableCash,
@@ -4349,9 +4401,12 @@ async function loadMonthlyWealthActionPlan() {
         });
     }
 
+    // Only when cash really doesn't cover bills due before payday
+    // (less than a month of all commitments is not a shortfall
+    // while those bills are covered).
     if (
-        window.qaCashFlow?.coverage <
-        CONFIG.cashFlowDomain.cashFlow.minimumCoverage
+        (appData.accounts || []).length > 0 &&
+        hasRealProtectionGap()
     ) {
     
         actions.unshift({
@@ -4563,8 +4618,7 @@ async function loadCashFlowCommandCenter() {
     let recommendation;
 
     if (
-        coverage <
-        CONFIG.cashFlowDomain.cashFlow.minimumCoverage
+        protectionGap > 0
     ) {
 
         status =
@@ -4620,13 +4674,12 @@ async function loadCashFlowCommandCenter() {
         coverage >= 0
     );
 
-    // Only a real protection gap (or under a month of cover) is
-    // "Liquidity Protection Mode". With bills covered but the
-    // 6-month reserve still filling, there is simply nothing
-    // spare to deploy yet.
+    // Only a real protection gap is "Liquidity Protection Mode".
+    // With bills due before payday covered but the 6-month
+    // reserve still filling (even under one month of all
+    // commitments), there is simply nothing spare to deploy yet.
     const protectionMode =
-        protectionGap > 0 ||
-        coverage < CONFIG.cashFlowDomain.cashFlow.minimumCoverage;
+        protectionGap > 0;
 
     if (!protectionMode && opportunity <= 0) {
 

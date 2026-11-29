@@ -225,7 +225,44 @@ const SCENARIOS = {
         goals: []
     }),
 
-    // 10. Brand new user: nothing entered yet.
+    // 10. Shaped like the owner's real data (Nov 2026): little
+    //     everyday cash, savings kept in protected accounts, a
+    //     housing loan, the only bill left before payday is small.
+    //     Right answer: bills are covered, so no "shortfall" or
+    //     Protection Mode; keep building the emergency reserve.
+    ownerLike: () => ({
+        accounts: [
+            account("ACC_CHK", "Security Bank Debit", "Checking", "Asset", 19505.22),
+            account("ACC_CC", "Security Bank Credit", "Credit Card", "Liability", 10004.6),
+            account("ACC_MET", "Metro Bank Savings", "Savings", "Asset", 88000, { protected: true }),
+            account("ACC_RCBC", "RCBC Savings", "Savings", "Asset", 12000.34, { protected: true }),
+            account("ACC_GT", "GoTrade", "Investment", "Asset", 7000),
+            account("ACC_MP2", "MP2", "Investment", "Asset", 11000),
+            account("ACC_MARI", "MariBank", "Savings", "Asset", 0),
+            account("ACC_CASH", "Cash Wallet", "Cash", "Asset", 5450),
+            account("ACC_HL", "Housing Loan", "Housing Loan", "Liability", 639437.53)
+        ],
+        recurringBills: [
+            bill("BILL_HL", "Housing Loan", "DEBT", "Debt", 16395.83, 15),
+            bill("BILL_NET", "Internet", "BILL", "Expense", 4500, 25),
+            bill("BILL_LIFE", "Groceries", "LIFESTYLE", "Expense", 15948.99, 18)
+        ],
+        // November activity recorded without an account, so the
+        // balances above stay as they are.
+        transactions: [
+            tx(sheetDate(2026, 11, 15), 140834.78, "Income", "", { Details: "Salary" }),
+            tx(sheetDate(2026, 11, 10), 68976.45, "Expense", "", { Details: "Spending" }),
+            tx(sheetDate(2026, 11, 15), 16395.83, "Debt", "", { Details: "Housing Loan" })
+        ],
+        goals: [
+            goal("GOAL_HOME", "House Fund", 500000, 100000, {
+                goalMode: "PROTECTED",
+                monthlyContribution: 18895.83
+            })
+        ]
+    }),
+
+    // 11. Brand new user: nothing entered yet.
     empty: () => ({
         accounts: [],
         recurringBills: [],
