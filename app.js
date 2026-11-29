@@ -89,7 +89,8 @@ let appData = {
     goals: [],
     transactions: [],
     recurringBills: [],
-    advisorMemory: []
+    advisorMemory: [],
+    monthlyPlans: []
 };
 
 function getSelectedYear() {
@@ -397,6 +398,9 @@ async function loadData() {
         appData.advisorMemory =
             result.advisorMemory || [];
 
+        appData.monthlyPlans =
+            result.monthlyPlans || [];
+
         console.time("recalculateAccountBalances");
 
         recalculateAccountBalances();
@@ -596,6 +600,7 @@ async function changeViewPeriod() {
         loadAdvisorDashboard(),            // DI-015
         loadWealthOpportunityEngine(), // DI-012
         loadMonthlyWealthActionPlan(),     // DI-008
+        loadMonthlyWealthPlanCard(),
         loadPayCycleCard(),
         loadSafeToSpendCard(),
         loadPaydayPlan(),

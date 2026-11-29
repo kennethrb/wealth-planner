@@ -44,6 +44,48 @@ const SHEET_CATEGORIES = "Categories";
 const SHEET_GOALS = "Goals";
 const SHEET_RECURRING = "RecurringBills";
 const SHEET_ADVISOR_MEMORY = "AdvisorMemory";
+const SHEET_MONTHLY_PLANS = "MonthlyPlans";
+
+// MonthlyPlans storage (DATA_MODEL_REGISTRY: Monthly Wealth Plan).
+// The tab is created automatically, with these headers, the first
+// time it is needed in each spreadsheet (TEST and PERSONAL).
+const MONTHLY_PLAN_HEADERS = [
+  "Plan ID",
+  "Created Date",
+  "Financial Month",
+  "Financial Year",
+  "Primary Action",
+  "Secondary Action",
+  "Wealth Impact",
+  "Advisor Reason",
+  "Status",
+  "Confidence",
+  "Risk",
+  "Wealth Impact Narrative",
+  "Alternatives",
+  "Execution Steps",
+  "Completed Steps",
+  "Total Steps"
+];
+
+// Columns stored as plain text so Sheets never turns them into
+// dates or numbers ("Nov", JSON arrays).
+const MONTHLY_PLAN_TEXT_COLUMNS = [
+  "Plan ID",
+  "Financial Month",
+  "Alternatives",
+  "Execution Steps"
+];
+
+// Monthly Wealth Plan status enum (mirrors MonthlyPlanStatus
+// in monthlyWealthPlanEngine.js).
+const MONTHLY_PLAN_STATUS = {
+  DRAFT: "DRAFT",
+  ACTIVE: "ACTIVE",
+  IN_PROGRESS: "IN_PROGRESS",
+  COMPLETED: "COMPLETED",
+  ABANDONED: "ABANDONED"
+};
 
 /* ===================================================
     2. WEB APP HANDLERS (ROUTERS)
@@ -96,6 +138,12 @@ function doGet(e) {
           return addAdvisorMemory(params);
       case "updateAdvisorMemory":
           return updateAdvisorMemory(params);
+      case "getMonthlyPlans":
+          return createJsonResponse(getMonthlyPlans(params.mode));
+      case "saveMonthlyPlan":
+          return createJsonResponse(saveMonthlyPlan(params));
+      case "updateMonthlyPlanStep":
+          return createJsonResponse(updateMonthlyPlanStep(params));
       case "addCategory":
       return addCategory({
           mode: params.mode,
@@ -193,7 +241,8 @@ function getAllData(mode) {
     goals: getGoals(mode),
     transactions: getTransactions(mode),
     recurringBills: getRecurringBills(mode),
-    advisorMemory: getAdvisorMemory(mode)
+    advisorMemory: getAdvisorMemory(mode),
+    monthlyPlans: getMonthlyPlans(mode)
   });
 }
 
@@ -1269,6 +1318,441 @@ function updateAdvisorMemory(data) {
         success: false,
         error: "Recommendation not found"
     });
+}
+
+/* ===================================================
+    3b. MONTHLY WEALTH PLANS
+    One saved plan per financial month, with step progress.
+=================================================== */
+
+// Creates the MonthlyPlans tab (with headers) when it is missing,
+// and adds any missing header columns to an existing tab.
+function ensureMonthlyPlanSheet(mode) {
+
+  const spreadsheet =
+      getSpreadsheet(mode);
+
+  let sheet =
+      spreadsheet.getSheetByName(
+          SHEET_MONTHLY_PLANS
+      );
+
+  if (!sheet) {
+
+    sheet =
+        spreadsheet.insertSheet(
+            SHEET_MONTHLY_PLANS
+        );
+  }
+
+  const lastColumn =
+      sheet.getLastColumn();
+
+  const existing =
+      lastColumn > 0
+        ? sheet
+            .getRange(1, 1, 1, lastColumn)
+            .getValues()[0]
+            .map(h => String(h).trim())
+        : [];
+
+  const missing =
+      MONTHLY_PLAN_HEADERS.filter(
+          h => existing.indexOf(h) === -1
+      );
+
+  if (missing.length) {
+
+    const startColumn =
+        existing.filter(Boolean).length
+          ? lastColumn + 1
+          : 1;
+
+    sheet
+        .getRange(1, startColumn, 1, missing.length)
+        .setValues([missing])
+        .setFontWeight("bold");
+
+    sheet.setFrozenRows(1);
+  }
+
+  return sheet;
+}
+
+// Run once from the Apps Script editor to create the tab in
+// both spreadsheets right away (optional: the app also creates
+// it on first load in each mode).
+function setupMonthlyPlanSheets() {
+  ensureMonthlyPlanSheet("TEST");
+  ensureMonthlyPlanSheet("PERSONAL");
+}
+
+function parseMonthlyPlanJson(value) {
+
+  if (Array.isArray(value)) return value;
+
+  try {
+
+    const parsed =
+        JSON.parse(value || "[]");
+
+    return Array.isArray(parsed)
+        ? parsed
+        : [];
+
+  } catch (err) {
+
+    return [];
+  }
+}
+
+// Sheets can turn "Nov" into a date; read it back as "Nov".
+function normalizeFinancialMonth(value) {
+
+  if (value instanceof Date) {
+
+    return Utilities.formatDate(
+        value,
+        Session.getScriptTimeZone(),
+        "MMM"
+    );
+  }
+
+  return String(value || "").trim();
+}
+
+function monthlyPlanFromRow(row) {
+
+  const steps =
+      parseMonthlyPlanJson(
+          row["Execution Steps"]
+      );
+
+  return {
+
+    planId:
+        String(row["Plan ID"] || ""),
+
+    createdDate:
+        row["Created Date"] instanceof Date
+          ? row["Created Date"].toISOString()
+          : String(row["Created Date"] || ""),
+
+    financialMonth:
+        normalizeFinancialMonth(
+            row["Financial Month"]
+        ),
+
+    financialYear:
+        Number(row["Financial Year"] || 0),
+
+    primaryAction:
+        String(row["Primary Action"] || ""),
+
+    secondaryAction:
+        String(row["Secondary Action"] || ""),
+
+    wealthImpact:
+        Number(row["Wealth Impact"] || 0),
+
+    advisorReason:
+        String(row["Advisor Reason"] || ""),
+
+    status:
+        String(
+            row["Status"] ||
+            MONTHLY_PLAN_STATUS.ACTIVE
+        ),
+
+    confidence:
+        Number(row["Confidence"] || 0),
+
+    risk:
+        String(row["Risk"] || ""),
+
+    wealthImpactNarrative:
+        String(row["Wealth Impact Narrative"] || ""),
+
+    alternatives:
+        parseMonthlyPlanJson(
+            row["Alternatives"]
+        ),
+
+    executionSteps:
+        steps,
+
+    completedSteps:
+        Number(row["Completed Steps"] || 0),
+
+    totalSteps:
+        Number(
+            row["Total Steps"] ||
+            steps.length
+        )
+  };
+}
+
+function getMonthlyPlans(mode) {
+
+  ensureMonthlyPlanSheet(mode);
+
+  return getSheetObjects(
+      SHEET_MONTHLY_PLANS,
+      mode
+  )
+  .filter(row => row["Plan ID"])
+  .map(monthlyPlanFromRow);
+}
+
+// Status follows step progress:
+// none done -> ACTIVE, some done -> IN_PROGRESS, all done -> COMPLETED.
+function deriveMonthlyPlanStatus(steps) {
+
+  const total = steps.length;
+
+  const done =
+      steps.filter(s => s.completed === true).length;
+
+  if (total > 0 && done === total) {
+    return MONTHLY_PLAN_STATUS.COMPLETED;
+  }
+
+  if (done > 0) {
+    return MONTHLY_PLAN_STATUS.IN_PROGRESS;
+  }
+
+  return MONTHLY_PLAN_STATUS.ACTIVE;
+}
+
+function findMonthlyPlanRow(values, cols, matcher) {
+
+  for (let i = 1; i < values.length; i++) {
+
+    const row = {};
+
+    MONTHLY_PLAN_HEADERS.forEach(h => {
+      row[h] = values[i][cols[h] - 1];
+    });
+
+    if (matcher(row)) {
+      return { rowNumber: i + 1, row: row };
+    }
+  }
+
+  return null;
+}
+
+// Saves this month's plan once. If a plan already exists for the
+// same month and year, nothing is overwritten and the saved plan
+// is returned, so every device sees the same plan.
+function saveMonthlyPlan(params) {
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+
+    const plan =
+        JSON.parse(params.plan || "{}");
+
+    const month =
+        String(plan.financialMonth || "").trim();
+
+    const year =
+        Number(plan.financialYear || 0);
+
+    if (!month || !year) {
+
+      return {
+        success: false,
+        error: "Plan needs a financial month and year"
+      };
+    }
+
+    const sheet =
+        ensureMonthlyPlanSheet(params.mode);
+
+    const cols =
+        getColumnIndexMap(
+            SHEET_MONTHLY_PLANS,
+            params.mode
+        );
+
+    const values =
+        sheet.getDataRange().getValues();
+
+    const existing =
+        findMonthlyPlanRow(
+            values,
+            cols,
+            row =>
+              normalizeFinancialMonth(row["Financial Month"]) === month &&
+              Number(row["Financial Year"]) === year
+        );
+
+    if (existing) {
+
+      return {
+        success: true,
+        created: false,
+        plan: monthlyPlanFromRow(existing.row)
+      };
+    }
+
+    const steps =
+        parseMonthlyPlanJson(plan.executionSteps)
+          .map(step => ({
+            id: String(step.id),
+            label: String(step.label || ""),
+            completed: step.completed === true
+          }));
+
+    const record = {
+      "Plan ID": "PLAN_" + year + "_" + month.toUpperCase(),
+      "Created Date": new Date(),
+      "Financial Month": month,
+      "Financial Year": year,
+      "Primary Action": plan.primaryAction || "",
+      "Secondary Action": plan.secondaryAction || "",
+      "Wealth Impact": Number(plan.wealthImpact || 0),
+      "Advisor Reason": plan.advisorReason || "",
+      "Status": deriveMonthlyPlanStatus(steps),
+      "Confidence": Number(plan.confidence || 0),
+      "Risk": plan.risk || "",
+      "Wealth Impact Narrative": plan.wealthImpactNarrative || "",
+      "Alternatives": JSON.stringify(
+          parseMonthlyPlanJson(plan.alternatives)
+      ),
+      "Execution Steps": JSON.stringify(steps),
+      "Completed Steps":
+          steps.filter(s => s.completed).length,
+      "Total Steps": steps.length
+    };
+
+    const row =
+        new Array(sheet.getLastColumn()).fill("");
+
+    MONTHLY_PLAN_HEADERS.forEach(h => {
+      row[cols[h] - 1] = record[h];
+    });
+
+    const rowNumber =
+        sheet.getLastRow() + 1;
+
+    MONTHLY_PLAN_TEXT_COLUMNS.forEach(h => {
+      sheet
+          .getRange(rowNumber, cols[h])
+          .setNumberFormat("@");
+    });
+
+    sheet
+        .getRange(rowNumber, 1, 1, row.length)
+        .setValues([row]);
+
+    return {
+      success: true,
+      created: true,
+      plan: monthlyPlanFromRow(record)
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Ticks or unticks one step, then updates Completed Steps and Status.
+function updateMonthlyPlanStep(params) {
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+
+    const sheet =
+        ensureMonthlyPlanSheet(params.mode);
+
+    const cols =
+        getColumnIndexMap(
+            SHEET_MONTHLY_PLANS,
+            params.mode
+        );
+
+    const values =
+        sheet.getDataRange().getValues();
+
+    const found =
+        findMonthlyPlanRow(
+            values,
+            cols,
+            row =>
+              String(row["Plan ID"]).trim() ===
+              String(params.planId || "").trim()
+        );
+
+    if (!found) {
+
+      return {
+        success: false,
+        error: "Monthly plan not found"
+      };
+    }
+
+    const steps =
+        parseMonthlyPlanJson(
+            found.row["Execution Steps"]
+        );
+
+    const step =
+        steps.find(s =>
+            String(s.id) === String(params.stepId)
+        );
+
+    if (!step) {
+
+      return {
+        success: false,
+        error: "Plan step not found"
+      };
+    }
+
+    step.completed =
+        String(params.completed) === "true";
+
+    const completedSteps =
+        steps.filter(s => s.completed === true).length;
+
+    const status =
+        deriveMonthlyPlanStatus(steps);
+
+    sheet
+        .getRange(found.rowNumber, cols["Execution Steps"])
+        .setValue(JSON.stringify(steps));
+
+    sheet
+        .getRange(found.rowNumber, cols["Completed Steps"])
+        .setValue(completedSteps);
+
+    sheet
+        .getRange(found.rowNumber, cols["Total Steps"])
+        .setValue(steps.length);
+
+    sheet
+        .getRange(found.rowNumber, cols["Status"])
+        .setValue(status);
+
+    found.row["Execution Steps"] = steps;
+    found.row["Completed Steps"] = completedSteps;
+    found.row["Total Steps"] = steps.length;
+    found.row["Status"] = status;
+
+    return {
+      success: true,
+      plan: monthlyPlanFromRow(found.row)
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ===================================================
