@@ -698,7 +698,7 @@ async function initializeApp() {
     }
     
     await refreshUI();
-    showIntelTab('advisor');
+    showIntelTab('cash');
 
   
     setupScrollSpy();

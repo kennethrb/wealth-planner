@@ -50,6 +50,12 @@ Recommendation First, One Fact → One Owner → One Source of Truth.
 
 ## 4. One advisor and navigation (was P0 + P6)
 
+Layout: one advisor card first (next action, why, safe to spend,
+next payday, reserve gap, Done / Later / Skip), then the month's plan,
+open recommendations and results, net worth, and every engine card in
+Advisor Details tabs (Cash, Protection, Growth, Tools).
+
+
 - One Wealth Advisor in place of separate advisor cards
 - Advisor-first navigation with execution, review and opportunity workspaces
 - Lead with decisions and wealth impact, not financial data

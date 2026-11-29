@@ -857,10 +857,12 @@ function renderAdvisorMemorySections() {
     const effectiveness = getAdvisorEffectiveness();
     const monthlyReview = getMonthlyWealthReview();
 
+    // Open recommendations and a short scorecard stay in view;
+    // the measured results and monthly review fold out.
     return `
         <div class="advisor-section-card">
             <div class="advisor-section-title">
-                Open Recommendations (${open.length})
+                Open (${open.length})
             </div>
             ${open.length
                 ? open.slice(0, policy.maxOpenShown)
@@ -872,6 +874,26 @@ function renderAdvisorMemorySections() {
                 : ""}
         </div>
 
+
+        <div class="advisor-mini-grid advisor-mini-grid-3">
+            <div class="advisor-mini-card">
+                <div class="advisor-mini-label"> Acted On </div>
+                <div class="advisor-mini-value"> ${effectiveness.executionRate}% </div>
+            </div>
+            <div class="advisor-mini-card">
+                <div class="advisor-mini-label"> Advice Worked </div>
+                <div class="advisor-mini-value"> ${effectiveness.positiveOutcomeRate === null ? "—" : `${effectiveness.positiveOutcomeRate}%`} </div>
+            </div>
+            <div class="advisor-mini-card">
+                <div class="advisor-mini-label"> Measuring </div>
+                <div class="advisor-mini-value"> ${effectiveness.awaitingMeasurement} </div>
+            </div>
+        </div>
+
+        ${renderFold(
+            "advisorReviewMore",
+            "Monthly review, measured results and effectiveness",
+            `
         ${measuring.length ? `
         <div class="advisor-section-card">
             <div class="advisor-section-title">
@@ -951,5 +973,7 @@ function renderAdvisorMemorySections() {
                 <strong> ${formatOptionalCurrency(monthlyReview.wealthImpactCreated)} </strong>
             </div>
         </div>
+            `
+        )}
     `;
 }

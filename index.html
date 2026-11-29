@@ -18,18 +18,19 @@
     <!-- <h1>Wealth Planner</h1>
     <p>💎 Personal Wealth Operating System</p> --> 
     <h1>Hey Ken!👋</h1>
-    <p>Ready to optimize your capital?</p> 
+    <p>Here's what to do with your money this month.</p> 
   </header>
 
 
 
-<nav class="section-nav">      
-  <!-- Left: Scrollable Navigation Links -->
+<!-- Advisor-first navigation (roadmap phase 4) -->
+<nav class="section-nav">
   <div class="nav-links">
-    <a href="#dashboardWorkspace" class="nav-item active"><span class="icon">🏦</span><span>Overview</span></a>
-    <a href="#intelligence" class="nav-item"><span class="icon">🧠</span><span>Intelligence</span></a>
-    <a href="#execution" class="nav-item"><span class="icon">💳</span><span>Transactions</span></a>
+    <a href="#advisorWorkspace" class="nav-item active"><span class="icon">🧠</span><span>Advisor</span></a>
+    <a href="#planWorkspace" class="nav-item"><span class="icon">✅</span><span>Plan</span></a>
+    <a href="#execution" class="nav-item"><span class="icon">💳</span><span>Activity</span></a>
     <a href="#goals" class="nav-item"><span class="icon">🎯</span><span>Goals</span></a>
+    <a href="#intelligence" class="nav-item"><span class="icon">🔍</span><span>Details</span></a>
   </div>
 </nav>
 
@@ -39,74 +40,124 @@
       <select id="viewYear"></select>
   </div>
 
-    
-    <!-- 🏦 FINANCIAL OVERVIEW -->
-    <div class="section-header">
-
-      <h2>
-        🏦 Financial Overview
-      </h2>
-    
-      <p>
-        Monitor your current financial
-        position and projected growth.
-      </p>
-    
-    </div>
-
-  
-    <section id="dashboardWorkspace" class="section">
-      <div id="networth"></div>
-    </section>
-
-<div id="intelligence" class="intel-tabs">
-    <button id="btn-advisor" class="active" onclick="showIntelTab('advisor')"> Advisor </button>
-    <button id="btn-execute" onclick="showIntelTab('execute')"> Execute </button>
-    <button id="btn-growth" onclick="showIntelTab('growth')"> Growth </button>
-    <button id="btn-protection" onclick="showIntelTab('protection')"> Protection </button>
-</div>
-<div id="tab-advisor" class="intel-panel active">
+  <!-- ① One advisor: the single most important action first -->
+  <section id="advisorWorkspace" class="section">
     <div id="wealthAdvisor"></div>
-    <div id="monthlyWealthPlan"></div>
-    <div id="goalFundingOptimizer"></div>
-    <div id="safeToSpendCard"></div>
-    <div id="cashFlowCommandCenter"></div>
-    <div id="releasedCapital"></div>
-    <div id="monthlyWealthActionPlan"></div>
-    <div id="payCycleCard"></div>
-</div>
-<div id="tab-growth" class="intel-panel">
-    <div id="netWorthVelocity"></div>
-    <div id="wealthProjectionAccelerator"></div>
-    <div id="assetAllocationAdvisor"></div>
-</div>
-<div id="tab-protection" class="intel-panel">
-    <div id="upcomingBills"></div>
-    <div id="financialHealthAdvisor"></div>
-    <div id="bufferVsInvest"></div>
-</div>
-<div id="tab-execute" class="intel-panel">
-    <div id="paydayPlan"></div>
-    <div id="wealthSweep"></div>
-    <div id="purchaseEvaluator"></div>
-    <div id="scenarioWorkbench"></div>
-</div>
- 
+  </section>
 
-    <!-- FUNDING BREAKDOWN CARD -->
-    <div class="card">
-      <div class="card-title">💵 Cash Planning</div>
-      
-      <div class="cash-withdraw-banner">
-        <h3>💰 Cash Requirement Planner</h3>
-        <div class="big-amount" id="cashToWithdraw">₱0.00</div>
-      </div>
-    
-      <div class="card-title" style="margin-top: 16px;">💳 Capital Sources</div>
-      <div class="funding-list" id="fundingPlanList">
-        <!-- JS will inject dynamic rows here -->
-      </div>
+  <!-- ② This month's plan, then open recommendations and results -->
+  <section id="planWorkspace" class="section">
+    <div id="monthlyWealthPlan"></div>
+    <div id="advisorReview"></div>
+  </section>
+
+  <!-- ③ Net worth, below the decisions -->
+  <section id="dashboardWorkspace" class="section">
+    <div id="networth"></div>
+  </section>
+
+  <!-- ④ Every detailed advisor card, grouped and opened on tap -->
+  <section id="intelligence" class="card advisor-details">
+    <div class="card-header">
+      <h2>🔍 Advisor Details</h2>
     </div>
+    <div class="intel-tabs">
+      <button id="btn-cash" class="active" onclick="showIntelTab('cash')"> Cash </button>
+      <button id="btn-protection" onclick="showIntelTab('protection')"> Protection </button>
+      <button id="btn-growth" onclick="showIntelTab('growth')"> Growth </button>
+      <button id="btn-tools" onclick="showIntelTab('tools')"> Tools </button>
+    </div>
+
+    <div id="tab-cash" class="intel-panel active">
+      <details class="detail-item">
+        <summary><span class="detail-item-title">💵 Safe To Spend</span><span class="detail-item-hint" id="hint-safeToSpend">What you can spend before payday</span></summary>
+        <div id="safeToSpendCard"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">📅 Pay Cycle</span><span class="detail-item-hint" id="hint-payCycle">Current cycle and next payday</span></summary>
+        <div id="payCycleCard"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">💰 Payday Plan</span><span class="detail-item-hint" id="hint-paydayPlan">What to do with your next pay</span></summary>
+        <div id="paydayPlan"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🧭 Cash Flow Command Center</span><span class="detail-item-hint" id="hint-cashFlow">Cash coverage and the next move</span></summary>
+        <div id="cashFlowCommandCenter"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🧾 Upcoming Bills</span><span class="detail-item-hint" id="hint-upcomingBills">Bills due before payday</span></summary>
+        <div id="upcomingBills"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🏧 Cash Requirement Planner</span><span class="detail-item-hint" id="hint-cashPlanner">Cash to withdraw and where it comes from</span></summary>
+        <div class="card">
+          <div class="card-title">💵 Cash Planning</div>
+          <div class="cash-withdraw-banner">
+            <h3>💰 Cash Requirement Planner</h3>
+            <div class="big-amount" id="cashToWithdraw">₱0.00</div>
+          </div>
+          <div class="card-title" style="margin-top: 16px;">💳 Capital Sources</div>
+          <div class="funding-list" id="fundingPlanList">
+            <!-- JS will inject dynamic rows here -->
+          </div>
+        </div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🔓 Released Capital</span><span class="detail-item-hint" id="hint-releasedCapital">Money freed up by finished goals and debts</span></summary>
+        <div id="releasedCapital"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">📋 Monthly Wealth Action Plan</span><span class="detail-item-hint" id="hint-actionPlan">Every action the advisor ranked this month</span></summary>
+        <div id="monthlyWealthActionPlan"></div>
+      </details>
+    </div>
+
+    <div id="tab-protection" class="intel-panel">
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🎯 Financial Health</span><span class="detail-item-hint" id="hint-financialHealth">Surplus, savings rate and health checks</span></summary>
+        <div id="financialHealthAdvisor"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🛡️ Protection Capacity</span><span class="detail-item-hint" id="hint-bufferVsInvest">Emergency reserve versus investing</span></summary>
+        <div id="bufferVsInvest"></div>
+      </details>
+    </div>
+
+    <div id="tab-growth" class="intel-panel">
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🎯 Goal Funding Optimizer</span><span class="detail-item-hint" id="hint-goalFunding">How much to put toward each goal</span></summary>
+        <div id="goalFundingOptimizer"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🧹 Wealth Sweep</span><span class="detail-item-hint" id="hint-wealthSweep">Where spare cash should go</span></summary>
+        <div id="wealthSweep"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">📈 Wealth Growth</span><span class="detail-item-hint" id="hint-velocity">How fast your net worth is growing</span></summary>
+        <div id="netWorthVelocity"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🚀 Wealth Projection</span><span class="detail-item-hint" id="hint-projection">Where your wealth is heading</span></summary>
+        <div id="wealthProjectionAccelerator"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🥧 Asset Allocation</span><span class="detail-item-hint" id="hint-allocation">Cash versus investments</span></summary>
+        <div id="assetAllocationAdvisor"></div>
+      </details>
+    </div>
+
+    <div id="tab-tools" class="intel-panel">
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🛒 Purchase Evaluator</span><span class="detail-item-hint" id="hint-purchase">Check if a purchase fits your plan</span></summary>
+        <div id="purchaseEvaluator"></div>
+      </details>
+      <details class="detail-item">
+        <summary><span class="detail-item-title">🧪 Scenario Workbench</span><span class="detail-item-hint" id="hint-scenario">Try a change and see the effect</span></summary>
+        <div id="scenarioWorkbench"></div>
+      </details>
+    </div>
+  </section>
 
 
   <!--<div style="display:none;">

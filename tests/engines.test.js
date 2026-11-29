@@ -390,3 +390,88 @@ test("advisor card redraws reuse the brief until the data changes", async () => 
     sb.run("loadAdvisorDashboard();");
     assert.equal(sb.get("window.__briefRuns"), 2);
 });
+
+// ==================== ONE ADVISOR LAYOUT ====================
+
+const fs = require("fs");
+const path = require("path");
+
+test("advisor card leads with one action and its three key numbers", async () => {
+    const sb = await open("ownerLike");
+    const card = text(sb, "wealthAdvisor");
+    // The decision comes before any number.
+    assert.ok(card.indexOf("Build Emergency Reserve") < card.indexOf("Safe To Spend"), card);
+    assert.match(card, /CAUTION MODE/);
+    assert.match(card, /Safe To Spend ₱16,276/);
+    assert.match(card, /Next Payday Dec 15 25 days left/);
+    // The engine's own 6-month reserve shortfall, in whole pesos.
+    const gap = Math.round(sb.get("getCapitalPosition().bufferShortfall"));
+    assert.match(card, new RegExp(`Reserve Gap ₱${gap.toLocaleString("en-US")}`));
+    // Why / impact / risk are still there, folded.
+    assert.match(card, /Wealth Impact .*Risk If Ignored .*Confidence Drivers/);
+    assert.doesNotMatch(card, /NaN|undefined|Infinity/);
+});
+
+test("recommendations and results render below the plan", async () => {
+    const sb = await open("ownerLike");
+    const review = text(sb, "advisorReview");
+    assert.match(review, /Your Recommendations/);
+    assert.match(review, /Open \(0\)/);
+    assert.match(review, /Advisor Effectiveness/);
+    assert.match(review, /Monthly Wealth Review/);
+    assert.doesNotMatch(text(sb, "wealthAdvisor"), /Advisor Effectiveness/);
+});
+
+test("Done / Later / Skip act on the saved recommendation behind the headline", async () => {
+    const data = SCENARIOS.ownerLike();
+    data.advisorMemory = [{
+        recommendationId: "ADV1",
+        createdDate: "2026-11-20T02:00:00.000Z",
+        recommendation: "Build Emergency Reserve",
+        status: "PENDING"
+    }];
+    const sb = await open(data);
+    const html = sb.elements.wealthAdvisor.innerHTML;
+    assert.match(html, /updateAdvisorStatus\('ADV1', AdvisorMemoryStatus.COMPLETED\)/);
+    assert.match(html, /updateAdvisorStatus\('ADV1', AdvisorMemoryStatus.DEFERRED\)/);
+    assert.match(html, /updateAdvisorStatus\('ADV1', AdvisorMemoryStatus.IGNORED\)/);
+
+    // Once acted on, a note replaces the buttons.
+    sb.run(`appData.advisorMemory[0] = Object.assign({}, appData.advisorMemory[0], {
+        status: "COMPLETED", statusDate: "2026-11-20T03:00:00.000Z", baselineSnapshot: "{}"
+    }); loadAdvisorDashboard();`);
+    const after = text(sb, "wealthAdvisor");
+    assert.doesNotMatch(sb.elements.wealthAdvisor.innerHTML, /advisor-decision primary/);
+    assert.match(after, /Marked done · result measured/);
+});
+
+test("fold-outs stay open when a card redraws", async () => {
+    const sb = await open("ownerLike");
+    assert.doesNotMatch(sb.elements.wealthAdvisor.innerHTML, /<details class="fold" open/);
+    sb.run(`rememberFold("advisorWhy", true); loadAdvisorDashboard();`);
+    assert.match(sb.elements.wealthAdvisor.innerHTML, /<details class="fold" open/);
+});
+
+test("the redesign keeps every engine card on the page", () => {
+    const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+    [
+        "wealthAdvisor", "advisorReview", "monthlyWealthPlan", "networth",
+        "safeToSpendCard", "payCycleCard", "paydayPlan", "cashFlowCommandCenter",
+        "upcomingBills", "cashToWithdraw", "fundingPlanList", "releasedCapital",
+        "monthlyWealthActionPlan", "financialHealthAdvisor", "bufferVsInvest",
+        "goalFundingOptimizer", "wealthSweep", "netWorthVelocity",
+        "wealthProjectionAccelerator", "assetAllocationAdvisor",
+        "purchaseEvaluator", "scenarioWorkbench",
+        "recurringBillsList", "billExecutionQueue", "transactionsList",
+        "accounts", "financialGoals"
+    ].forEach(id => {
+        assert.match(html, new RegExp(`id="${id}"`), `missing #${id}`);
+    });
+    // Every Details tab has its button and panel.
+    ["cash", "protection", "growth", "tools"].forEach(tab => {
+        assert.match(html, new RegExp(`id="btn-${tab}"`));
+        assert.match(html, new RegExp(`id="tab-${tab}"`));
+    });
+    // The advisor comes before net worth.
+    assert.ok(html.indexOf('id="wealthAdvisor"') < html.indexOf('id="networth"'));
+});

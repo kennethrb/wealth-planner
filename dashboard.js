@@ -111,53 +111,141 @@ async function loadNetWorth() {
     });
 
     
+    // Net worth sits below the advisor's decisions (UI DNA:
+    // decision first, metric underneath).
     document.getElementById("networth").innerHTML = `
-    <div class="networth-banner ${isNegative ? 'negative' : 'positive'}">
-    <div class="card-header">
-        <h2> 💎 Net Worth </h2>
+    <div class="networth-strip ${isNegative ? 'negative' : 'positive'}">
+      <div class="networth-strip-main">
+        <span class="networth-strip-label">💎 Net Worth</span>
+        <span class="networth-strip-value">${formatCurrency(netWorth)}</span>
         <button class="info-button" onclick="showFeatureGuide('networth')"> ? </button>
-    </div>
-      <div class="big-amount">${formatCurrency(netWorth)}</div>
+      </div>
       <div class="networth-details">
-        <span>Assets: <strong>${formatCurrency(assets)}</strong></span>
-        <span>Liabilities: <strong>${formatCurrency(liabilities)}</strong></span>
+        <span>Assets <strong>${formatCurrency(assets)}</strong></span>
+        <span>Liabilities <strong>${formatCurrency(liabilities)}</strong></span>
       </div>
     </div>
   `;
 }
 
-function loadAdvisorDashboard() {
-    const container = document.getElementById("wealthAdvisor");
-    if (!container) return;
-    const advisor = loadMonthlyWealthBrief();
-    const executiveBrief =
-        window.qaExecutiveBrief;
-    const narrative =
-        advisor.narrative || {};
-    const confidenceBreakdown =
-        advisor.confidenceBreakdown;
-    container.innerHTML = ` <div class="card wealth-advisor-premium">
-        <div class="card-header">
-            <h2>🧠 Wealth Advisor</h2>
-            <button class="info-button" onclick="showFeatureGuide('wealthAdvisor')"> ? </button>
+// ==================== ONE ADVISOR ====================
+//
+// The dashboard's single advisor (roadmap phase 4). It leads
+// with the one action that matters most, then the numbers that
+// back it, then everything else on request. Open
+// recommendations and advisor results render into
+// #advisorReview, below the Monthly Plan.
+
+// The saved, still-open recommendation behind the headline, so
+// Done / Later / Skip update the same record as the list below.
+function getOpenHeadlineRecord(headline) {
+    const title = String(headline || "").trim();
+    if (!title || typeof getAdvisorMemoryHistory !== "function") return null;
+    return getAdvisorMemoryHistory()
+        .filter(record =>
+            (record.status || AdvisorMemoryStatus.PENDING) === AdvisorMemoryStatus.PENDING &&
+            String(record.recommendation || "").trim() === title
+        )
+        .sort((a, b) => String(b.createdDate).localeCompare(String(a.createdDate)))[0] || null;
+}
+
+function getAdvisorModeTone(mode) {
+    if (mode === "PROTECTION MODE") return "risk";
+    if (mode === "CAUTION MODE") return "attention";
+    return "info";
+}
+
+function formatPayday(date) {
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// Third tile: the reserve gap while the emergency target isn't
+// met, otherwise the capital that can be put to work.
+function getAdvisorThirdTile() {
+    const capital = getCapitalPosition();
+    if (capital.bufferShortfall > 0) {
+        return {
+            label: "Reserve Gap",
+            value: formatCurrencyWhole(capital.bufferShortfall),
+            note: `to ${CONFIG.protection.emergencyFundMonths} months`,
+            tone: "attention"
+        };
+    }
+    return {
+        label: "Can Deploy",
+        value: formatCurrencyWhole(getOpportunityCapital().opportunity),
+        note: "reserve target met",
+        tone: "opportunity"
+    };
+}
+
+// After Done / Later / Skip the buttons give way to a note on
+// what was chosen and when its result is measured.
+function renderAdvisorDecisionNote(headline) {
+    const title = String(headline || "").trim();
+    if (!title || typeof getAdvisorMemoryHistory !== "function") return "";
+    const record = getAdvisorMemoryHistory()
+        .filter(item =>
+            String(item.recommendation || "").trim() === title &&
+            isAwaitingMeasurement(item)
+        )
+        .sort((a, b) => String(b.statusDate).localeCompare(String(a.statusDate)))[0];
+    if (!record) return "";
+    const labels = {
+        COMPLETED: "✓ Marked done",
+        DEFERRED: "⏸ Moved to later",
+        IGNORED: "Skipped"
+    };
+    const due = getMeasurementDueDate(record);
+    return `<div class="advisor-decision-note">
+        ${labels[record.status] || escapeHtml(record.status)}${due ? ` · result measured ${due.toLocaleDateString()}` : ""}
+    </div>`;
+}
+
+function renderAdvisorDecisionButtons(record, headline) {
+    if (!record) return renderAdvisorDecisionNote(headline);
+    const id = escapeHtml(record.recommendationId);
+    return `<div class="advisor-decision-buttons">
+        <button class="advisor-decision primary"
+            onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">✓ Done</button>
+        <button class="advisor-decision"
+            onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">Later</button>
+        <button class="advisor-decision"
+            onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.IGNORED)">Skip</button>
+    </div>`;
+}
+
+function renderAdvisorDetails(advisor, executiveBrief) {
+    const narrative = advisor.narrative || {};
+    const factors = advisor.confidenceBreakdown?.factors || [];
+    const statusIcon = status =>
+        status === "GOOD" ? "✅" : status === "FAIR" ? "🟡" : "⚠️";
+
+    return `
+        <div class="advisor-section-card">
+            <div class="advisor-section-title"> 📈 Wealth Impact </div>
+            <div class="advisor-section-text"> ${narrative.wealthImpact || "No impact available"} </div>
         </div>
-        <div class="advisor-recommendation">
-            <div class="advisor-recommendation-label"> Recommended Action </div>
-            <div class="advisor-recommendation-title"> ${advisor.headline} </div>
+        <div class="advisor-section-card">
+            <div class="advisor-section-title"> ⚠️ Risk If Ignored </div>
+            <div class="advisor-section-text"> ${narrative.riskIfIgnored || "No risk available"} </div>
         </div>
-        <div class="advisor-impact">
-            <div class="impact-label"> Safe To Spend </div>
-            <div class="impact-value"> ${formatCurrency( executiveBrief.safeToSpend )} </div>
+        ${narrative.alternativeActions?.length ? `
+        <div class="advisor-section-card">
+            <div class="advisor-section-title"> 🔄 Alternative Actions </div>
+            ${narrative.alternativeActions.map(action => `<div class="advisor-alt-item"> ${action} </div>`).join("")}
+        </div>` : ""}
+        <div class="advisor-section-card">
+            <div class="advisor-section-title"> ✅ Confidence Drivers </div>
+            ${factors.length
+                ? factors.map(factor => `
+                    <div class="allocation-row">
+                        <span>${factor.message}</span>
+                        <strong>${statusIcon(factor.status)}</strong>
+                    </div>`).join("")
+                : `<div class="advisor-section-text">No confidence factors available</div>`}
         </div>
         <div class="advisor-mini-grid">
-            <div class="advisor-mini-card">
-                <div class="advisor-mini-label"> Current Mode </div>
-                <div class="advisor-mini-value"> ${executiveBrief.currentMode} </div>
-            </div>
-            <div class="advisor-mini-card">
-                <div class="advisor-mini-label"> Confidence </div>
-                <div class="advisor-mini-value"> ${executiveBrief.confidence}% </div>
-            </div>
             <div class="advisor-mini-card">
                 <div class="advisor-mini-label"> Opportunities </div>
                 <div class="advisor-mini-value"> ${executiveBrief.opportunities} </div>
@@ -167,54 +255,99 @@ function loadAdvisorDashboard() {
                 <div class="advisor-mini-value"> ${executiveBrief.risks} </div>
             </div>
         </div>
-        <div class="advisor-section-card">
-            <div class="advisor-section-title">
-                Confidence Drivers
-            </div>
-            ${confidenceBreakdown.factors.map(factor => `
-                <div class="allocation-row">
-                    <span>
-                        ${factor.message}
-                    </span>
-                    <strong>
-                        ${
-                            factor.status === "GOOD"
-                                ? "✅"
-                                : factor.status === "FAIR"
-                                    ? "🟡"
-                                    : "⚠️"
-                        }
-                    </strong>
-                </div>
-            `).join("")}
-        </div>
-        <div class="advisor-section-card">
-            <div class="advisor-section-title"> 🎯 Why Now </div>
-            <div class="advisor-section-text"> ${narrative.reason || "No explanation available"} </div>
-        </div>
-        <div class="advisor-section-card">
-            <div class="advisor-section-title"> 📈 Wealth Impact </div>
-            <div class="advisor-section-text"> ${narrative.wealthImpact || "No impact available"} </div>
-        </div>
-        <div class="advisor-section-card">
-            <div class="advisor-section-title"> ⚠️ Risk If Ignored </div>
-            <div class="advisor-section-text"> ${narrative.riskIfIgnored || "No risk available"} </div>
-        </div> ${narrative.alternativeActions?.length ? ` <div class="advisor-section-card">
-            <div class="advisor-section-title"> Alternative Actions </div> ${narrative.alternativeActions .map(action => ` <div class="advisor-alt-item"> ${action} </div> `) .join("")}
-        </div> ` : ""} <div class="advisor-impact">
+        <div class="advisor-impact">
             <div class="impact-label"> Potential Wealth Impact </div>
             <div class="impact-value"> ${advisor.projectedImpact} </div>
         </div>
-        ${renderAdvisorMemorySections()}
-        <div class="advisor-chat-card">
-            <div class="advisor-section-title"> Ask Wealth Advisor </div>
-            <div class="advisor-chat">
-                <input type="text" id="advisorQuestion" placeholder="What should I do next?" class="advisor-input">
-                <button onclick="askAdvisorQuestion()" class="advisor-button"> Ask </button>
-            </div>
-            <div id="advisorResponse"></div>
+    `;
+}
+
+// Live one-line summaries on the Advisor Details rows, so each
+// row says something useful before it is opened.
+function renderAdvisorDetailHints(executiveBrief, cycle, third) {
+    const setHint = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    };
+    const billsDue = getOutstandingCycleBills()
+        .reduce((sum, bill) => sum + Number(bill.defaultAmount || 0), 0);
+
+    setHint("hint-safeToSpend",
+        `${formatCurrency(executiveBrief.safeToSpend)} after bills and buffer`);
+    setHint("hint-payCycle",
+        `Next payday ${formatPayday(cycle.nextPayday)} · ${cycle.daysRemaining} days left`);
+    setHint("hint-upcomingBills",
+        `${formatCurrency(billsDue)} due before payday`);
+    setHint("hint-bufferVsInvest",
+        `${third.label}: ${third.value}`);
+}
+
+function loadAdvisorDashboard() {
+    const container = document.getElementById("wealthAdvisor");
+    if (!container) return;
+    const advisor = loadMonthlyWealthBrief();
+    const executiveBrief = window.qaExecutiveBrief;
+    const narrative = advisor.narrative || {};
+    const cycle = getCurrentPayCycle();
+    const third = getAdvisorThirdTile();
+    const record = getOpenHeadlineRecord(advisor.headline);
+    const mode = executiveBrief.currentMode;
+
+    container.innerHTML = `<div class="card wealth-advisor-premium advisor-hero">
+        <div class="card-header">
+            <span class="advisor-mode advisor-mode-${getAdvisorModeTone(mode)}">
+                ● ${escapeHtml(mode)}${advisor.advisorObjective ? ` · ${escapeHtml(advisor.advisorObjective)}` : ""}
+            </span>
+            <button class="info-button" onclick="showFeatureGuide('wealthAdvisor')"> ? </button>
         </div>
-    </div> `;
+        <div class="advisor-hero-label"> Do this next </div>
+        <div class="advisor-hero-title"> ${escapeHtml(advisor.headline)} </div>
+        <div class="advisor-hero-why"> ${narrative.reason || advisor.advisorReason || ""} </div>
+
+        <div class="advisor-kpis">
+            <div class="advisor-kpi">
+                <div class="advisor-kpi-label"> Safe To Spend </div>
+                <div class="advisor-kpi-value tone-opportunity"> ${formatCurrencyWhole(executiveBrief.safeToSpend)} </div>
+                <div class="advisor-kpi-note"> until payday </div>
+            </div>
+            <div class="advisor-kpi">
+                <div class="advisor-kpi-label"> Next Payday </div>
+                <div class="advisor-kpi-value tone-info"> ${formatPayday(cycle.nextPayday)} </div>
+                <div class="advisor-kpi-note"> ${cycle.daysRemaining} days left </div>
+            </div>
+            <div class="advisor-kpi">
+                <div class="advisor-kpi-label"> ${third.label} </div>
+                <div class="advisor-kpi-value tone-${third.tone}"> ${third.value} </div>
+                <div class="advisor-kpi-note"> ${third.note} </div>
+            </div>
+        </div>
+
+        ${renderAdvisorDecisionButtons(record, advisor.headline)}
+
+        ${renderFold(
+            "advisorWhy",
+            `Why, impact and risk · confidence ${executiveBrief.confidence}%`,
+            renderAdvisorDetails(advisor, executiveBrief)
+        )}
+
+        <div class="advisor-chat">
+            <input type="text" id="advisorQuestion" placeholder="Ask the advisor…" class="advisor-input">
+            <button onclick="askAdvisorQuestion()" class="advisor-button"> Ask </button>
+        </div>
+        <div id="advisorResponse"></div>
+    </div>`;
+
+    renderAdvisorDetailHints(executiveBrief, cycle, third);
+
+    const review = document.getElementById("advisorReview");
+    if (review) {
+        review.innerHTML = `<div class="card advisor-review-card">
+            <div class="card-header">
+                <h2>🗂 Your Recommendations</h2>
+            </div>
+            ${renderAdvisorMemorySections()}
+        </div>`;
+    }
 }
 
 function askAdvisorQuestion() {

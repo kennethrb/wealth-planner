@@ -2563,3 +2563,307 @@ tr.section-debt td:first-child {
     background: rgba(255, 255, 255, .03);
     color: var(--text-main);
 }
+
+
+/* ====================
+   ONE ADVISOR (roadmap phase 4)
+   Advisor card first, then the plan, recommendations, net
+   worth and the detailed cards behind tabs.
+==================== */
+#advisorWorkspace,
+#planWorkspace,
+#dashboardWorkspace {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.advisor-hero {
+    background: linear-gradient(160deg, #122a26 0%, var(--surface) 55%);
+    border: 1px solid rgba(52, 211, 153, 0.25);
+}
+
+.advisor-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid;
+}
+
+.advisor-mode-attention { color: var(--wp-attention); background: rgba(251, 191, 36, 0.1); border-color: rgba(251, 191, 36, 0.3); }
+.advisor-mode-risk { color: var(--wp-risk); background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.3); }
+.advisor-mode-info { color: var(--wp-info); background: rgba(96, 165, 250, 0.1); border-color: rgba(96, 165, 250, 0.3); }
+
+.advisor-hero-label {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.advisor-hero-title {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--wp-opportunity);
+    margin: 4px 0 8px;
+}
+
+.advisor-hero-why {
+    color: #e2e8f0;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.advisor-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.advisor-kpi {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    min-width: 0;
+}
+
+.advisor-kpi-label {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.advisor-kpi-value {
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+
+.advisor-kpi-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.tone-opportunity { color: var(--wp-opportunity); }
+.tone-info { color: var(--wp-info); }
+.tone-attention { color: var(--wp-attention); }
+.tone-risk { color: var(--wp-risk); }
+
+.advisor-decision-buttons {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.advisor-decision {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-hover);
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+.advisor-decision.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #06281d;
+}
+
+.advisor-decision:hover { filter: brightness(1.1); }
+
+/* Fold-out sections */
+.fold {
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+}
+
+.fold > summary {
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    list-style: none;
+}
+
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: "▸ "; }
+.fold[open] > summary::before { content: "▾ "; }
+
+.fold-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.advisor-hero .advisor-chat { margin-top: 14px; }
+
+/* Monthly plan */
+.plan-priority {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 12px;
+}
+
+.plan-priority span {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.plan-priority strong { font-size: 16px; }
+
+.plan-progress-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.plan-steps { margin-top: 10px; }
+
+/* Recommendations */
+.advisor-mini-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 12px;
+}
+
+/* Net worth strip */
+.networth-strip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+}
+
+.networth-strip-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.networth-strip-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.networth-strip-value {
+    margin-left: auto;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.networth-strip.negative .networth-strip-value { color: var(--wp-risk); }
+.networth-strip.positive .networth-strip-value { color: var(--text-main); }
+
+.networth-strip .networth-details {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Advisor details: tabs of tap-to-open rows */
+.advisor-details .intel-tabs {
+    flex-wrap: nowrap;
+    justify-content: stretch;
+    gap: 6px;
+    margin: 4px 0 12px;
+}
+
+.advisor-details .intel-tabs button {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 6px;
+    font-size: 13px;
+}
+
+.advisor-details .intel-panel.active {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 0;
+}
+
+.detail-item {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.detail-item > summary {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 36px 12px 12px;
+    cursor: pointer;
+    list-style: none;
+    position: relative;
+}
+
+.detail-item > summary::-webkit-details-marker { display: none; }
+
+.detail-item > summary::after {
+    content: "▸";
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+}
+
+.detail-item[open] > summary::after { content: "▾"; }
+
+.detail-item-title { font-size: 14px; font-weight: 600; }
+.detail-item-hint { font-size: 12px; color: var(--text-muted); }
+
+.detail-item > summary + * {
+    margin: 0 8px 8px;
+}
+
+.detail-item .card {
+    margin-bottom: 0;
+}
+
+.detail-item[open] { padding-bottom: 4px; }
+
+/* Some engines draw nothing when they have nothing to say. */
+.detail-item > summary + div:empty::before {
+    content: "Nothing to show right now.";
+    display: block;
+    padding: 4px 4px 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.advisor-decision-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 6px 0;
+}
