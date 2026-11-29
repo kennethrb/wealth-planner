@@ -37,7 +37,35 @@ hardcode business values (CONFIGURATION_STANDARD, AI-011).
    Transactions, Accounts, Categories, Goals, RecurringBills, AdvisorMemory.
    The MonthlyPlans tab is created automatically by `Code.gs` the first time
    the app loads in each mode.
-2. Paste `Code.gs` into Apps Script, set `TEST_SPREADSHEET_ID` and
-   `PERSONAL_SPREADSHEET_ID`, and deploy it as a web app.
-3. Set `BASE_URL` in `app.js` to the web app URL.
-4. Open `index.html`.
+2. In Apps Script, open Project Settings > Script Properties and add
+   `TEST_SPREADSHEET_ID` and `PERSONAL_SPREADSHEET_ID` (the long part of each
+   sheet's URL between `/d/` and `/edit`).
+3. Paste `Code.gs` into Apps Script and deploy it as a web app.
+4. Set `BASE_URL` in `api.js` to the web app URL.
+5. Open `index.html`.
+
+## Privacy
+
+- All saves (create, update, delete) are sent as POST requests with the data
+  in the request body, through `apiPost` in `api.js`. Only read calls use GET,
+  and those carry just the action name and TEST/PERSONAL mode.
+- After the new frontend is live, add the Script Property
+  `BLOCK_GET_WRITES = true` so `Code.gs` refuses saves sent the old way.
+- Spreadsheet IDs are kept in Script Properties, not in this repo.
+- `BASE_URL` stays in `api.js` because every browser running the app needs it.
+  Anyone who has that URL can call the web app, so keep the repo and the
+  deployed page private, and don't share the URL.
+
+## IDs
+
+IDs are created by `Code.gs` and never change once saved.
+
+| Entity | Format | Example |
+| --- | --- | --- |
+| Transaction | UUID | `0b6f…-…` |
+| Account | `ACC` + timestamp | `ACC1732870000000` |
+| Goal | `GOAL` + timestamp | `GOAL1732870000000` |
+| Category | `CAT` + timestamp | `CAT1732870000000` |
+| Advisor memory | `ADV` + timestamp | `ADV1732870000000` |
+| Recurring bill | `RB` + 3-digit counter | `RB004` |
+| Monthly plan | `PLAN_` + year + month | `PLAN_2026_NOV` (one per month) |

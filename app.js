@@ -1,5 +1,4 @@
-const BASE_URL =
-"https://script.google.com/macros/s/AKfycbwZGBobKrROvavAglc9QZlBmbSggBudqJBH6dT7LrkPopdZDQVbCZ4FWhE926f1Z_Y-NQ/exec";
+// BASE_URL, apiGet and apiPost live in api.js.
 
 let viewState = {
     year: null,
@@ -127,14 +126,13 @@ async function addCategory() {
     }
     const confirmed = await showConfirmDialog("Add Category", `Add category "${categoryName}"?`);
     if (!confirmed) return;
-    await fetch(
-        `${BASE_URL}?action=addCategory`
-        + `&mode=${appMode}`
-        + `&categoryName=${encodeURIComponent(categoryName)}`
-        + `&budgetType=${encodeURIComponent(budgetType)}`
-        + `&group=${encodeURIComponent(group)}`
-        + `&preferredFundingSource=${encodeURIComponent(preferredFundingSource)}`
-    );
+    await apiPost("addCategory", {
+        mode: appMode,
+        categoryName,
+        budgetType,
+        group,
+        preferredFundingSource
+    });
     await loadData();
     await loadCategoryDropdown();
     await loadScenarioCategories();
@@ -179,11 +177,10 @@ async function deleteCategory() {
     const confirmDelete = await showConfirmDialog("Delete Category", `Delete this category?`);
     if (!confirmDelete) return;
 
-    await fetch(
-        `${BASE_URL}?action=deleteCategory`
-        + `&mode=${appMode}`
-        + `&categoryId=${encodeURIComponent(categoryId)}`
-    );
+    await apiPost("deleteCategory", {
+        mode: appMode,
+        categoryId
+    });
 
     await loadData();
     await refreshUI();
@@ -203,11 +200,10 @@ async function deleteCategoryById(
     if (!confirmed) return;
 
     const response =
-        await fetch(
-            `${BASE_URL}?action=deleteCategory`
-            + `&mode=${appMode}`
-            + `&categoryId=${encodeURIComponent(categoryId)}`
-        );
+        await apiPost("deleteCategory", {
+            mode: appMode,
+            categoryId
+        });
 
     const result =
         await response.json();
@@ -360,9 +356,9 @@ async function loadData() {
         console.time("loadData");
 
         const response =
-            await fetch(
-                `${BASE_URL}?action=getAllData&mode=${appMode}`
-            );
+            await apiGet("getAllData", {
+                mode: appMode
+            });
 
         const text =
             await response.text();
