@@ -63,16 +63,6 @@ function detectCapitalReleaseOpportunities() {
 
     const opportunities = [];
 
-    const wealthState =
-        getWealthState();
-
-    if (
-        wealthState ===
-        AdvisorStates.PROTECTION_GAP
-    ) {
-        return opportunities;
-    }
-
     const released =
         getReleasedCapitalSummary();
 
@@ -159,9 +149,33 @@ function detectIdleCashOpportunities() {
 }
 
 
+/*
+AI-016: Opportunities must respect Wealth State.
+While protection requirements are unmet, every opportunity
+type listed in CONFIG.opportunity.visibility
+.suppressDuringProtectionGap is held back (Protect First).
+*/
+function applyProtectionGapHold(opportunities) {
+
+    if (
+        getWealthState() !==
+        AdvisorStates.PROTECTION_GAP
+    ) {
+        return opportunities;
+    }
+
+    const suppressed =
+        CONFIG.opportunity.visibility
+            .suppressDuringProtectionGap;
+
+    return opportunities.filter(item =>
+        !suppressed.includes(item.type)
+    );
+}
+
 function getDetectedOpportunities() {
 
-    return [
+    return applyProtectionGapHold([
 
         ...detectGoalCompletionOpportunities(),
 
@@ -169,7 +183,7 @@ function getDetectedOpportunities() {
 
         ...detectIdleCashOpportunities()
 
-    ];
+    ]);
 
 }
 

@@ -24,10 +24,29 @@ const OpportunityConfig = {
         idleCash: 85
     },
 
+    // Opportunity Priority enum per DATA_MODEL_REGISTRY:
+    // HIGH / MEDIUM / LOW.
     priorityMap: {
-        CRITICAL: 100,
         HIGH: 75,
         MEDIUM: 50,
         LOW: 25
+    },
+
+    // Component scores used by getOpportunityScore().
+    alignmentScores: {
+        protectionAligned: 100,
+        protectionMisaligned: 0,
+        goalAcceleration: 100,
+        noGoalAcceleration: 0
+    },
+
+    visibility: {
+        // AI-016: types held back while Wealth State is
+        // PROTECTION_GAP. Remove a type to let it through.
+        suppressDuringProtectionGap: [
+            "GOAL_COMPLETION",
+            "CAPITAL_RELEASE",
+            "IDLE_CASH"
+        ]
     }
 };

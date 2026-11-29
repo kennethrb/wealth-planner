@@ -1,16 +1,8 @@
 /*
-TODO:
-Refactor spreadsheet access to support
-TEST and PERSONAL mode for WRITE operations.
-
-Current status:
-- Reads support mode switching
-- Writes use ActiveSpreadsheet
-
-Future:
-- Implement getModeSheet()
-- Pass mode from frontend
-- Update CRUD functions
+Spreadsheet mode:
+Every read and write resolves its sheet through
+getSpreadsheet(mode) / getModeSheet(sheetName, mode),
+with mode ("TEST" or "PERSONAL") passed from the frontend.
 */
 
 /* ===================================================

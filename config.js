@@ -15,5 +15,6 @@ const CONFIG = {
     capitalAllocationDomain: CapitalAllocationConfig,
     windfall: WindfallConfig,
     investmentsDomain: InvestmentConfig,
-    opportunity: OpportunityConfig
+    opportunity: OpportunityConfig,
+    monthlyPlan: MonthlyPlanConfig
 };

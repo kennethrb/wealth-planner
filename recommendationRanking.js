@@ -4,6 +4,9 @@ function getRankedRecommendations()
 {
     const wealthState = getWealthState();
 
+    const priorities =
+        CONFIG.advisor.recommendationPriority;
+
     const recommendations = [];
 
     //
@@ -36,7 +39,7 @@ function getRankedRecommendations()
     {
         recommendations.push({
             id: "PROTECT_LIQUIDITY",
-            priority: 1000,
+            priority: priorities.PROTECT_LIQUIDITY,
             title: "Increase Protection Reserve",
             reason:
                 "Protection Gap detected. Available liquidity remains below protection requirements.",
@@ -57,7 +60,7 @@ function getRankedRecommendations()
     {
         recommendations.push({
             id: "IMPROVE_SAVINGS_RATE",
-            priority: 700,
+            priority: priorities.IMPROVE_SAVINGS_RATE,
             title: "Increase Savings Rate",
             reason:
                 "Current savings behavior is limiting long‑term wealth growth.",
@@ -76,7 +79,7 @@ function getRankedRecommendations()
     {
         recommendations.push({
             id: "COMPLETE_GOAL",
-            priority: 800,
+            priority: priorities.COMPLETE_GOAL,
             title:
                 window.qaGoalFundingOptimizer.priorityAction,
             reason:
@@ -101,7 +104,7 @@ function getRankedRecommendations()
     {
         recommendations.push({
             id: "DEPLOY_CAPITAL",
-            priority: 600,
+            priority: priorities.DEPLOY_CAPITAL,
             title: "Deploy Available Capital",
             reason:
                 "Protected capital is available for wealth acceleration.",
@@ -122,7 +125,7 @@ function getRankedRecommendations()
     {
         recommendations.push({
             id: "DEFER_PURCHASE",
-            priority: 900,
+            priority: priorities.DEFER_PURCHASE,
             title: "Delay Major Purchase",
             reason:
                 "Purchase would reduce protected liquidity below required levels.",
@@ -138,7 +141,7 @@ function getRankedRecommendations()
     {
         recommendations.push({
             id: "MAINTAIN_STABILITY",
-            priority: 1,
+            priority: priorities.MAINTAIN_STABILITY,
             title: "Maintain Stability",
             reason:
                 "No critical action detected.",

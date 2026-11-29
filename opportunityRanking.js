@@ -25,22 +25,29 @@ function getOpportunityScore(
             opportunity.priority
         ] || 0;
 
-    let protectionAlignment = 100;
+    const alignment =
+        CONFIG.opportunity.alignmentScores;
+
+    let protectionAlignment =
+        alignment.protectionAligned;
 
     if (
         context.liquidity.coverage <
         CONFIG.cashFlowDomain.cashFlow.minimumCoverage
     ) {
-        protectionAlignment = 0;
+        protectionAlignment =
+            alignment.protectionMisaligned;
     }
 
-    let goalAcceleration = 0;
+    let goalAcceleration =
+        alignment.noGoalAcceleration;
 
     if (
         opportunity.type ===
         OpportunityType.GOAL_COMPLETION
     ) {
-        goalAcceleration = 100;
+        goalAcceleration =
+            alignment.goalAcceleration;
     }
 
     return (

@@ -20,8 +20,23 @@ function getMonthlyWealthPlan() {
     const opportunityEngine =
         getWealthOpportunities();
 
+    const planPolicy =
+        CONFIG.monthlyPlan;
+
+    const priorityMap =
+        CONFIG.opportunity.priorityMap;
+
+    const minimumPriorityScore =
+        priorityMap[
+            planPolicy.minimumOpportunityPriority
+        ] || 0;
+
     const topOpportunity =
-        opportunityEngine?.opportunities?.[0];
+        (opportunityEngine?.opportunities || [])
+            .find(item =>
+                (priorityMap[item.priority] || 0) >=
+                minimumPriorityScore
+            );
 
     const confidence =
         getRecommendationConfidence(
@@ -31,86 +46,27 @@ function getMonthlyWealthPlan() {
     const narrative =
         getAdvisorNarrative();
 
-    const executionSteps = [];
-  
-    switch (recommendation?.id) {
+    const stepLabels =
+        planPolicy.executionSteps[
+            recommendation?.id
+        ] ||
+        planPolicy.executionSteps.DEFAULT;
 
-        case "ALLOCATION_READY":
+    const executionSteps =
+        stepLabels
+            .slice(0, planPolicy.maxActions)
+            .map((label, index) => ({
+                id:
+                    `STEP${String(index + 1).padStart(3, "0")}`,
+                completed: false,
+                label
+            }));
 
-            executionSteps.push(
-                {
-                    id: "STEP001",
-                    completed: false,
-                    label:
-                        "Allocate deployable capital"
-                },
-                {
-                    id: "STEP002",
-                    completed: false,
-                    label:
-                        "Prioritize highest ROI goal"
-                }
-            );
-
-            break;
-
-          case "PROTECT_LIQUIDITY":
-          
-              executionSteps.push(
-                  {
-                      id: "STEP001",
-                      completed: false,
-                      label:
-                          "Preserve available cash reserves"
-                  },
-                  {
-                      id: "STEP002",
-                      completed: false,
-                      label:
-                          "Avoid discretionary spending"
-                  },
-                  {
-                      id: "STEP003",
-                      completed: false,
-                      label:
-                          "Increase liquidity coverage"
-                  }
-              );
-          
-              break;
-
-        default:
-
-            executionSteps.push(
-                {
-                    id: "STEP001",
-                    completed: false,
-                    label:
-                        "Maintain current wealth strategy"
-                }
-            );
-    }
-
-    let wealthImpactNarrative =
-        "Improves long-term wealth growth.";
-    
-    switch (recommendation?.id) {
-    
-        case "PROTECT_LIQUIDITY":
-    
-            wealthImpactNarrative =
-                "Prevents future cash shortfalls and protects upcoming obligations.";
-    
-            break;
-    
-        case "FUND_GOAL":
-    
-            wealthImpactNarrative =
-                "Accelerates goal completion and releases future capital.";
-    
-            break;
-    }
-
+    const wealthImpactNarrative =
+        planPolicy.wealthImpactNarrative[
+            recommendation?.id
+        ] ||
+        planPolicy.wealthImpactNarrative.DEFAULT;
 
     return {
 
@@ -128,11 +84,11 @@ function getMonthlyWealthPlan() {
 
         primaryAction:
             recommendation?.title ||
-            "Maintain Stability",
+            planPolicy.fallback.primaryAction,
 
         secondaryAction:
             topOpportunity?.action ||
-            "No secondary action recommended",
+            planPolicy.fallback.secondaryAction,
 
         advisorReason:
             recommendation?.reason ||
@@ -150,7 +106,7 @@ function getMonthlyWealthPlan() {
 
         risk:
             narrative?.riskIfIgnored ||
-            "Protection requirements may remain underfunded.",
+            planPolicy.fallback.risk,
 
         alternatives:
             narrative?.alternativeActions ||

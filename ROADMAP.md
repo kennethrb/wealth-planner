@@ -1,84 +1,72 @@
-# 🚀 Wealth Planner Roadmap
+# Wealth OS Roadmap
 
-## ✅ v1.0 Core Planner
+Revised order of the "Wealth OS Execution Roadmap" (v8, P0–P9), agreed
+2026-11-29. Overlapping phases were merged and a cleanup phase was added
+first so later phases build on config-driven engines.
 
-- Accounts Dashboard
-- Net Worth Dashboard
-- Wealth Projection
-- Goal Forecasting
-- Monthly Summary
-
----
-
-## ✅ v1.1 Planner Management
-
-- Add Category
-- Delete Category
-- Add Budget Item
-- Edit Budget Item
-- Delete Budget Item
-- Copy Jan → Whole Year
-- Copy 2027 → 2028
+Guiding principles: Protect → Allocate → Grow → Spend, Decision > Metric,
+Recommendation First, One Fact → One Owner → One Source of Truth.
 
 ---
 
-## 🔲 v1.2 Scenario Planner
+## What already exists
 
-- Category-based Scenario Planner
-- Current vs Scenario Amount
-- Monthly Surplus Comparison
-- Annual Surplus Comparison
-
----
-
-## 🔲 v1.3 Goal Manager
-
-- Add Goal
-- Edit Goal
-- Delete Goal
-- Goal Status Tracking
+- Accounts, transactions, goals (with lifecycle), categories, recurring bills
+- TEST / PERSONAL spreadsheet mode for reads and writes
+- Advisor engines: protection, cash flow, capital allocation, wealth sweep,
+  purchase evaluator, financial health, inflation, released capital
+- Wealth State engine and ranked recommendations
+- Opportunity engine: Goal Completion, Capital Release, Idle Cash
+- Monthly Wealth Plan (generated each load, no saved progress yet)
+- Advisor Memory with PENDING / COMPLETED / DEFERRED / IGNORED
+- Rule-based Ask Advisor
+- Receipt OCR prototype (not part of this roadmap)
 
 ---
 
-## 🔲 v1.4 Budget vs Actual
+## 1. Cleanup ✅
 
-- Planned Amount
-- Actual Amount
-- Variance Analysis
-- Overspending Alerts
+- `CONFIG.monthlyPlan`: max actions, minimum opportunity priority,
+  planning horizon, step and narrative rules
+- Advisor scoring, confidence bands, evidence confidence and
+  recommendation priorities moved into `CONFIG.advisor` (AI-011)
+- AI-016 protection-gap hold applied to all opportunity types,
+  set in `CONFIG.opportunity.visibility`
+- Opportunity types and priorities match DATA_MODEL_REGISTRY
+  (3 types, HIGH / MEDIUM / LOW)
+- Stale ROADMAP, README and Code.gs notes updated
 
----
+## 2. Monthly Plan progress tracking (was P2)
 
-## 🔲 v1.5 Transaction Manager
+- Save the plan per financial month
+- Check off execution steps; `completedSteps` reflects reality
+- Plan status moves DRAFT → ACTIVE → COMPLETED / ABANDONED
 
-- Add Transaction
-- Edit Transaction
-- Delete Transaction
-- Account Linking
+## 3. Execution, outcomes and memory (was P1 + P3 + P7)
 
----
+- Every recommendation has an execution state
+- Record outcomes and actual wealth impact against the recommendation
+- Recommendation and outcome history, advisor effectiveness
 
-## 🔲 v2.0 Wealth Planning Suite
+## 4. One advisor and navigation (was P0 + P6)
 
-- Retirement Planning
-- FIRE Calculator
-- Net Worth History
-- Investment Planning
-- Financial Independence Projections
+- One Wealth Advisor in place of separate advisor cards
+- Advisor-first navigation with execution, review and opportunity workspaces
+- Lead with decisions and wealth impact, not financial data
 
-# Bugs
+## 5. Personalization (was P4)
 
-- None
+- User Profile entity (needs a DATA_MODEL_REGISTRY entry first)
+- Behavioral and strategy profiles that adapt recommendations
 
-# Improvements
+## 6. Opportunity expansion (was P5)
 
-- Dynamic planning year
-- Better Delete Category validation
-- Category sorting
+- Debt, windfall, protection and investment opportunities
+- Each new type goes through registry change governance first
+- Fill in `CONFIG.windfall`
 
-# Next Features
+## 7. AI advisor (was P8 + P9)
 
-- Scenario Planner
-- Goal Manager
-- Budget vs Actual
-
+- Advisor, opportunity, plan and memory APIs
+- Natural language advisor, coaching and explanations that consume the
+  existing decision engines rather than replace them
