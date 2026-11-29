@@ -96,12 +96,17 @@ function getUnifiedProtectionStatus(
   };
 }
 
+// Bills due before payday that everyday cash has to cover. A bill
+// paid from a protected account (money set aside for it, such as a
+// loan-payment account) is covered by that account first, since
+// its money is already left out of available cash. Only the part
+// it can't cover falls on everyday cash.
 function getTier1Protection() {
 
     const outstandingBills =
         getOutstandingCycleBills();
 
-    const requiredAmount =
+    const totalDue =
         outstandingBills.reduce(
             (sum, bill) =>
                 sum +
@@ -111,10 +116,51 @@ function getTier1Protection() {
             0
         );
 
+    const dueBySetAsideAccount = {};
+
+    outstandingBills.forEach(bill => {
+
+        const account =
+            (appData.accounts || [])
+                .find(item => item.accountId === bill.accountId);
+
+        if (
+            account &&
+            account.protected &&
+            account.netWorthType === "Asset" &&
+            isLiquidAccount(account)
+        ) {
+            dueBySetAsideAccount[account.accountId] =
+                (dueBySetAsideAccount[account.accountId] || 0) +
+                Number(bill.defaultAmount || 0);
+        }
+    });
+
+    const coveredBySetAside =
+        Object.entries(dueBySetAsideAccount)
+            .reduce((sum, [accountId, due]) => {
+
+                const account =
+                    appData.accounts.find(item => item.accountId === accountId);
+
+                const available =
+                    Math.max(
+                        0,
+                        Number(account.currentBalance ?? account.balance ?? 0) -
+                        Number(account.minimumBalance ?? 0)
+                    );
+
+                return sum + Math.min(due, available);
+
+            }, 0);
+
     return {
         tier: "TIER_1",
         name: "Outstanding Obligations",
-        requiredAmount
+        totalDue,
+        coveredBySetAside,
+        requiredAmount:
+            Math.max(0, totalDue - coveredBySetAside)
     };
 }
 

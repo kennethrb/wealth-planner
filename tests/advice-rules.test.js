@@ -139,3 +139,34 @@ test("evidence engines run once per data load, not on every advisor call", async
     // action plan); the advisor reuses that work.
     assert.ok(sb.get("window.__runs") <= 4, `ran ${sb.get("window.__runs")} times`);
 });
+
+test("a bill paid from a set-aside account doesn't use everyday cash", async () => {
+    // Housing loan (16,395.83) due before payday, paid from RCBC,
+    // the protected account kept for loan payments (12,000.34).
+    const data = SCENARIOS.ownerLike();
+    const loan = data.recurringBills.find(b => b.billId === "BILL_HL");
+    loan.dueDay = 5;
+    loan.accountId = "ACC_RCBC";
+    data.transactions = data.transactions.filter(t => t.Details !== "Housing Loan");
+    const sb = createSandbox();
+    sb.load(data);
+    sb.setView(2026, "Nov");
+    await sb.refresh();
+    const tier1 = sb.get("getTier1Protection()");
+    assert.equal(tier1.totalDue, 20895.83);
+    assert.equal(tier1.coveredBySetAside, 12000.34);
+    // Internet 4,500 + the 4,395.49 RCBC can't cover.
+    assert.equal(Math.round(tier1.requiredAmount * 100) / 100, 8895.49);
+});
+
+test("the same bill paid from everyday cash still counts in full", async () => {
+    const data = SCENARIOS.ownerLike();
+    const loan = data.recurringBills.find(b => b.billId === "BILL_HL");
+    loan.dueDay = 5;
+    data.transactions = data.transactions.filter(t => t.Details !== "Housing Loan");
+    const sb = createSandbox();
+    sb.load(data);
+    sb.setView(2026, "Nov");
+    await sb.refresh();
+    assert.equal(sb.get("getTier1Protection().requiredAmount"), 20895.83);
+});
