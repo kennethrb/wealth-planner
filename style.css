@@ -111,7 +111,7 @@ html {
     font-size: 1.5rem;
     font-weight: 800;
     line-height: 1.2;
-    color: #34d399;
+    color: var(--wp-opportunity);
 }
 
 .advisor-mini-grid {
@@ -197,7 +197,7 @@ html {
     font-size: 2.8rem;
     font-weight: 800;
     text-align: center;
-    color: #34d399;
+    color: var(--wp-opportunity);
     margin: 8px 0 20px;
 }
 
@@ -230,7 +230,7 @@ html {
 .advisor-impact-value {
     font-size: 1.8rem;
     font-weight: 800;
-    color: #34d399;
+    color: var(--wp-opportunity);
     margin-top: 6px;
 }
 
@@ -300,27 +300,27 @@ html {
 
 .advisor-status-completed {
     background: rgba(16,185,129,.15);
-    color: #34d399;
+    color: var(--wp-opportunity);
 }
 
 .advisor-status-pending {
     background: rgba(245,158,11,.15);
-    color: #fbbf24;
+    color: var(--wp-attention);
 }
 
 .advisor-status-deferred {
     background: rgba(96,165,250,.15);
-    color: #60a5fa;
+    color: var(--wp-info);
 }
 
 .advisor-status-ignored {
     background: rgba(239,68,68,.15);
-    color: #f87171;
+    color: var(--wp-risk);
 }
 
 .advisor-status.danger {
     background: rgba(239,68,68,.15);
-    color: #f87171;
+    color: var(--wp-risk);
 }
 
 .advisor-action-buttons {
@@ -338,7 +338,7 @@ html {
     padding: 10px;
     border-radius: 10px;
     background: rgba(52,211,153,.08);
-    color: #34d399;
+    color: var(--wp-opportunity);
 }
 
 .advisor-outcome-actions {
@@ -435,7 +435,7 @@ html {
 .impact-value {
     font-size: 1.2rem;
     font-weight: 800;
-    color: #34d399;
+    color: var(--wp-opportunity);
 }
 
 .card-section {
@@ -472,12 +472,12 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 .amount-income {
-    color: #34d399;
+    color: var(--wp-opportunity);
     font-weight: 700;
 }
 
 .amount-expense {
-    color: #94a3b8;
+    color: var(--wp-secondary);
     font-weight: 700;
 }
 
@@ -487,12 +487,12 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 .amount-debt {
-    color: #94a3b8;
+    color: var(--wp-secondary);
     font-weight: 700;
 }
 
 .amount-transfer {
-    color: #60a5fa;
+    color: var(--wp-info);
     font-weight: 700;
 }
 
@@ -508,7 +508,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 
 .progress-mini-fill {
     height: 100%;
-    background: linear-gradient(90deg, #10b981, #34d399);
+    background: linear-gradient(90deg, #10b981, var(--wp-opportunity));
     border-radius: 999px;
 }
 
@@ -518,11 +518,11 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 .priority-1 {
-    border-left: 4px solid #f87171;
+    border-left: 4px solid var(--wp-risk);
 }
 
 .priority-2 {
-    border-left: 4px solid #fbbf24;
+    border-left: 4px solid var(--wp-attention);
 }
 
 .priority-3 {
@@ -652,17 +652,17 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 
 .advisor-status.warning {
     background: rgba(245,158,11,0.15);
-    color: #fbbf24;
+    color: var(--wp-attention);
 }
 
 .advisor-status.info {
     background: rgba(96,165,250,.15);
-    color: #60a5fa;
+    color: var(--wp-info);
 }
 
 /* Deficit Alerts (Red Callout) */
 .advisor-action.deficit {
-    border-left: 3px solid #f87171;
+    border-left: 3px solid var(--wp-risk);
     background: rgba(239, 68, 68, 0.06);
 }
 
@@ -673,7 +673,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 .text-info {
-    color: #60a5fa !important;
+    color: var(--wp-info) !important;
 }
 
 
@@ -746,7 +746,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 
 .section-nav a.active {
     background: rgba(16, 185, 129, .18);
-    color: #34d399;
+    color: var(--wp-opportunity);
     border: 1px solid rgba(16, 185, 129, .25);
     box-shadow: 0 0 16px rgba(16, 185, 129, .15);
 }
@@ -776,7 +776,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     padding: 6px 10px;
     border-radius: 999px;
     background: rgba(16, 185, 129, .15);
-    color: #34d399;
+    color: var(--wp-opportunity);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
@@ -847,7 +847,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 
     border-radius: 999px;
 
-    color: #34d399;
+    color: var(--wp-opportunity);
     font-weight: 600;
 
     cursor: pointer;
@@ -866,7 +866,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .intel-tabs button:hover {
     background: rgba(16,185,129,.25);
     color: #ffffff;
-    border-color: #34d399;
+    border-color: var(--wp-opportunity);
 }
 
 .intel-tabs::-webkit-scrollbar {
@@ -1005,11 +1005,11 @@ main>section {
 }
 
 .text-danger {
-    color: #f87171 !important;
+    color: var(--wp-risk) !important;
 }
 
 .text-success {
-    color: #34d399 !important;
+    color: var(--wp-opportunity) !important;
 }
 
 #scenarioResults {
@@ -1021,7 +1021,7 @@ main>section {
 }
 
 #scenarioResults .metric-row strong {
-    color: #34d399;
+    color: var(--wp-opportunity);
 }
 
 /* Status Badges */
@@ -1037,12 +1037,12 @@ main>section {
 
 .badge-success {
     background-color: rgba(16, 185, 129, 0.15);
-    color: #34d399;
+    color: var(--wp-opportunity);
 }
 
 .badge-warning {
     background-color: rgba(245, 158, 11, 0.15);
-    color: #fbbf24;
+    color: var(--wp-attention);
 }
 
 /* ====================
@@ -1130,7 +1130,7 @@ button,
 
 button:hover,
 .btn:hover {
-    background-color: #34d399;
+    background-color: var(--wp-opportunity);
     transform: translateY(-2px);
     box-shadow: 0 12px 24px rgba(16, 185, 129, .25);
 }
@@ -1153,12 +1153,12 @@ button:active,
 
 .btn-danger {
     background-color: rgba(239, 68, 68, 0.2);
-    color: #f87171;
+    color: var(--wp-risk);
     border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .btn-danger:hover {
-    background-color: #f87171;
+    background-color: var(--wp-risk);
     color: #ffffff;
 }
 
@@ -1279,7 +1279,7 @@ tr:hover {
 
 .btn-delete-row:hover {
     background-color: rgba(239, 68, 68, 0.2);
-    color: #f87171;
+    color: var(--wp-risk);
     transform: none;
     box-shadow: none;
 }
@@ -1290,26 +1290,26 @@ tr:hover {
 tr.section-income,
 th.col-income {
     background-color: rgba(38, 168, 109, 0.15) !important;
-    color: #34d399 !important;
+    color: var(--wp-opportunity) !important;
 }
 
 td.col-income,
 tr.section-income td:first-child {
     background-color: rgba(38, 168, 109, 0.05) !important;
-    color: #34d399 !important;
+    color: var(--wp-opportunity) !important;
     font-weight: 600;
 }
 
 tr.section-expense,
 th.col-expense {
     background-color: rgba(148, 163, 184, 0.15) !important;
-    color: #94a3b8 !important;
+    color: var(--wp-secondary) !important;
 }
 
 td.col-expense,
 tr.section-expense td:first-child {
     background-color: rgba(148, 163, 184, 0.05) !important;
-    color: #94a3b8 !important;
+    color: var(--wp-secondary) !important;
     font-weight: 600;
 }
 
@@ -1335,7 +1335,7 @@ th.col-debt {
 td.col-debt,
 tr.section-debt td:first-child {
     background-color: rgba(142, 148, 184, 0.05) !important;
-    color: #94a3b8 !important;
+    color: var(--wp-secondary) !important;
     font-weight: 600;
 }
 
@@ -1386,19 +1386,19 @@ tr.section-debt td:first-child {
     background: linear-gradient(
         90deg,
         #10b981,
-        #34d399
+        var(--wp-opportunity)
     );
     border-radius: 999px;
     transition: width 0.6s cubic-bezier(0.16,1,0.3,1);
 }
 
 .bill-overdue {
-    color: #f87171;
+    color: var(--wp-risk);
     font-weight: 600;
 }
 
 .bill-due-soon {
-    color: #fbbf24;
+    color: var(--wp-attention);
     font-weight: 600;
 }
 
@@ -1457,11 +1457,11 @@ tr.section-debt td:first-child {
 }
 
 .networth-banner.positive .big-amount {
-    color: #34d399;
+    color: var(--wp-opportunity);
 }
 
 .networth-banner.negative .big-amount {
-    color: #f87171;
+    color: var(--wp-risk);
 }
 
 .networth-details {
@@ -1504,8 +1504,8 @@ tr.section-debt td:first-child {
 }
 
 .info-button:hover {
-    color: #34d399;
-    border-color: #34d399;
+    color: var(--wp-opportunity);
+    border-color: var(--wp-opportunity);
     background: rgba(16, 185, 129, .1);
     transform: scale(1.08);
 }
@@ -1540,7 +1540,7 @@ tr.section-debt td:first-child {
 .cash-withdraw-banner .big-amount {
     font-size: 28px;
     font-weight: 800;
-    color: #34d399;
+    color: var(--wp-opportunity);
     font-variant-numeric: tabular-nums;
 }
 
@@ -1607,12 +1607,12 @@ tr.section-debt td:first-child {
 }
 
 .status-banner.warning {
-    background: linear-gradient(135deg, #fbbf24, #fbbf24);
+    background: linear-gradient(135deg, var(--wp-attention), var(--wp-attention));
     border: 1px solid rgba(255, 255, 255, .15);
 }
 
 .status-banner.error {
-    background: linear-gradient(135deg, #f87171, #f87171);
+    background: linear-gradient(135deg, var(--wp-risk), var(--wp-risk));
     border: 1px solid rgba(255, 255, 255, .15);
 }
 
@@ -1631,19 +1631,19 @@ tr.section-debt td:first-child {
 }
 
 .total-income td {
-    border-top: 4px solid #94a3b8 !important;
+    border-top: 4px solid var(--wp-secondary) !important;
 }
 
 .total-expense td {
-    border-top: 4px solid #94a3b8 !important;
+    border-top: 4px solid var(--wp-secondary) !important;
 }
 
 .total-savings td {
-    border-top: 4px solid #94a3b8 !important;
+    border-top: 4px solid var(--wp-secondary) !important;
 }
 
 .total-debt td {
-    border-top: 4px solid #94a3b8 !important;
+    border-top: 4px solid var(--wp-secondary) !important;
 }
 
 .section-header {
@@ -1813,12 +1813,12 @@ tr.section-debt td:first-child {
 
 .category-badge.used
 {
-    color:#60a5fa;
+    color:var(--wp-info);
 }
 
 .category-badge.unused
 {
-    color:#94a3b8;
+    color:var(--wp-secondary);
 }
 
 .category-modal-actions
@@ -1868,7 +1868,7 @@ tr.section-debt td:first-child {
 }
 
 .guide-card h2 {
-    color: #34d399;
+    color: var(--wp-opportunity);
     font-size: 24px;
     margin-bottom: 24px;
 }
@@ -1895,7 +1895,7 @@ tr.section-debt td:first-child {
     border: 1px solid rgba(16, 185, 129, .15);
     border-radius: 12px;
     padding: 12px 14px;
-    color: #34d399;
+    color: var(--wp-opportunity);
     font-family: ui-monospace, monospace;
 }
 
@@ -1975,22 +1975,22 @@ tr.section-debt td:first-child {
 
 .activity-income {
     background: rgba(52,211,153,.15);
-    color: #34d399;
+    color: var(--wp-opportunity);
 }
 
 .activity-expense {
     background: rgba(251,191,36,.15);
-    color: #fbbf24;
+    color: var(--wp-attention);
 }
 
 .activity-savings {
     background: rgba(96,165,250,.15);
-    color: #60a5fa;
+    color: var(--wp-info);
 }
 
 .activity-debt {
     background: rgba(148,163,184,.15);
-    color: #94a3b8;
+    color: var(--wp-secondary);
 }
 
 .activity-toolbar {
@@ -2014,7 +2014,7 @@ tr.section-debt td:first-child {
 
 .activity-chip.active {
     background: rgba(16,185,129,.15);
-    color: #34d399;
+    color: var(--wp-opportunity);
     border-color: rgba(
         16,185,129,.25
     );
@@ -2087,7 +2087,7 @@ tr.section-debt td:first-child {
 
 .activity-choice-btn:hover{
 
-    border-color:#34d399;
+    border-color:var(--wp-opportunity);
 
     background:rgba(52,211,153,.08);
 
@@ -2229,22 +2229,22 @@ tr.section-debt td:first-child {
 
 .commitment-bill {
     background: rgba(96,165,250,.15);
-    color: #60a5fa;
+    color: var(--wp-info);
 }
 
 .commitment-debt {
     background: rgba(248,113,113,.15);
-    color: #f87171;
+    color: var(--wp-risk);
 }
 
 .commitment-cash {
     background: rgba(251,191,36,.15);
-    color: #fbbf24;
+    color: var(--wp-attention);
 }
 
 .commitment-lifestyle {
     background: rgba(148,163,184,.15);
-    color: #94a3b8;
+    color: var(--wp-secondary);
 }
 
 .commitment-main-row {

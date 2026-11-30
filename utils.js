@@ -186,7 +186,7 @@ function showConfirmDialog(title, message) {
 }
 
 // Show reusable input dialog
-function showInputDialog(title, message, value = "") {
+function showInputDialog(title, message, value = "", type = "number") {
   return new Promise(resolve => {
     const modal = document.getElementById("inputModal");
     const titleEl = document.getElementById("inputTitle");
@@ -197,6 +197,7 @@ function showInputDialog(title, message, value = "") {
 
     titleEl.textContent = title;
     messageEl.textContent = message;
+    inputEl.type = type;
     inputEl.value = value;
 
     modal.classList.add("show");
@@ -276,4 +277,44 @@ function escapeHtml(str) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
+}
+
+// ---------- Detail sheet ----------
+// One account, bill or activity shown as label and value rows
+// (small caps label left, value right, hairlines between), the
+// way a private bank shows an account. Opened instead of a ⋮ menu.
+
+function renderDetailRows(rows) {
+    return `<dl class="detail-rows">
+        ${rows.filter(Boolean).map(row => `
+            <div class="detail-row">
+                <dt>${escapeHtml(row.label)}</dt>
+                <dd class="${row.tone ? `tone-${row.tone}` : ""}">
+                    ${row.html !== undefined ? row.html : escapeHtml(row.value)}
+                    ${row.note ? `<small>${escapeHtml(row.note)}</small>` : ""}
+                </dd>
+            </div>`).join("")}
+    </dl>`;
+}
+
+function openDetailSheet(title, bodyHtml) {
+    const sheet = document.getElementById("detailSheet");
+    const titleEl = document.getElementById("detailSheetTitle");
+    const body = document.getElementById("detailSheetBody");
+    if (!sheet || !body) return;
+    if (titleEl) titleEl.textContent = title;
+    body.innerHTML = bodyHtml;
+    sheet.classList.add("show");
+    sheet.querySelector(".sheet-card")?.scrollTo?.(0, 0);
+}
+
+function closeDetailSheet() {
+    document.getElementById("detailSheet")?.classList.remove("show");
+}
+
+// Today as YYYY-MM-DD in local time, for date inputs.
+function todayInputValue() {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

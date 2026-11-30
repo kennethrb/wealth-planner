@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b0c0e">
+  <!-- Theme and hidden balances before the first paint (see preferences.js) -->
+  <script>
+    try {
+      var wpTheme = localStorage.getItem("wpTheme");
+      if (wpTheme === "light" || wpTheme === "dark") document.documentElement.setAttribute("data-theme", wpTheme);
+      if (localStorage.getItem("wpHideOnOpen") === "true" || localStorage.getItem("wpHideBalances") === "true") document.documentElement.classList.add("hide-money");
+    } catch (e) {}
+  </script>
   <title>Wealth Planner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,8 +32,11 @@
     <div class="hero-date" id="heroDate"></div>
     <h1 id="heroGreeting">Good day, Ken</h1>
     <p>Here's what to do with your money this month.</p>
-    <!-- TEST / PERSONAL switch: in the header so it never floats over card values -->
-    <button id="environmentToggle" title="Switch Environment"> <span class="ico-wrap" data-icon="flask-conical"></span></button>
+    <!-- Hide balances and the profile, top right like a banking app -->
+    <div class="hero-actions">
+      <button type="button" class="icon-button" data-balance-toggle onclick="toggleBalances()" aria-pressed="false" aria-label="Hide balances" title="Hide balances"><span class="balance-toggle-icon"><span class="ico-wrap" data-icon="eye"></span></span></button>
+      <button type="button" id="profileButton" class="avatar-button" onclick="openSettings()" aria-label="Profile and settings" title="Profile and settings"><span data-initials>K</span></button>
+    </div>
   </header>
 
 
@@ -60,6 +71,13 @@
         <div class="skeleton-row"><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span></div>
       </div>
     </div>
+    <!-- Shortcuts to what people do most, under the advice -->
+    <nav class="quick-actions" aria-label="Quick actions">
+      <button type="button" class="quick-action" onclick="quickAddActivity('Expense')"><span class="quick-action-icon"><span class="ico-wrap" data-icon="receipt-text"></span></span><span>Add expense</span></button>
+      <button type="button" class="quick-action" onclick="quickPayBill()"><span class="quick-action-icon"><span class="ico-wrap" data-icon="calendar-check"></span></span><span>Pay bill</span></button>
+      <button type="button" class="quick-action" onclick="quickAddActivity('Income')"><span class="quick-action-icon"><span class="ico-wrap" data-icon="hand-coins"></span></span><span>Log income</span></button>
+      <button type="button" class="quick-action" onclick="quickAskAdvisor()"><span class="quick-action-icon"><span class="ico-wrap" data-icon="message-circle-question"></span></span><span>Ask advisor</span></button>
+    </nav>
   </section>
 
   <!-- ② This month's plan, then open recommendations and results -->
@@ -192,7 +210,7 @@
 
 
     
-    <section class="card card-section">
+    <section id="billsSection" class="card card-section">
     
         <div class="card-header">
     
@@ -238,7 +256,12 @@
           <input
               type="text"
               id="transactionSearch"
-              placeholder="Search activity...">
+              placeholder="Search activity..."
+              aria-label="Search activity">
+
+          <select id="transactionAccountFilter" aria-label="Account" onchange="setTransactionAccountFilter(this.value)">
+              <option value="ALL">All accounts</option>
+          </select>
       
       </div>
       
@@ -947,6 +970,28 @@
 
 </div>
   
+  <!-- Detail sheet: one account, bill or activity as label and value rows -->
+  <div id="detailSheet" class="modal-overlay sheet-overlay" onclick="if (event.target === this) closeDetailSheet()">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="detailSheetTitle">
+      <div class="modal-header sheet-header">
+        <h2 id="detailSheetTitle"></h2>
+        <button class="modal-close" onclick="closeDetailSheet()" aria-label="Close"><span class="ico-wrap" data-icon="x"></span></button>
+      </div>
+      <div id="detailSheetBody"></div>
+    </div>
+  </div>
+
+  <!-- Profile and settings, opened from the initials -->
+  <div id="settingsSheet" class="modal-overlay sheet-overlay" onclick="if (event.target === this) closeSettings()">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-header sheet-header">
+        <h2 id="settingsTitle">Profile &amp; Settings</h2>
+        <button class="modal-close" onclick="closeSettings()" aria-label="Close"><span class="ico-wrap" data-icon="x"></span></button>
+      </div>
+      <div id="settingsBody"></div>
+    </div>
+  </div>
+
   <!-- Confirmation Modal -->
   <div id="confirmModal" class="confirm-modal">
       <div class="confirm-card">
@@ -1031,6 +1076,7 @@
   <script src="config.js"></script>
   <!-- Core Foundation -->
   <script src="icons.js"></script>
+  <script src="preferences.js"></script>
   <script src="utils.js"></script>
   <!-- Business Engines: -->
   <script src="protectionEngine.js"></script>
@@ -1050,6 +1096,7 @@
   <script src="transactions.js"></script>
   <script src="bills.js"></script>
   <script src="dashboard.js"></script>
+  <script src="settings.js"></script>
   <!-- QA: -->
   <script src="qa-utils.js"></script>
   <script src="qa.js"></script>

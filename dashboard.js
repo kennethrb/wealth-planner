@@ -112,20 +112,30 @@ async function loadNetWorth() {
 
     
     // Net worth sits below the advisor's decisions (UI DNA:
-    // decision first, metric underneath).
+    // decision first, metric underneath). The eye hides every
+    // amount in the app, like a banking app's balance card.
     document.getElementById("networth").innerHTML = `
     <div class="networth-strip ${isNegative ? 'negative' : 'positive'}">
-      <div class="networth-strip-main">
-        <span class="networth-strip-label">${icon("gem")} Net Worth</span>
-        <span class="networth-strip-value">${formatCurrency(netWorth)}</span>
-        <button class="info-button" onclick="showFeatureGuide('networth')"> ? </button>
+      <div class="networth-strip-top">
+        <span class="networth-strip-label">Net Worth</span>
+        <span class="networth-strip-tools">
+          <button type="button" class="balance-toggle" data-balance-toggle onclick="toggleBalances()" aria-pressed="false" aria-label="Hide balances">
+            <span class="balance-toggle-icon">${icon("eye")}</span><span class="balance-toggle-label">Hide</span>
+          </button>
+          <button class="info-button" onclick="showFeatureGuide('networth')" aria-label="What is net worth"> ? </button>
+        </span>
       </div>
+      <div class="networth-strip-value">${formatCurrency(netWorth)}</div>
       <div class="networth-details">
         <span>Assets <strong>${formatCurrency(assets)}</strong></span>
-        <span>Liabilities <strong>${formatCurrency(liabilities)}</strong></span>
+        <span>Owed <strong>${formatCurrency(liabilities)}</strong></span>
       </div>
+      <button type="button" class="networth-link" onclick="scrollToCardStart('goals', 24)">
+        View all accounts <span class="row-chevron">${icon("chevron-right")}</span>
+      </button>
     </div>
   `;
+    if (typeof updateBalanceToggles === "function") updateBalanceToggles();
 }
 
 // ==================== ONE ADVISOR ====================
@@ -348,6 +358,24 @@ function loadAdvisorDashboard() {
             ${renderAdvisorMemorySections()}
         </div>`;
     }
+}
+
+// ---------- Quick actions (under the advisor card) ----------
+
+function quickPayBill() {
+    scrollToCardStart(
+        document.getElementById("billExecutionQueue")?.children.length
+            ? "billExecutionQueue"
+            : "billsSection",
+        24
+    );
+}
+
+function quickAskAdvisor() {
+    const input = document.getElementById("advisorQuestion");
+    if (!input) return;
+    scrollToCardStart("wealthAdvisor", 24);
+    setTimeout(() => input.focus({ preventScroll: true }), 300);
 }
 
 function askAdvisorQuestion() {

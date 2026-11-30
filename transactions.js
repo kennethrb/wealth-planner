@@ -8,9 +8,11 @@ function formatActivityAmount(budgetType, amount) {
     return `−${text}`;
 }
 
-let transactionDisplayCount = 5;
+const ACTIVITY_PAGE_SIZE = 8;
+let transactionDisplayCount = ACTIVITY_PAGE_SIZE;
 let transactionSearchTerm = "";
 let transactionFilter = "ALL";
+let transactionAccountFilter = "ALL";
 
 function loadTransactionAccounts() {
     const dropdown = document.getElementById("txAccount");
@@ -234,9 +236,100 @@ function syncSavingsDestination()
     }
 }
 
-function renderTransactionCards(recent) {
+// ---------- Activity list ----------
+//
+// Newest first, grouped by day. Under each amount is the
+// account's balance right after it (like a bank statement),
+// replayed from the account's opening balance, so it always
+// ends at the balance shown in Accounts.
 
-    return recent.map(tx => {
+function getActivityTime(tx) {
+    const parsed = parseTransactionDate(tx.Date || tx.date);
+    return parsed
+        ? new Date(parsed.year, parsed.monthIndex, parsed.day).getTime()
+        : 0;
+}
+
+function getActivityLedger() {
+    const chronological =
+        (appData.transactions || [])
+            .map((tx, index) => ({ tx, index, time: getActivityTime(tx) }))
+            .sort((a, b) => (a.time - b.time) || (a.index - b.index))
+            .map(entry => entry.tx);
+
+    // For each transaction: the balance of its own account and,
+    // for transfers and payments, of the account it went to.
+    const running = new Map();
+    replayAccountBalances(chronological, (tx, balanceAfter) => running.set(tx, {
+        source: balanceAfter(tx.accountId || tx["Account ID"]),
+        destination: balanceAfter(tx.transferToAccountId || tx["Transfer To Account ID"])
+    }));
+
+    return {
+        newestFirst: chronological.slice().reverse(),
+        running
+    };
+}
+
+function getActivityIcon(tx) {
+    const budgetType = tx["Budget Type"] || tx.budgetType || "";
+    if (tx.recurringBillId || tx["Recurring Bill ID"]) return "calendar-check";
+    if (budgetType === "Income") return "hand-coins";
+    if (budgetType === "Savings") return "piggy-bank";
+    if (budgetType === "Debt") return "credit-card";
+    if (budgetType === "Transfer") return "arrow-left-right";
+    return "receipt-text";
+}
+
+// "Bal ₱86,312.40" for money you have, "Owed ₱24,880.20" for a
+// card or loan.
+function formatRunningBalance(info) {
+    if (!info) return "";
+    return `${info.isLiability ? "Owed" : "Bal"} ${formatCurrency(info.balance)}`;
+}
+
+function getActivityDayLabel(tx) {
+    const time = getActivityTime(tx);
+    if (!time) return "No date";
+    const today = new Date();
+    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    const day = formatShortDate(new Date(time));
+    if (time === startOfToday) return `Today · ${day}`;
+    if (time === startOfToday - 86400000) return `Yesterday · ${day}`;
+    return formatTransactionDate(tx.Date || tx.date);
+}
+
+// The balance to show on a row: the account being viewed when
+// the list is filtered to the receiving account of a transfer,
+// otherwise the account the money left.
+function pickRunningBalance(tx, running) {
+    const entry = running.get(tx);
+    if (!entry) return null;
+    if (entry.destination && transactionAccountFilter !== "ALL" &&
+        entry.destination.accountId === transactionAccountFilter) {
+        return entry.destination;
+    }
+    return entry.source;
+}
+
+function getActivityMeta(tx) {
+    const budgetType = tx["Budget Type"] || tx.budgetType || "";
+    const account = tx.Account || tx.account || tx["Account Name"] || "Account";
+    const to = tx.transferToAccount || tx["Transfer To Account"] || "";
+    return to && budgetType !== "Expense" && budgetType !== "Income"
+        ? `${budgetType} · ${account} → ${to}`
+        : `${budgetType} · ${account}`;
+}
+
+function getTransactionId(tx) {
+    return tx.transactionId || tx["Transaction ID"] || "";
+}
+
+function renderTransactionCards(visible, running) {
+
+    let lastDay = null;
+
+    return visible.map(tx => {
 
         const budgetType =
             tx["Budget Type"] ||
@@ -254,167 +347,70 @@ function renderTransactionCards(recent) {
             tx.details ||
             "Transaction";
 
-        const amount =
-            tx.Amount ||
-            tx.amount ||
-            0;
+        const info = pickRunningBalance(tx, running);
+        const dayLabel = getActivityDayLabel(tx);
+        const dayHeader = dayLabel !== lastDay
+            ? `<div class="activity-day">${escapeHtml(dayLabel)}</div>`
+            : "";
+        lastDay = dayLabel;
 
-        const transactionId =
-            tx.transactionId ||
-            tx["Transaction ID"];
-
-        const amountDisplay =
-            formatActivityAmount(budgetType, amount);
-
-        let badgeClass =
-            "activity-transfer";
-
-        if (budgetType === "Income") {
-            badgeClass = "activity-income";
-        }
-        else if (budgetType === "Expense") {
-            badgeClass = "activity-expense";
-        }
-        else if (budgetType === "Savings") {
-            badgeClass = "activity-savings";
-        }
-        else if (budgetType === "Debt") {
-            badgeClass = "activity-debt";
-        }
-
-        return `
-        
-        <div class="commitment-card">
-        
-            <div class="commitment-top-row">
-        
-                <div
-                    class="activity-type ${badgeClass}">
-        
-                    ${budgetType.toUpperCase()}
-        
-                </div>
-        
-                <button
-                    class="commitment-menu-btn"
-                    onclick="
-                        toggleTransactionMenu(
-                            '${transactionId}'
-                        )">
-        
-                    ${icon("ellipsis-vertical")}
-                </button>
-        
-            </div>
-        
-            <div class="commitment-main-row">
-        
-                <div class="commitment-name">
-        
-                    ${details}
-        
-                </div>
-        
-                <div class="commitment-amount">
-        
-                    ${amountDisplay}
-        
-                </div>
-        
-            </div>
-        
-            <div class="commitment-due">
-            
-                ${account}
-            
-            </div>
-            
-            <div class="transaction-date">
-            
-                ${formatTransactionDate(
-                    tx.Date || tx.date
-                )}
-            
-            </div>
-        
-            <div
-                id="tx-menu-${transactionId}"
-                class="bill-menu hidden">
-        
-                <button
-                    onclick="
-                        editTransaction(
-                            '${transactionId}'
-                        )">
-        
-                    ${icon("pencil")} Edit Activity
-        
-                </button>
-        
-                <button
-                    onclick="
-                        deleteTransactionRecord(
-                            '${transactionId}'
-                        )">
-        
-                    ${icon("trash-2")} Delete Activity
-        
-                </button>
-        
-            </div>
-        
-        </div>
-        
-        `;
-
+        return `${dayHeader}
+        <button type="button" class="activity-row"
+            onclick="openTransactionDetail('${escapeHtml(getTransactionId(tx))}')">
+            <span class="activity-row-icon">${icon(getActivityIcon(tx))}</span>
+            <span class="activity-row-text">
+                <span class="activity-row-title">${escapeHtml(details)}</span>
+                <span class="activity-row-meta">${escapeHtml(getActivityMeta(tx))}</span>
+            </span>
+            <span class="activity-row-amount">
+                <span class="activity-row-value">${formatActivityAmount(budgetType, tx.Amount || tx.amount)}</span>
+                ${info ? `<span class="activity-row-balance${info.balance < 0 && !info.isLiability ? " tone-risk" : ""}">${formatRunningBalance(info)}</span>` : ""}
+            </span>
+        </button>`;
     }).join("");
 }
 
-function renderTransactionTable(container, recent) {
-
+function renderTransactionTable(container, recent, running) {
     container.innerHTML = `
     <div class="table-responsive">
       <table>
         <tr>
           <th>Date</th>
           <th>Amount</th>
+          <th>Balance after</th>
           <th>Account</th>
           <th>Flow / Category</th>
           <th>Details</th>
           <th></th>
         </tr>
-
         ${recent.map(tx => {
             const budgetType =
                 tx["Budget Type"] ||
                 tx.budgetType ||
                 "";
-        
             const account =
                 tx.Account ||
                 tx.account ||
                 tx["Account Name"] ||
                 "Account";
-        
             const transferTo =
                 tx["Transfer To Account"] ||
                 tx.transferToAccount ||
                 "";
-        
             let flowDisplay =
-                tx["Budget Position"] ||
-                tx.budgetPosition ||
-                tx.category ||
-                "";
-        
+                escapeHtml(
+                    tx["Budget Position"] ||
+                    tx.budgetPosition ||
+                    tx.category ||
+                    ""
+                );
             if (budgetType === "Transfer") {
                 flowDisplay = `
-                    <strong>${account}</strong>
+                    <strong>${escapeHtml(account)}</strong>
                     <br>
-                    → ${transferTo}
+                    → ${escapeHtml(transferTo)}
                 `;
             }
-        
             const amountClass =
                 budgetType === "Income" ? "amount-income" :
                 budgetType === "Expense" ? "amount-expense" :
@@ -424,49 +420,43 @@ function renderTransactionTable(container, recent) {
                 "";
             const amountText =
                 formatActivityAmount(budgetType, tx.Amount || tx.amount);
-        
+            const id = escapeHtml(getTransactionId(tx));
             return `
-                <tr>
+                <tr class="activity-table-row" onclick="if (!event.target.closest('button')) openTransactionDetail('${id}')">
                     <td>
                         ${formatTransactionDate(tx.Date || tx.date)}
                     </td>
-        
                     <td class="${amountClass}">
                         ${amountText}
                     </td>
-        
-                    <td>${account}</td>
+                    <td class="running-balance">${(info => info ? `${formatCurrency(info.balance)}${info.isLiability ? " owed" : ""}` : "")(pickRunningBalance(tx, running))}</td>
+                    <td>${escapeHtml(account)}</td>
                     <td>${flowDisplay}</td>
-                    <td>${tx.Details || tx.details || ""}</td>
-        
+                    <td>${escapeHtml(tx.Details || tx.details || "")}</td>
                     <td class="action-cell">
-
                   <button
                       class="btn-delete-row"
-                      onclick="editTransaction('${tx.transactionId || tx['Transaction ID']}')">
+                      aria-label="Edit activity"
+                      onclick="editTransaction('${id}')">
                       ${icon("pencil")}
                   </button>
-                
                   <button
                       class="btn-delete-row"
-                      onclick="deleteTransactionRecord('${tx.transactionId || tx['Transaction ID']}')">
+                      aria-label="Delete activity"
+                      onclick="deleteTransactionRecord('${id}')">
                       ${icon("trash-2")}
                   </button>
                 </td>
             </tr>
             `;
-
         }).join("")}
-
       </table>
     </div>
   `;
 }
 
 function setTransactionFilter(event, type){
-
     transactionFilter = type;
-
     document
         .querySelectorAll(
             ".activity-chip"
@@ -476,96 +466,87 @@ function setTransactionFilter(event, type){
                 "active"
             )
         );
-
     event.target.classList.add(
         "active"
     );
-    transactionDisplayCount = 5;
+    transactionDisplayCount = ACTIVITY_PAGE_SIZE;
     loadTransactions();
 }
 
-function registerTransactionFilters() {
+function setTransactionAccountFilter(accountId) {
+    transactionAccountFilter = accountId || "ALL";
+    const select = document.getElementById("transactionAccountFilter");
+    if (select && select.value !== transactionAccountFilter) {
+        select.value = transactionAccountFilter;
+    }
+    transactionDisplayCount = ACTIVITY_PAGE_SIZE;
+    loadTransactions();
+}
 
+// The account filter lists active accounts; a filter on an
+// account that no longer exists goes back to all accounts.
+function loadTransactionAccountFilter() {
+    const select = document.getElementById("transactionAccountFilter");
+    if (!select) return;
+    const accounts = (appData.accounts || []).filter(a => a.active !== false);
+    if (!accounts.some(a => a.accountId === transactionAccountFilter)) {
+        transactionAccountFilter = "ALL";
+    }
+    select.innerHTML =
+        `<option value="ALL">All accounts</option>` +
+        accounts.map(a => `<option value="${escapeHtml(a.accountId)}">${escapeHtml(a.accountName || a.name || "Account")}</option>`).join("");
+    select.value = transactionAccountFilter;
+}
+
+function registerTransactionFilters() {
     const search =
         document.getElementById(
             "transactionSearch"
         );
-
+    loadTransactionAccountFilter();
     if (!search) return;
-
     search.oninput = (e) => {
-
         transactionSearchTerm =
             e.target.value
                 .toLowerCase();
-        transactionDisplayCount = 5;
+        transactionDisplayCount = ACTIVITY_PAGE_SIZE;
         loadTransactions();
     };
 }
 
 function showMoreTransactions() {
-
-    transactionDisplayCount += 5;
-
+    transactionDisplayCount += ACTIVITY_PAGE_SIZE;
     loadTransactions();
-
 }
 
 function collapseTransactions() {
-    transactionDisplayCount = 5;
+    transactionDisplayCount = ACTIVITY_PAGE_SIZE;
     loadTransactions();
-
     requestAnimationFrame(() => {
         scrollToCardStart("execution");
     });
 }
 
-function toggleTransactionMenu(
-    transactionId
-) {
-
-    document
-        .querySelectorAll(
-            "[id^='tx-menu-']"
-        )
-        .forEach(menu => {
-
-            if (
-                menu.id ===
-                `tx-menu-${transactionId}`
-            ) {
-
-                menu.classList.toggle(
-                    "hidden"
-                );
-
-            } else {
-
-                menu.classList.add(
-                    "hidden"
-                );
-            }
-
-        });
-}
-
 function loadTransactions() {
-
     const container =
         document.getElementById(
             "transactionsList"
         );
-    const MAX_ACTIVITY_CARDS = 20;
-
+    const MAX_ACTIVITY_ROWS = 60;
     if (!container) return;
 
-    let recent =
-        [...appData.transactions]
-        .reverse()
-        .slice(0, MAX_ACTIVITY_CARDS);
+    const { newestFirst, running } = getActivityLedger();
+    let recent = newestFirst;
+
+    if (transactionAccountFilter !== "ALL") {
+        recent =
+            recent.filter(tx =>
+                (tx.accountId || tx["Account ID"]) === transactionAccountFilter ||
+                (tx.transferToAccountId || tx["Transfer To Account ID"]) === transactionAccountFilter
+            );
+    }
 
     if (transactionFilter !== "ALL") {
-
         recent =
             recent.filter(tx =>
                 (
@@ -576,61 +557,64 @@ function loadTransactions() {
     }
 
     if (transactionSearchTerm) {
-
         recent =
             recent.filter(tx => {
-
                 const searchText =
                 `
                 ${tx.Details || tx.details || ""}
                 ${tx.Account || tx.account || ""}
                 ${tx["Budget Type"] || tx.budgetType || ""}
+                ${tx.budgetPosition || tx["Budget Position"] || ""}
                 `
                 .toLowerCase();
-
                 return searchText.includes(
                     transactionSearchTerm
                 );
-
             });
     }
+
+    recent = recent.slice(0, MAX_ACTIVITY_ROWS);
+
+    const filtered =
+        transactionFilter !== "ALL" ||
+        transactionAccountFilter !== "ALL" ||
+        !!transactionSearchTerm;
 
     if (!recent.length) {
         container.innerHTML = renderEmptyState({
             iconName: "arrow-left-right",
-            title: transactionFilter !== "ALL" || transactionSearchTerm
+            title: filtered
                 ? "No matching activity"
                 : "No activity yet",
-            text: transactionFilter !== "ALL" || transactionSearchTerm
-                ? "Try another filter or search."
+            text: filtered
+                ? "Try another account, filter or search."
                 : "Record income, spending and transfers to keep your advice current.",
-            actionLabel: transactionFilter !== "ALL" || transactionSearchTerm ? "" : "Record activity",
+            actionLabel: filtered ? "" : "Record activity",
             actionTarget: "recordActivityLauncher"
         });
         return;
     }
 
-    if (window.innerWidth <= 768) {
-    
-        const visible =
-            recent.slice(
-                0,
-                transactionDisplayCount
-            );
-    
-        container.innerHTML = `
-            <div class="activity-grid">
-                ${renderTransactionCards(
-                    visible
-                )}
-            </div>
-        `;
-    
-    if (recent.length > 5) {
-    
+    if (window.innerWidth > 768) {
+        renderTransactionTable(container, recent, running);
+        return;
+    }
+
+    const visible =
+        recent.slice(
+            0,
+            transactionDisplayCount
+        );
+
+    container.innerHTML = `
+        <div class="activity-list">
+            ${renderTransactionCards(visible, running)}
+        </div>
+    `;
+
+    if (recent.length > ACTIVITY_PAGE_SIZE) {
         container.innerHTML += `
             <div class="show-more-container">
-    
                 <div class="show-more-label">
                     Showing
                     ${Math.min(
@@ -641,7 +625,6 @@ function loadTransactions() {
                     ${recent.length}
                     activities
                 </div>
-    
                 ${transactionDisplayCount < recent.length
                     ? `
                         <button
@@ -658,19 +641,73 @@ function loadTransactions() {
                         </button>
                       `
                 }
-    
             </div>
         `;
     }
-    
-    }
-    else {
+}
 
-        renderTransactionTable(
-            container,
-            recent
-        );
+// One activity as label and value rows, with Edit and Delete,
+// in place of the old ⋮ menu.
+function openTransactionDetail(transactionId) {
+    const { running } = getActivityLedger();
+    const tx = (appData.transactions || []).find(t => getTransactionId(t) === transactionId);
+    if (!tx) return;
+
+    const budgetType = tx["Budget Type"] || tx.budgetType || "";
+    const entry = running.get(tx) || {};
+    const info = entry.source;
+    const destinationInfo = entry.destination;
+    const billId = tx.recurringBillId || tx["Recurring Bill ID"];
+    const bill = billId
+        ? (appData.recurringBills || []).find(b => b.billId === billId)
+        : null;
+    const transferTo = tx.transferToAccount || tx["Transfer To Account"] || "";
+    const position = tx.budgetPosition || tx["Budget Position"] || "";
+    const id = escapeHtml(transactionId);
+
+    openDetailSheet(tx.Details || tx.details || "Activity", `
+        <div class="sheet-hero">
+            <div class="sheet-hero-label">${escapeHtml(budgetType || "Amount")}</div>
+            <div class="sheet-hero-value">${formatActivityAmount(budgetType, tx.Amount || tx.amount)}</div>
+            <div class="sheet-hero-note">${escapeHtml(formatTransactionDate(tx.Date || tx.date))}</div>
+        </div>
+        ${renderDetailRows([
+            { label: "Account", value: tx.Account || tx.account || "Account" },
+            transferTo ? { label: budgetType === "Transfer" ? "To" : "Paid to", value: transferTo } : null,
+            position && budgetType !== "Transfer" ? { label: "Category", value: position } : null,
+            bill ? { label: "Recurring bill", value: bill.billName } : null,
+            info ? {
+                label: destinationInfo ? `${tx.Account || tx.account || "Account"} after` : "Balance after",
+                value: formatCurrency(info.balance),
+                note: info.isLiability ? "Still owed on this account" : "Left in this account"
+            } : null,
+            destinationInfo ? {
+                label: `${transferTo || "Destination"} after`,
+                value: formatCurrency(destinationInfo.balance),
+                note: destinationInfo.isLiability ? "Still owed on this account" : "Now in this account"
+            } : null
+        ])}
+        <div class="sheet-actions">
+            <button class="btn-secondary" onclick="closeDetailSheet(); editTransaction('${id}')">${icon("pencil")} Edit activity</button>
+            <button class="btn-secondary sheet-danger" onclick="closeDetailSheet(); deleteTransactionRecord('${id}')">${icon("trash-2")} Delete</button>
+        </div>
+    `);
+}
+
+// Quick actions under the advisor: the activity form, ready
+// for an expense or income dated today.
+function quickAddActivity(budgetType) {
+    if (typeof closeActivityMethodModal === "function") closeActivityMethodModal();
+    resetTransactionForm();
+    const typeSelect = document.getElementById("txBudgetType");
+    if (typeSelect) {
+        typeSelect.value = budgetType;
+        toggleTransactionFields();
     }
+    const dateInput = document.getElementById("txDate");
+    if (dateInput) dateInput.value = todayInputValue();
+    openTransactionModal();
+    setTimeout(() => document.getElementById("txAmount")?.focus(), 50);
 }
 
 // Fix potential date timezone offsets when editing transactions

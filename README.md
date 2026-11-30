@@ -14,7 +14,12 @@ Script backend over Google Sheets.
 - Monthly Wealth Plan with step checkboxes, saved progress and past months
 - Advisor Memory for tracking what you did with each recommendation
 - Safe-to-spend, purchase evaluator, wealth sweep and projections
-- TEST and PERSONAL data modes
+- Activity with the running balance after each entry, grouped by day
+- Account, bill and activity detail sheets (label and value rows)
+- Quick actions: add expense, pay bill, log income, ask the advisor
+- Hide every amount with one tap, and light or dark appearance that
+  follows the phone
+- TEST and PERSONAL data modes (in Profile & Settings)
 - Mobile responsive
 
 See [ROADMAP.md](ROADMAP.md) for what comes next.
@@ -26,6 +31,9 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
   cards, buttons, skeletons, empty states); loaded after `style.css`
 - `icons.js`: the one icon set (Lucide, ISC licence); use `icon("name")`
   in JS or `<span data-icon="name">` in HTML, never emoji
+- `preferences.js`: display choices kept on this device (light / dark /
+  auto appearance, hidden balances, display name)
+- `settings.js`: the Profile & Settings page opened from the initials
 - `accounts.js`, `goals.js`, `transactions.js`, `bills.js`, `dashboard.js`: screens
 - `intelligence.js` and `*Engine.js`: decision engines
 - `*.config.js` and `config.js`: all business policy, combined into `CONFIG`
