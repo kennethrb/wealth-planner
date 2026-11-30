@@ -115,7 +115,7 @@ function renderSettings() {
             <div class="settings-row static">
                 <span class="settings-icon">${icon("sun-moon")}</span>
                 <span class="settings-text">
-                    <span class="settings-title">Appearance</span>
+                    <span class="settings-title">${labelWithHelp("Appearance", "appearance")}</span>
                     <span class="settings-desc">${escapeHtml(themeNote)}</span>
                 </span>
                 ${renderThemeChoice()}

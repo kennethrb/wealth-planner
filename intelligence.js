@@ -4500,7 +4500,7 @@ async function loadScenarioWorkbench() {
             <h2>${icon("flask-conical")} Scenario Simulator</h2>
 
             <div class="form-group">
-                <label for="scenarioCategory">Category</label>
+                <label for="scenarioCategory">${labelWithHelp("Category", "category")}</label>
                 <select id="scenarioCategory"></select>
             </div>
 

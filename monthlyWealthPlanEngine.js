@@ -467,7 +467,7 @@ function renderMonthlyPlanHistory(plan, readOnly) {
     return `
         <div class="metric-row">
 
-            <span>Month</span>
+            <span>${labelWithHelp("Month", "planMonth")}</span>
 
             <select
                 class="plan-history-select"

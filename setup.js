@@ -474,7 +474,7 @@ function renderSetupAccounts() {
             : formatCurrency(account.balance);
         const editor = open && account.liquid ? `
             <div class="setup-role">
-                <div class="setup-flabel">What is this account for?</div>
+                <div class="setup-flabel">${labelWithHelp("What is this account for?", "accountRoles")}</div>
                 ${renderRoleChips(account.role, ["everyday", "emergency", "setaside"], `setupSetRole.bind(null, ${index})`)}
                 ${account.role === "setaside" ? `
                     <label class="setup-flabel" for="setupAside${index}">Set aside for</label>
@@ -504,14 +504,14 @@ function renderSetupAccounts() {
             <label class="setup-flabel" for="setupAccountBalance">${draft.role === "debt" ? "Amount owed" : "Balance today"}</label>
             <div class="setup-input-wrap"><span class="setup-pre">₱</span><input id="setupAccountBalance" class="setup-input" type="text" inputmode="decimal"
                 placeholder="0" value="${escapeHtml(draft.balance)}" oninput="setupDraftField('balance', this.value)"></div>
-            <div class="setup-flabel">Its job</div>
+            <div class="setup-flabel">${labelWithHelp("Its job", "accountRoles")}</div>
             ${renderRoleChips(draft.role, Object.keys(ACCOUNT_ROLES), "setupDraftRole")}
             ${draft.role === "setaside" ? `
                 <label class="setup-flabel" for="setupDraftAside">Set aside for</label>
                 <input id="setupDraftAside" class="setup-input" type="text" placeholder="e.g. Car loan payments"
                     value="${escapeHtml(draft.setAsideFor)}" oninput="setupDraftField('setAsideFor', this.value)">` : ""}
             ${draft.role === "debt" ? `
-                <label class="setup-flabel" for="setupDebtKind">Kind</label>
+                <label class="setup-flabel" for="setupDebtKind">${labelWithHelp("Kind", "accountCategory")}</label>
                 <select id="setupDebtKind" class="setup-input" onchange="setupDraftField('debtKind', this.value)">
                     ${DEBT_KINDS.map(kind => `<option ${kind === draft.debtKind ? "selected" : ""}>${kind}</option>`).join("")}
                 </select>` : ""}
@@ -623,11 +623,11 @@ function renderSetupIncome() {
                 <div><label class="setup-flabel" for="setupBillDue">Due day</label>
                     <input id="setupBillDue" class="setup-input" type="number" min="1" max="31" inputmode="numeric" placeholder="1 to 31" value="${escapeHtml(draft.dueDay)}" oninput="setupBillField('dueDay', this.value)"></div>
             </div>
-            ${payable.length ? `<label class="setup-flabel" for="setupBillAccount">Paid from</label>
+            ${payable.length ? `<label class="setup-flabel" for="setupBillAccount">${labelWithHelp("Paid from", "whichAccount")}</label>
             <select id="setupBillAccount" class="setup-input" onchange="setupBillField('accountId', this.value)">
                 ${payable.map(account => `<option value="${escapeHtml(account.accountId)}" ${account.accountId === draft.accountId ? "selected" : ""}>${escapeHtml(account.name)}</option>`).join("")}
             </select>` : ""}
-            ${categories.length ? `<label class="setup-flabel" for="setupBillCategory">Category</label>
+            ${categories.length ? `<label class="setup-flabel" for="setupBillCategory">${labelWithHelp("Category", "category")}</label>
             <select id="setupBillCategory" class="setup-input" onchange="setupBillField('category', this.value)">
                 ${categories.map(cat => `<option ${cat.categoryName === draft.category ? "selected" : ""}>${escapeHtml(cat.categoryName)}</option>`).join("")}
             </select>` : ""}
@@ -643,14 +643,14 @@ function renderSetupIncome() {
         <label class="setup-flabel" for="setupTakeHome">Monthly take-home pay</label>
         <div class="setup-input-wrap"><span class="setup-pre">₱</span><input id="setupTakeHome" class="setup-input" type="text" inputmode="decimal" placeholder="0"
             value="${setupMoneyInput(income.takeHome)}" oninput="setupIncome('takeHome', this.value)"><span class="setup-suf">after tax</span></div>
-        <div class="setup-flabel">You're paid</div>
+        <div class="setup-flabel">${labelWithHelp("You're paid", "payFrequency")}</div>
         ${renderSegment("frequency", [["monthly", "Once a month"], ["twice", "Twice a month"]], income.frequency)}
         <div class="setup-flabel">${income.frequency === "twice" ? "Paydays (day of the month)" : "Payday (day of the month)"}</div>
         <div class="setup-two">
             <input class="setup-input" type="number" min="1" max="31" inputmode="numeric" aria-label="First payday" value="${income.paydays[0]}" oninput="setupIncome('payday0', this.value)">
             ${income.frequency === "twice" ? `<input class="setup-input" type="number" min="1" max="31" inputmode="numeric" aria-label="Second payday" value="${income.paydays[1]}" oninput="setupIncome('payday1', this.value)">` : "<span></span>"}
         </div>
-        <div class="setup-flabel">How steady is your income?</div>
+        <div class="setup-flabel">${labelWithHelp("How steady is your income?", "incomeStability")}</div>
         ${renderSegment("stability", Object.entries(INCOME_STABILITY).map(([key, meta]) => [key, meta.label]), income.stability)}
         <div class="setup-sh"><span>Monthly bills</span><span class="setup-sh-right">${formatCurrencyWhole(total)}${share ? ` · ${share}% of pay` : ""}</span></div>
         <div class="setup-bills">${bills || `<p class="setup-m" style="padding:10px 0">No bills yet. Add rent, utilities and loan payments so the advisor keeps cash for them.</p>`}</div>
@@ -790,17 +790,17 @@ function renderSetupProfile() {
 
     return `
         <h1 class="setup-h1">How you manage money</h1>
-        <div class="setup-flabel">Comfort with investment ups and downs</div>
+        <div class="setup-flabel">${labelWithHelp("Comfort with investment ups and downs", "investingStyle")}</div>
         <div class="setup-opts">${risk}</div>
         <p class="setup-m" style="margin-top:6px">Yearly return the advisor assumes in projections.</p>
         <div class="setup-two">
-            <div><div class="setup-flabel">People who rely on you</div>
+            <div><div class="setup-flabel">${labelWithHelp("People who rely on you", "dependents")}</div>
                 <div class="setup-stepper">
                     <button type="button" aria-label="Fewer" onclick="setupProfileChoice('dependents', -1)">${icon("minus")}</button>
                     <span>${profile.dependents}</span>
                     <button type="button" aria-label="More" onclick="setupProfileChoice('dependents', 1)">${icon("plus")}</button>
                 </div></div>
-            <div><div class="setup-flabel">Safety cushion</div>
+            <div><div class="setup-flabel">${labelWithHelp("Safety cushion", "emergencyCushion")}</div>
                 <div class="setup-stepper">
                     <button type="button" aria-label="Fewer months" onclick="setupProfileChoice('reserve', -1)">${icon("minus")}</button>
                     <span>${months} mo</span>
@@ -809,7 +809,7 @@ function renderSetupProfile() {
         </div>
         <div class="setup-hint">${icon("info")}<span>We suggest ${suggested} months of expenses: ${escapeHtml(reason)}.
             ${profile.reserveMonths && profile.reserveMonths !== suggested ? ` <button type="button" class="setup-link inline" onclick="setupProfileChoice('useSuggested')">Use ${suggested} months</button>` : ""}</span></div>
-        <div class="setup-flabel" style="margin-top:20px">Rank what matters most after safety</div>
+        <div class="setup-flabel" style="margin-top:20px">${labelWithHelp("Rank what matters most after safety", "spareCashSplit")}</div>
         <div class="setup-rank lock">${icon("lock")}<span class="setup-rank-label">Safety cushion always comes first</span></div>
         ${ranks}`;
 }
