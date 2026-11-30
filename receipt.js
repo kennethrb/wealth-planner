@@ -1364,6 +1364,27 @@ function markReceiptFieldChecked(id) {
     setReceiptFieldDoubt(id, !filled);
 }
 
+// Refills the Category list (after a category is added from
+// Manage Categories), keeping what was chosen.
+function refreshReceiptCategories() {
+    const current = document.getElementById("ocrCategory")?.value || "";
+    fillReceiptSelect(
+        "ocrCategory",
+        getReceiptExpenseCategories().map(name => ({ value: name, label: name })),
+        current,
+        "Choose a category"
+    );
+}
+
+// A category just added from Manage Categories, picked here.
+function pickReceiptCategory(name) {
+    refreshReceiptCategories();
+    const select = document.getElementById("ocrCategory");
+    if (!select) return;
+    select.value = name;
+    markReceiptFieldChecked("ocrCategory");
+}
+
 function showReceiptReview(parsed, { skipped = false } = {}) {
     receiptState.parsed = parsed;
     const suggestion = suggestReceiptDetails(parsed);

@@ -455,3 +455,38 @@ test("only part of a store's name read: the full name you used before is filled 
     assert.equal(s.categoryName, "Shopping");
     assert.equal(s.source.category, "history");
 });
+
+test("Scan Receipt has Manage Categories under Category; a new category is picked in the scan form", async () => {
+    const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+    const review = html.slice(html.indexOf('id="ocrCategory"'), html.indexOf('id="ocrAccount"'));
+    assert.match(review, /onclick="openCategoryManagerModal\(\)"[\s\S]*Manage Categories/);
+
+    const sb = await open();
+    // The scan sheet is open (its "show" class is on).
+    sb.elements.receiptModal = { ...sb.run(`document.getElementById("receiptModal")`), classList: {
+        add() {}, remove() {}, toggle() {}, contains: name => name === "show" } };
+    sb.run(`showReceiptReview(parseReceiptText(${JSON.stringify(SLIPS["executive-optical.jpg"])}))`);
+    sb.run(`document.getElementById("txBudgetType").value = "Income"; openCategoryManagerModal()`);
+    assert.equal(sb.get("categoryManagerContext"), "receipt");
+    assert.match(sb.elements.categoryManagerList.innerHTML, /<option value="Expense" selected>/, "a receipt is always an expense");
+
+    fill(sb, { quickCategoryName: "Eyewear", quickCategoryType: "Expense", ocrAccount: "ACC_SBC" });
+    // The Sheet now answers with the new category.
+    sb.context.fetch = async (url, options) => {
+        sb.apiCalls.push({ url, options });
+        const body = JSON.parse(options.body);
+        const data = body.action === "getAllData"
+            ? { ...household(), categories: [...household().categories, { categoryName: "Eyewear", budgetType: "Expense" }] }
+            : { success: true };
+        const text = JSON.stringify(data);
+        return { ok: true, text: async () => text, json: async () => JSON.parse(text) };
+    };
+    await sb.run("createQuickCategory()");
+    const call = sb.apiCalls.map(c => JSON.parse(c.options.body)).find(b => b.action === "addCategory");
+    assert.equal(call.categoryName, "Eyewear");
+    assert.equal(call.budgetType, "Expense");
+    assert.equal(call.preferredFundingSource, "ACC_SBC", "paid from the account chosen on the scan");
+    assert.match(sb.elements.ocrCategory.innerHTML, /Eyewear/);
+    assert.equal(sb.elements.ocrCategory.value, "Eyewear");
+    assert.equal(sb.elements.ocrCategoryTag.textContent, "", "no longer marked Choose");
+});
