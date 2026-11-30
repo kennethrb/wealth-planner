@@ -17,6 +17,13 @@ Script backend over Google Sheets.
 - Activity with the running balance after each entry, grouped by day
 - Account, bill and activity detail sheets (label and value rows)
 - Quick actions: add expense, pay bill, log income, ask the advisor
+- Scan Receipt: the receipt is read on the phone (Tesseract, free and
+  open source; the photo is never uploaded), then amount, store, date,
+  category and account are shown for checking before anything is saved.
+  Reads shop receipts and BDO-style card terminal slips; the card's last
+  4 digits pick the account
+- Real interest rates for each credit card and loan (a month or a year),
+  used by the Debt Reduction card and Ask the advisor debt answers
 - Hide every amount with one tap, and light or dark appearance that
   follows the phone
 - TEST and PERSONAL data modes (in Profile & Settings)
@@ -37,6 +44,8 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
 - `preferences.js`: display choices kept on this device (light / dark /
   auto appearance, hidden balances, display name)
 - `settings.js`: the Profile & Settings page opened from the initials
+- `receipt.js`: Scan Receipt (reading rules, review step, save)
+- `debtRates.js`: card and loan interest rates (kept on this device)
 - `accounts.js`, `goals.js`, `transactions.js`, `bills.js`, `dashboard.js`: screens
 - `intelligence.js` and `*Engine.js`: decision engines
 - `*.config.js` and `config.js`: all business policy, combined into `CONFIG`
@@ -84,6 +93,8 @@ pull request so the check stays green.
 - Spreadsheet IDs are kept in Script Properties, not in this repo.
 - `BASE_URL` stays in `api.js` because every browser running the app needs it.
   The access key is what keeps the data private.
+- Interest rates and card last 4 digits are kept on the device only
+  (localStorage), never the full card number and never sent to the Sheet.
 
 ## IDs
 

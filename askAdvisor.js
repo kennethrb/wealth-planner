@@ -853,8 +853,7 @@ function answerGoalTiming(ask) {
 // ---------- 4. Debt payoff ----------
 
 function getAskDebtRate(account) {
-    const policy = CONFIG.opportunity.debtReduction;
-    return isCreditCardAccount(account) ? policy.cardMonthlyRate : policy.loanMonthlyRate;
+    return getDebtRate(account).monthlyRate;
 }
 
 // Months to clear a balance at a fixed monthly payment, and the
@@ -900,6 +899,31 @@ function getAskDebtPayment(account) {
     return roundMoney(sumAskAmounts(paid) / Math.max(1, months));
 }
 
+// Why this debt goes first, in one or two sentences.
+function getAskFirstReason(first, debts) {
+    const info = getDebtRate(first);
+    const tail = " Keep paying the minimum on the others and put extra here.";
+    const others = debts.filter(a => a !== first);
+    const tied = others.some(a => getDebtRate(a).monthlyRate === info.monthlyRate);
+    if (!info.estimated) {
+        return `It charges the most, ${info.label}.${tail}`;
+    }
+    if (info.isCard) {
+        return `Cards charge the most, about ${info.label}.` +
+            (tied ? " It's also the one you owe most on." : "") + tail;
+    }
+    return `It's your largest loan.${tail}`;
+}
+
+function getAskRatesNote(debts) {
+    const missing = debts.filter(a => getDebtRate(a).estimated);
+    if (!missing.length) return "Uses the rates you saved in Accounts.";
+    if (missing.length === debts.length) {
+        return "Uses typical rates: 3% a month for cards and 9% a year for loans. Add each one's real rate in Accounts for an exact answer.";
+    }
+    return `Uses your saved rates, and a typical rate for ${missing.map(getAccountLabel).join(", ")}. Add ${missing.length === 1 ? "its" : "their"} real rate in Accounts.`;
+}
+
 function answerDebt(ask) {
     const debts = getAskDebts();
     if (!debts.length) {
@@ -914,21 +938,18 @@ function answerDebt(ask) {
 
     if (/\bwhich\b|\bfirst\b/.test(ask.q) && !ask.debt) {
         const first = getDebtToPayFirst();
-        const isCard = isCreditCardAccount(first);
-        const rate = getAskDebtRate(first);
         return askAnswer(AskType.DEBT, {
             tone: "info",
             badge: `${askMoney(getAccountBalance(first))} owed`,
             title: `Pay ${getAccountLabel(first)} first.`,
-            body: isCard
-                ? `Cards charge the most, about ${formatPercent(rate)} a month. Keep paying the minimum on the others and put extra here.`
-                : `It's your largest loan. Keep paying the minimum on the others and put extra here.`,
+            body: getAskFirstReason(first, debts),
             facts: debts.slice(0, 4).map(account => ({
                 label: getAccountLabel(account),
                 value: askMoney(getAccountBalance(account)),
+                note: `${getDebtRate(account).label}${getDebtRate(account).estimated ? " (typical)" : ""}`,
                 tone: account === first ? "info" : ""
             })),
-            note: "Rates aren't stored yet, so this uses a typical card rate of 3% a month and a loan rate of 9% a year, like the Debt Reduction card.",
+            note: getAskRatesNote(debts),
             readAs: ["Debt payoff", "Which first"],
             followUps: [{ text: `How long to pay off ${getAccountLabel(first)}?`, ask: `How long to pay off ${getAccountLabel(first)}?` }]
         });
@@ -958,9 +979,7 @@ function answerDebt(ask) {
     }
 
     const isCard = isCreditCardAccount(account);
-    const rateNote = isCard
-        ? `Assumes a typical card rate of ${formatPercent(rate)} a month, since card rates aren't stored yet. Same assumption as the Debt Reduction card.`
-        : `Assumes a typical loan rate of ${formatPercent(rate * 12)} a year, since loan rates aren't stored yet. Same assumption as the Debt Reduction card.`;
+    const rateNote = describeDebtRate(account);
     const today = getAskPayoff(owed, rate, payment);
     const step = payment >= 5000 ? 1000 : 500;
     const options = [...new Set([
@@ -1337,6 +1356,7 @@ function renderAskFacts(facts) {
         <div class="opp-fact">
             <div class="opp-fact-label">${escapeHtml(f.label)}</div>
             <div class="opp-fact-value${f.tone ? ` ask-tone-${f.tone}` : ""}">${escapeHtml(f.value)}</div>
+            ${f.note ? `<div class="opp-fact-note">${escapeHtml(f.note)}</div>` : ""}
         </div>`).join("")}</div>`;
 }
 

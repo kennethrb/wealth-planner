@@ -22,7 +22,8 @@ Recommendation First, One Fact → One Owner → One Source of Truth.
 - Ask the advisor (askAdvisor.js): smart rules, no AI. Reads affordability,
   spending, goal and reserve timing, debt payoff, what-if, cash and payday,
   and next-step questions and answers from the same engines as the cards
-- Receipt OCR prototype (not part of this roadmap)
+- Scan Receipt with a check-before-saving step (receipt.js)
+- Real card and loan interest rates (debtRates.js), typical rate only when blank
 
 ---
 

@@ -18,7 +18,7 @@ const vm = require("vm");
 const ROOT = path.join(__dirname, "..");
 
 // Script order copied from index.html (browser-only extras such
-// as the receipt OCR prototype are left out).
+// as the QA panel are left out).
 const SCRIPTS = [
     "api.js",
     "protection.config.js",
@@ -39,6 +39,7 @@ const SCRIPTS = [
     "recommendationRanking.js",
     "opportunityEngine.js",
     "opportunityCatalog.js",
+    "debtRates.js",
     "opportunityDetectors.js",
     "opportunityRanking.js",
     "monthlyWealthPlanEngine.js",
@@ -52,6 +53,7 @@ const SCRIPTS = [
     "dashboard.js",
     "opportunityCards.js",
     "setup.js",
+    "receipt.js",
     "qa-utils.js",
     "app.js"
 ];
