@@ -32,6 +32,7 @@ const SCRIPTS = [
     "monthlyPlan.config.js",
     "config.js",
     "profile.js",
+    "demoProfile.js",
     "icons.js",
     "utils.js",
     "scrollLock.js",

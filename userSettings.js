@@ -13,6 +13,9 @@
  * The storage names below are the same ones used before this
  * file existed, so nothing already saved on a phone is lost.
  *
+ * demoProfile is the fictional demo person's profile
+ * (demoProfile.js), used only while Test data is on.
+ *
  * Kept OUT on purpose (they belong to this device, not to the
  * person): the access key and the instant-start copy of the
  * Sheet (api.js, app.js), and the Personal/Test data switch.
@@ -26,6 +29,7 @@
 
 const USER_SETTINGS = {
     profile: "wpProfile",
+    demoProfile: "wpDemoProfile",
     debtRates: "wpDebtRates",
     receiptCards: "wpReceiptCards",
     receiptStores: "wpReceiptStores",

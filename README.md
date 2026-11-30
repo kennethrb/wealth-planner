@@ -55,6 +55,8 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
 - `intelligence.js` and `*Engine.js`: decision engines
 - `*.config.js` and `config.js`: all business policy, combined into `CONFIG`
 - `Code.gs`: Apps Script backend
+- `DemoData.gs`: the demo data (a second Apps Script file next to
+  `Code.gs`); `demoProfile.js`: the matching "Load demo profile"
 - `qa.js`, `qa-utils.js`: in-browser QA checks
 - `tests/`: automated scenario tests (see below)
 
@@ -86,6 +88,34 @@ pull request so the check stays green.
 3. Paste `Code.gs` into Apps Script and deploy it as a web app.
 4. Set `BASE_URL` in `api.js` to the web app URL.
 5. Open `index.html`.
+
+## Demo data (for screenshots and demos)
+
+`DemoData.gs` fills the TEST spreadsheet with Miguel Reyes, a
+fictional 32-year-old operations manager in BGC who takes home
+₱120,000 a month: 10 accounts (payroll, GCash, emergency fund,
+travel fund, MP2, index fund, two credit cards, a car loan), 9
+bills, 4 goals, six months of everyday spending at Philippine
+shops, past advisor results and past monthly plans. Dates count
+back from the day it runs, so it never looks stale.
+
+It only ever writes to the sheet in `TEST_SPREADSHEET_ID`, and stops
+without changing anything if that is missing or is the same sheet
+as `PERSONAL_SPREADSHEET_ID`.
+
+1. In the app: Profile & Settings, turn on **Use test data**, tap
+   **Load demo profile** (once per phone or computer). This sets
+   Miguel's money profile, card interest rates and card last 4
+   digits for Test data only; your own profile is not touched.
+2. In Apps Script, add `DemoData.gs` as its own file next to
+   `Code.gs`, then run one of:
+   - `resetDemoData`: reserve full; Pay off a card, Invest and
+     Complete a goal cards
+   - `resetDemoDataWithBonus`: the same plus 13th month pay from 3
+     days ago (Windfall card)
+   - `resetDemoDataBuildingReserve`: emergency fund still being
+     built (Protection Gap card)
+3. Refresh the app.
 
 ## Privacy
 

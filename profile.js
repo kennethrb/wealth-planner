@@ -165,8 +165,16 @@ function applyProfileToConfig(profile) {
 
 // ---------- Storage (this device only) ----------
 
+// In Test data, a loaded demo profile (demoProfile.js) stands in
+// for yours, which stays saved and untouched.
+function getProfileSettingName() {
+    return typeof isDemoProfileActive === "function" && isDemoProfileActive()
+        ? "demoProfile"
+        : "profile";
+}
+
 function getSavedProfile() {
-    return readUserSettingObject("profile", null);
+    return readUserSettingObject(getProfileSettingName(), null);
 }
 
 function hasSavedProfile() {
@@ -175,13 +183,13 @@ function hasSavedProfile() {
 
 function saveProfile(profile) {
     const clean = { ...profile, version: PROFILE_VERSION, updatedAt: new Date().toISOString() };
-    writeUserSettingObject("profile", clean);
+    writeUserSettingObject(getProfileSettingName(), clean);
     applyProfileToConfig(clean);
     return clean;
 }
 
 function clearProfile() {
-    removeUserSetting("profile");
+    removeUserSetting(getProfileSettingName());
     applyProfileToConfig(null);
 }
 

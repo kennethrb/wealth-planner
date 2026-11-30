@@ -199,6 +199,8 @@ function watchMoneyText() {
 // ---------- Name and initials ----------
 
 function getDisplayName() {
+    const demoName = typeof getDemoDisplayName === "function" ? getDemoDisplayName() : "";
+    if (demoName) return demoName;
     return readPref(PREF_KEYS.displayName, DEFAULT_DISPLAY_NAME).trim() || DEFAULT_DISPLAY_NAME;
 }
 
