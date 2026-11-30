@@ -72,9 +72,11 @@ async function runIntelligenceQA() {
         }
 
         // --- DI-006: Wealth Sweep Automation Assertions ---
-        const expectedDebtSweep = excess * 0.20;
-        const expectedEmergencySweep = excess * 0.10;
-        const expectedInvestmentSweep = excess * 0.70;
+        // One shared split (getSpareCashSplit); no emergency share.
+        const expectedSplit = getSpareCashSplit(window.qaSweep.excessCash);
+        const expectedDebtSweep = expectedSplit.debtReduction;
+        const expectedEmergencySweep = 0;
+        const expectedInvestmentSweep = expectedSplit.investments;
         
         assertMetric("Wealth Sweep (Debt)", window.qaSweep.debtSweep, expectedDebtSweep);
         assertMetric("Wealth Sweep (Emergency)", window.qaSweep.emergencySweep, expectedEmergencySweep);

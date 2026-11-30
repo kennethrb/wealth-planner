@@ -212,12 +212,15 @@ test("emergency reserve: one 6-month rule shared by every engine", async () => {
 
 test("emergency reserve: a protected emergency account counts toward the target", async () => {
     // 200,000 everyday cash + 300,000 protected emergency fund
-    // against a 318,000 target: met, and 182,000 is spare.
+    // against a 318,000 target: met. Spare is 200,000 minus the
+    // 43,000 of bills due before payday minus the 18,000 of the
+    // reserve that the protected account doesn't cover (larger
+    // than the 8,600 safety buffer): 139,000.
     const sb = await open("protectedEmergencyAccount");
     const position = sb.get("getCapitalPosition()");
     assert.equal(position.bufferTarget, 318000);
     assert.equal(position.bufferShortfall, 0);
-    assert.equal(position.excessCash, 182000);
+    assert.equal(position.excessCash, 139000);
 });
 
 test("no debt: never suggests paying down debt", async () => {
@@ -226,7 +229,7 @@ test("no debt: never suggests paying down debt", async () => {
     assert.equal(sb.get("getCapitalAllocationPlan().debtAllocation"), 0);
     assert.ok(!sb.get("getCapitalAllocationRecommendation().map(r => r.category)").includes("Debt Reduction"));
     assert.doesNotMatch(text(sb, "monthlyWealthActionPlan"), /debt payoff/i);
-    assert.match(text(sb, "cashFlowCommandCenter"), /Debt Reduction ₱0(?![\d.,])/);
+    assert.match(text(sb, "cashFlowCommandCenter"), /Reduce Debt ₱0(?![\d.,])/);
 });
 
 test("with debt: part of spare cash still goes to debt", async () => {

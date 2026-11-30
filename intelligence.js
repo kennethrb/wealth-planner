@@ -144,12 +144,49 @@ function getCapitalPosition() {
             bufferTarget - reserveTotal
         );
 
-    // Everyday cash left over once the 6-month target is met.
-    const excessCash =
+    // Spare cash: the ONE figure every card uses for money that
+    // can go to goals, investments or debt (Payday Plan, Cash Flow
+    // Command Center, Wealth Sweep, Action Plan, advisor tile).
+    // It is everyday cash after everything that must stay put:
+    //   - bills due before payday (not covered by a set-aside account)
+    //   - protected goal money sitting in everyday cash
+    //   - the larger of the pay-cycle safety buffer and the part of
+    //     the 6-month reserve that protected accounts don't hold yet
+    // Emergency-goal money in everyday cash already counts toward
+    // the reserve, so it isn't held back twice. Spare cash is never
+    // more than Safe-To-Spend, which leaves out the 6-month reserve.
+    const billsBeforePayday =
+        protection.protectedObligations;
+
+    const safetyBuffer =
+        protection.protectedBuffer;
+
+    const protectedGoalMoney =
+        protection.strategicProtection;
+
+    const emergencyGoalMoneyInCash =
+        (appData.goals || [])
+            .filter(goal =>
+                String(goal.protectionRole || "").toUpperCase() === "EMERGENCY" &&
+                getGoalLifecycleState(goal) !== "ARCHIVED" &&
+                isGoalMoneyInAvailableCash(goal)
+            )
+            .reduce((sum, goal) => sum + getGoalCurrent(goal), 0);
+
+    const reserveStillNeeded =
         Math.max(
             0,
-            protection.totalCash -
-            Math.max(0, bufferTarget - protectedReserve)
+            bufferTarget - protectedReserve - emergencyGoalMoneyInCash
+        );
+
+    const heldBack =
+        billsBeforePayday +
+        protectedGoalMoney +
+        Math.max(safetyBuffer, reserveStillNeeded);
+
+    const excessCash =
+        roundMoney(
+            Math.max(0, protection.totalCash - heldBack)
         );
 
     return {
@@ -166,6 +203,16 @@ function getCapitalPosition() {
         reserveTotal,
 
         bufferShortfall,
+
+        billsBeforePayday,
+
+        safetyBuffer,
+
+        protectedGoalMoney,
+
+        reserveStillNeeded,
+
+        heldBack,
 
         excessCash,
 
@@ -200,11 +247,10 @@ function getOpportunityCapital() {
     const surplus =
         capitalPosition.excessCash;
     
+    // No extra haircut: the reserve, buffer and bills are already
+    // held back, so the deployable amount IS spare cash.
     const opportunity =
-        surplus > 0
-            ? surplus *
-              CONFIG.capitalAllocationDomain.opportunityAllocation.reserveRatio
-            : 0;
+        surplus;
     return {
         availableCash,
         remainingBills,
@@ -253,46 +299,88 @@ function hasDebt() {
     return getTotalDebt() > 0;
 }
 
-// Splits an amount by CONFIG weights. With no debt to pay, the
-// debt share goes to investing instead of to a debt that
-// doesn't exist.
-function splitWithoutPhantomDebt(weights, debtKey, investKey) {
-    if (hasDebt()) {
-        return { ...weights };
-    }
+// Spare cash and where it goes, in one place. Every card that
+// shows spare cash or splits it reads this, so the numbers agree.
+function getSpareCash() {
+    const position = getCapitalPosition();
     return {
-        ...weights,
-        [investKey]: Number(weights[investKey] || 0) + Number(weights[debtKey] || 0),
-        [debtKey]: 0
+        amount: position.excessCash,
+        everydayCash: position.availableCash,
+        billsBeforePayday: position.billsBeforePayday,
+        safetyBuffer: position.safetyBuffer,
+        protectedGoalMoney: position.protectedGoalMoney,
+        reserveStillNeeded: position.reserveStillNeeded,
+        heldBack: position.heldBack,
+        reserveTargetMet: position.bufferShortfall === 0,
+        split: getSpareCashSplit(position.excessCash)
     };
 }
 
+// Goals that still need money.
+function hasGoalsToFund() {
+    return (appData.goals || []).some(goal =>
+        getGoalLifecycleState(goal) === "ACTIVE" &&
+        getGoalCurrent(goal) < Number(goal.target || 0)
+    );
+}
+
+// Splits spare cash by CONFIG.capitalAllocationDomain.spareCashSplit.
+// A share with nowhere to go (no debt, no goal to fund) moves to
+// investments. Pesos are rounded to the centavo and investments
+// takes the remainder, so the parts always add up to the total.
+function getSpareCashSplit(amount) {
+    const base = Math.max(0, Number(amount || 0));
+    const weights = { ...CONFIG.capitalAllocationDomain.spareCashSplit };
+    if (!hasDebt()) {
+        weights.investments += weights.debtReduction;
+        weights.debtReduction = 0;
+    }
+    if (!hasGoalsToFund()) {
+        weights.investments += weights.goals;
+        weights.goals = 0;
+    }
+    const goals = roundMoney(base * weights.goals);
+    const debtReduction = roundMoney(base * weights.debtReduction);
+    const investments = roundMoney(base - goals - debtReduction);
+    return { total: roundMoney(base), goals, debtReduction, investments, weights };
+}
+
+// The split rows, rendered the same way on every card.
+function renderSpareCashSplit(split, options = {}) {
+    const rows = [
+        { iconName: "target", label: "Fund Goals", amount: split.goals },
+        { iconName: "credit-card", label: "Reduce Debt", amount: split.debtReduction },
+        { iconName: "trending-up", label: "Invest", amount: split.investments }
+    ];
+    const heading = options.heading === false
+        ? ""
+        : `<h3>${icon("coins")} Where Spare Cash Goes</h3>`;
+    return `
+        <div class="spare-cash-split">
+            ${heading}
+            ${rows.map((row, index) => `
+            <div class="metric-row">
+                <span>${icon(row.iconName)} ${options.numbered ? `${index + 1}. ` : ""}${row.label}</span>
+                <strong>${formatCurrencyWhole(row.amount)}</strong>
+            </div>`).join("")}
+            <div class="metric-row">
+                <span>Spare Cash</span>
+                <strong>${formatCurrencyWhole(split.total)}</strong>
+            </div>
+        </div>
+    `;
+}
+
 function getCapitalAllocationPlan() {
-    const opportunity = getOpportunityCapital().opportunity;
-    const allocationBase = Math.max(0, opportunity);
-    const weights =
-        splitWithoutPhantomDebt(
-            CONFIG.capitalAllocationDomain.capitalAllocation,
-            "debtReduction",
-            "investments"
-        );
+    const spare = getSpareCash();
     return {
-        opportunity: allocationBase,
-        emergencyAllocation:
-            allocationBase *
-            weights.emergencyFund,
-        
-        debtAllocation:
-            allocationBase *
-            weights.debtReduction,
-        
-        goalAllocation:
-            allocationBase *
-            weights.goals,
-        
-        investmentAllocation:
-            allocationBase *
-            weights.investments
+        opportunity: spare.amount,
+        // Spare cash only exists once the 6-month reserve is met,
+        // so none of it is sent to the emergency fund.
+        emergencyAllocation: 0,
+        debtAllocation: spare.split.debtReduction,
+        goalAllocation: spare.split.goals,
+        investmentAllocation: spare.split.investments
     };
 }
 
@@ -2011,74 +2099,9 @@ function loadPaydayPlan() {
 
             <h2>${icon("coins")} Payday Plan</h2>
 
-            <div class="metric-row">
-                <span>Deployable Capital</span>
-                <strong>
-                    ${formatCurrencyWhole(
-                        plan.opportunityCapital
-                    )}
-                </strong>
-            </div>
-
-            <hr>
-
             <h3>${icon("star")} Recommended Execution Order</h3>
 
-            <div class="advisor-action">
-                <div class="action-title">
-                    1️⃣ Fund Emergency Reserve
-                </div>
-                <div class="allocation-row">
-                    <span>Amount</span>
-                    <strong>
-                        ${formatCurrencyWhole(
-                            plan.emergencyFund
-                        )}
-                    </strong>
-                </div>
-            </div>
-
-            <div class="advisor-action">
-                <div class="action-title">
-                    2️⃣ Reduce Debt
-                </div>
-                <div class="allocation-row">
-                    <span>Amount</span>
-                    <strong>
-                        ${formatCurrencyWhole(
-                            plan.debtReduction
-                        )}
-                    </strong>
-                </div>
-            </div>
-
-            <div class="advisor-action">
-                <div class="action-title">
-                    3️⃣ Fund Goals
-                </div>
-                <div class="allocation-row">
-                    <span>Amount</span>
-                    <strong>
-                        ${formatCurrencyWhole(
-                            plan.goals
-                        )}
-                    </strong>
-                </div>
-            </div>
-
-            <div class="advisor-action">
-                <div class="action-title">
-                    4️⃣ Invest Remaining Capital
-                </div>
-                <div class="allocation-row">
-                    <span>Amount</span>
-                    <strong>
-                        ${formatCurrencyWhole(
-                            plan.investments
-                        )}
-                    </strong>
-                </div>
-            </div>
+            ${renderSpareCashSplit(getSpareCashSplit(plan.opportunityCapital), { heading: false, numbered: true })}
 
             <hr>
 
@@ -3190,12 +3213,10 @@ async function loadFundingOptimizationAdvisor() {
                 excessCash,
 
             goalAllocation:
-                excessCash *
-                CONFIG.capitalAllocationDomain.idleCashAllocation.goals,
+                getSpareCashSplit(excessCash).goals,
 
             investAllocation:
-                excessCash *
-                CONFIG.capitalAllocationDomain.idleCashAllocation.investments,
+                getSpareCashSplit(excessCash).investments,
 
             message:
                 "Idle capital available for future deployment."
@@ -3953,30 +3974,21 @@ async function loadWealthSweep() {
     const excessCash =
         capital.excessCash;
 
-    const sweepWeights =
-        splitWithoutPhantomDebt(
-            CONFIG.investmentsDomain.wealthSweep,
-            "debt",
-            "investment"
-        );
+    // Same split as Payday Plan and Cash Flow Command Center.
+    const split =
+        getSpareCashSplit(excessCash);
 
     const debtSweep =
-        roundMoney(
-            excessCash *
-            sweepWeights.debt
-        );
+        split.debtReduction;
 
-    const emergencySweep =
-        roundMoney(
-            excessCash *
-            sweepWeights.emergency
-        );
+    const goalSweep =
+        split.goals;
+
+    // The 6-month reserve is already met before anything is spare.
+    const emergencySweep = 0;
 
     const investmentSweep =
-        roundMoney(
-            excessCash *
-            sweepWeights.investment
-        );
+        split.investments;
 
     const estimated3YrReturn =
         investmentSweep *
@@ -4049,6 +4061,8 @@ async function loadWealthSweep() {
         excessCash,
 
         debtSweep,
+
+        goalSweep,
 
         emergencySweep,
 
@@ -4171,6 +4185,8 @@ async function loadWealthSweep() {
                 </p>
 
             </div>
+
+            ${renderSpareCashSplit(split)}
 
             <div class="advisor-action success">
 
@@ -4316,10 +4332,12 @@ async function loadMonthlyWealthActionPlan() {
         actions.push({
             priority: 2,
             badge: "Wealth Sweep",
-            title: `Deploy ${formatCurrencyWhole(excess)} Excess Cash`,
-            detail: debt > 0
-                ? `Allocate ${formatCurrencyWhole(invest)} to investments & ${formatCurrencyWhole(debt)} to debt payoff.`
-                : `Allocate ${formatCurrencyWhole(invest)} to investments.`,
+            title: `Deploy ${formatCurrencyWhole(excess)} Spare Cash`,
+            detail: "Allocate " + [
+                    window.qaSweep.goalSweep > 0 ? `${formatCurrencyWhole(window.qaSweep.goalSweep)} to goals` : "",
+                    invest > 0 ? `${formatCurrencyWhole(invest)} to investments` : "",
+                    debt > 0 ? `${formatCurrencyWhole(debt)} to debt payoff` : ""
+                ].filter(Boolean).join(", ") + ".",
             impact: `Estimated 3-Yr Return: +${formatCurrencyWhole(benefit)}`
         });
     }
@@ -4530,12 +4548,12 @@ async function loadCashFlowCommandCenter() {
     const requiredProtection = protection.requiredProtection;
     const protectionGap = protection.protectionGap;
 
+    // Same split as Payday Plan and Wealth Sweep.
     const deploymentSplit =
-        splitWithoutPhantomDebt(
-            CONFIG.cashFlowDomain.cashFlowDeployment,
-            "debtReduction",
-            "investments"
-        );
+        getSpareCashSplit(opportunity);
+
+    const reserveTargetMet =
+        getCapitalPosition().bufferShortfall === 0;
 
     let status;
     let recommendation;
@@ -4632,7 +4650,9 @@ async function loadCashFlowCommandCenter() {
                     PRIMARY DECISION
                 </div>
                 <p>
-                    Keep building your emergency reserve.
+                    ${reserveTargetMet
+                        ? "Hold your cash until payday."
+                        : "Keep building your emergency reserve."}
                 </p>
             </div>
 
@@ -4641,9 +4661,11 @@ async function loadCashFlowCommandCenter() {
                     ${icon("pin")} WHY NOW
                 </div>
                 <p>
-                    Bills due before payday are covered, but cash is
+                    ${reserveTargetMet
+                        ? "Your emergency reserve is met, but everyday cash is needed for bills due before payday and your safety buffer, so nothing is spare to deploy yet."
+                        : `Bills due before payday are covered, but cash is
                     below your ${CONFIG.protection.emergencyFundMonths}-month
-                    emergency target, so nothing is spare to deploy yet.
+                    emergency target, so nothing is spare to deploy yet.`}
                 </p>
             </div>
 
@@ -4861,7 +4883,7 @@ async function loadCashFlowCommandCenter() {
         <div class="hero-metric">
 
             <div class="hero-label">
-                Available Wealth Opportunity
+                Spare Cash
             </div>
 
             <div class="hero-value">
@@ -4878,35 +4900,7 @@ async function loadCashFlowCommandCenter() {
             Recommended Deployment Plan
         </h3>
 
-        <div class="metric-row">
-            <span>${icon("target")} Goals</span>
-            <strong>
-                ${formatCurrencyWhole(
-                    opportunity *
-                    deploymentSplit.goals
-                )}
-            </strong>
-        </div>
-
-        <div class="metric-row">
-            <span>${icon("trending-up")} Investments</span>
-            <strong>
-                ${formatCurrencyWhole(
-                    opportunity *
-                    deploymentSplit.investments
-                )}
-            </strong>
-        </div>
-
-        <div class="metric-row">
-            <span>${icon("credit-card")} Debt Reduction</span>
-            <strong>
-                ${formatCurrencyWhole(
-                    opportunity *
-                    deploymentSplit.debtReduction
-                )}
-            </strong>
-        </div>
+        ${renderSpareCashSplit(deploymentSplit, { heading: false })}
 
         <hr>
 
@@ -5007,7 +5001,7 @@ async function loadGoalFundingOptimizer() {
                     </div>
         
                     <div class="metric-row">
-                        <span>Deployable Capital</span>
+                        <span>Spare Cash</span>
                         <strong>
                             ${formatCurrencyWhole(opportunity)}
                         </strong>

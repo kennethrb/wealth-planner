@@ -68,7 +68,7 @@ function loadAssetAllocationAdvisor() {
             </div>
 
             <div class="metric-row">
-                <span>Excess Cash</span>
+                <span>Cash Above Target Mix</span>
                 <strong>
                     ${formatCurrency(
                         recommendation.excessCash
@@ -182,8 +182,8 @@ function getAdvisorThirdTile() {
         };
     }
     return {
-        label: "Can Deploy",
-        value: formatCurrencyWhole(getOpportunityCapital().opportunity),
+        label: "Spare Cash",
+        value: formatCurrencyWhole(getSpareCash().amount),
         note: "reserve target met",
         tone: "opportunity"
     };
@@ -290,6 +290,16 @@ function renderAdvisorDetailHints(executiveBrief, cycle, third) {
         `${formatCurrencyWhole(billsDue)} due before payday`);
     setHint("hint-bufferVsInvest",
         `${third.label}: ${third.value}`);
+
+    // One spare-cash figure, shown the same on every card that
+    // deploys it.
+    const spare = formatCurrencyWhole(getSpareCash().amount);
+    const spareHint = getSpareCash().amount > 0
+        ? `${spare} spare cash to put to work`
+        : "No spare cash yet";
+    setHint("hint-paydayPlan", spareHint);
+    setHint("hint-cashFlow", spareHint);
+    setHint("hint-wealthSweep", spareHint);
 }
 
 function loadAdvisorDashboard() {
