@@ -734,40 +734,83 @@ function getMonthlyWealthReview() {
 
 // ==================== RENDERING ====================
 
-const AdvisorStatusIcon = {
-    COMPLETED: "circle-check",
-    DEFERRED: "clock",
-    IGNORED: "circle-x",
-    PENDING: "circle"
+// How a result reads: green only when the advice helped, amber
+// when things moved the wrong way, grey when nothing changed.
+const AdvisorResultTone = {
+    IMPROVED: "good",
+    WORSENED: "bad",
+    NO_CHANGE: "flat"
 };
 
-function renderAdvisorStatusBadge(status) {
+const AdvisorResultIcon = {
+    IMPROVED: "trending-up",
+    WORSENED: "trending-down",
+    NO_CHANGE: "minus"
+};
 
-    const safeStatus =
-        AdvisorStatusIcon[status] ? status : AdvisorMemoryStatus.PENDING;
+// What each answer is called on screen, matching the
+// Done / Later / Skip buttons on the advisor card.
+const AdvisorStatusWord = {
+    COMPLETED: "Done",
+    DEFERRED: "Later",
+    IGNORED: "Skipped",
+    PENDING: "Open"
+};
 
-    return `<span class="advisor-status-badge advisor-status-${safeStatus.toLowerCase()}">
-        ${icon(AdvisorStatusIcon[safeStatus], "ico-sm")} ${safeStatus}
-    </span>`;
+function formatSignedWhole(value) {
+
+    const amount = Math.round(Number(value || 0));
+
+    if (amount === 0) return formatCurrencyWhole(0);
+
+    return `${amount > 0 ? "+" : "−"}${formatCurrencyWhole(Math.abs(amount))}`;
 }
 
-function renderAdvisorStatusSelect(record, options) {
+// Short, whole-peso version of describeComparison for the card
+// (the saved outcome text keeps the full wording).
+function describeComparisonShort(comparison) {
 
-    const labels = {
-        COMPLETED: "Mark Completed",
-        DEFERRED: "Deferred",
-        IGNORED: "Ignored",
-        PENDING: "Reopen"
-    };
+    const change =
+        Math.round(comparison.metricChange) === 0
+            ? "unchanged"
+            : `${comparison.metricChange > 0 ? "up" : "down"} ${formatCurrencyWhole(Math.abs(comparison.metricChange))}`;
 
-    return `<div class="advisor-outcome-actions">
-        <select class="advisor-outcome-select"
-            onchange="if (this.value) { updateAdvisorStatus('${escapeHtml(record.recommendationId)}', this.value); }">
-            <option value="">${options.placeholder}</option>
-            ${options.statuses
-                .map(status => `<option value="${status}">${labels[status]}</option>`)
-                .join("")}
-        </select>
+    return `${comparison.metricLabel} ${change}` +
+        (comparison.outcomeMetric === "netWorth"
+            ? ""
+            : ` · net worth ${formatSignedWhole(comparison.wealthImpact)}`);
+}
+
+function renderAdvisorResultLine(result, text) {
+
+    const tone = AdvisorResultTone[result] || "flat";
+
+    return `<div class="rec-result rec-result-${tone}">
+        ${icon(AdvisorResultIcon[result] || "minus", "ico-sm")}
+        <span>${escapeHtml(text)}</span>
+    </div>`;
+}
+
+// Outline buttons, the same words as the advisor card.
+const AdvisorOutcomeButton = {
+    COMPLETED: { label: "Done", iconName: "check" },
+    DEFERRED: { label: "Later" },
+    IGNORED: { label: "Skip" },
+    PENDING: { label: "Undo" }
+};
+
+function renderAdvisorOutcomeButtons(record, statuses, className = "") {
+
+    const id = escapeHtml(record.recommendationId);
+
+    return `<div class="rec-actions ${className}">
+        ${statuses.map(status => {
+            const button = AdvisorOutcomeButton[status];
+            return `<button type="button" class="rec-action"
+                onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.${status})">
+                ${button.iconName ? icon(button.iconName, "ico-sm") : ""}${button.label}
+            </button>`;
+        }).join("")}
     </div>`;
 }
 
@@ -777,74 +820,116 @@ function renderOpenRecommendation(record, snapshot) {
     const comparison = compareWithBaseline(record, snapshot);
     const created = parseAdvisorDate(record.createdDate);
 
-    return `<div class="advisor-memory-item">
-        <div class="advisor-memory-title">${escapeHtml(record.recommendation)}</div>
-        <div class="advisor-memory-meta">
-            ${created ? `Recommended ${formatShortDate(created)}` : ""}
-            ${plan ? ` · Monthly Plan: ${plan.completedSteps}/${plan.totalSteps} steps` : ""}
-        </div>
-        ${comparison ? `<div class="advisor-outcome">So far: ${describeComparison(comparison)}</div>` : ""}
-        ${renderAdvisorStatusSelect(record, {
-            placeholder: "Select Outcome...",
-            statuses: [
-                AdvisorMemoryStatus.COMPLETED,
-                AdvisorMemoryStatus.DEFERRED,
-                AdvisorMemoryStatus.IGNORED
-            ]
-        })}
+    const meta = [
+        created ? `Recommended ${formatShortDate(created)}` : "",
+        plan ? `Monthly Plan ${plan.completedSteps} of ${plan.totalSteps} steps` : ""
+    ].filter(Boolean).join(" · ");
+
+    return `<div class="rec-item">
+        <div class="rec-title">${escapeHtml(record.recommendation)}</div>
+        ${meta ? `<div class="rec-meta">${meta}</div>` : ""}
+        ${comparison
+            ? renderAdvisorResultLine(comparison.outcomeResult, `So far: ${describeComparisonShort(comparison)}`)
+            : ""}
+        ${renderAdvisorOutcomeButtons(record, [
+            AdvisorMemoryStatus.COMPLETED,
+            AdvisorMemoryStatus.DEFERRED,
+            AdvisorMemoryStatus.IGNORED
+        ])}
     </div>`;
 }
 
 function renderMeasuringRecommendation(record, snapshot) {
 
     const due = getMeasurementDueDate(record);
+    const answered = parseAdvisorDate(record.statusDate);
     const comparison = compareWithBaseline(record, snapshot);
+    const word = AdvisorStatusWord[record.status] || record.status;
 
-    return `<div class="advisor-memory-item">
-        <div class="advisor-memory-title">${escapeHtml(record.recommendation)}</div>
-        <div class="allocation-row">
-            <span>Status</span>
-            ${renderAdvisorStatusBadge(record.status)}
+    const meta = [
+        `${word}${answered ? ` ${formatShortDate(answered)}` : ""}` +
+            (record.completedVia === AdvisorCompletedVia.MONTHLY_PLAN ? " through Monthly Plan" : ""),
+        `result ${due ? formatShortDate(due) : "soon"}`
+    ].join(" · ");
+
+    return `<div class="rec-item">
+        <div class="rec-row">
+            <div class="rec-title">${escapeHtml(record.recommendation)}</div>
+            ${renderAdvisorOutcomeButtons(record, [AdvisorMemoryStatus.PENDING], "rec-actions-inline")}
         </div>
-        <div class="advisor-memory-meta">
-            ${record.completedVia === AdvisorCompletedVia.MONTHLY_PLAN ? "Completed through Monthly Plan · " : ""}
-            Result measured ${due ? formatShortDate(due) : "soon"}
-        </div>
-        ${comparison ? `<div class="advisor-outcome">So far: ${describeComparison(comparison)}</div>` : ""}
-        ${renderAdvisorStatusSelect(record, {
-            placeholder: "Change...",
-            statuses: [
-                AdvisorMemoryStatus.COMPLETED,
-                AdvisorMemoryStatus.DEFERRED,
-                AdvisorMemoryStatus.IGNORED,
-                AdvisorMemoryStatus.PENDING
-            ].filter(status => status !== record.status)
-        })}
+        <div class="rec-meta">${meta}</div>
+        ${comparison
+            ? renderAdvisorResultLine(comparison.outcomeResult, `So far: ${describeComparisonShort(comparison)}`)
+            : ""}
     </div>`;
 }
 
 function renderMeasuredRecommendation(record) {
 
-    const resultIcon = {
-        IMPROVED: icon("trending-up", "ico-sm"),
-        NO_CHANGE: icon("minus", "ico-sm"),
-        WORSENED: icon("trending-down", "ico-sm")
-    }[record.outcomeResult] || "";
+    const measured = parseAdvisorDate(record.measuredDate);
+    const word = AdvisorStatusWord[record.status] || record.status;
 
-    return `<div class="advisor-memory-item">
-        <div class="advisor-memory-title">${escapeHtml(record.recommendation)}</div>
-        <div class="allocation-row">
-            <span>Status</span>
-            ${renderAdvisorStatusBadge(record.status)}
-        </div>
-        <div class="advisor-outcome">${resultIcon} ${escapeHtml(record.outcome)}</div>
+    return `<div class="rec-item">
+        <div class="rec-title">${escapeHtml(record.recommendation)}</div>
+        <div class="rec-meta">${word}${measured ? ` · measured ${formatShortDate(measured)}` : ""}</div>
+        ${renderAdvisorResultLine(record.outcomeResult, record.outcome)}
     </div>`;
 }
 
-function formatOptionalCurrency(value) {
-    return value === null || value === undefined
-        ? "Not measured yet"
-        : formatSignedCurrency(value);
+function renderAdvisorStat(label, value) {
+    return `<div class="rec-stat">
+        <div class="rec-stat-label">${label}</div>
+        <div class="rec-stat-value">${value}</div>
+    </div>`;
+}
+
+function renderAdvisorFigureRow(label, value) {
+
+    const amount = value === null || value === undefined ? null : Math.round(Number(value));
+    const tone = amount === null || amount === 0 ? "" : amount > 0 ? "rec-figure-good" : "rec-figure-bad";
+
+    return `<div class="rec-figure">
+        <span>${label}</span>
+        <strong class="${tone}">${amount === null ? "—" : formatSignedWhole(amount)}</strong>
+    </div>`;
+}
+
+function describeAdvisorPerformance(effectiveness) {
+
+    const needed = getAdvisorMemoryPolicy().minimumMeasuredForPerformance;
+
+    if (effectiveness.effectivenessLevel === "NOT YET MEASURED") {
+        return `Building · ${Math.min(effectiveness.measuredActed, needed)} of ${needed} results`;
+    }
+
+    return { HIGH: "Strong", MEDIUM: "Mixed", LOW: "Weak" }[effectiveness.effectivenessLevel] ||
+        effectiveness.effectivenessLevel;
+}
+
+// Only the newest saved recommendation of each kind is still
+// current; an older one of the same kind (for example "Increase
+// Protection Reserve" after it became "Build Emergency Reserve")
+// is not listed again.
+function isLatestOfType(record, history) {
+
+    if (!record.recommendationType) return true;
+
+    return !history.some(item =>
+        item !== record &&
+        item.recommendationType === record.recommendationType &&
+        String(item.createdDate) > String(record.createdDate)
+    );
+}
+
+function getHeadlineRecommendationRecord() {
+
+    if (typeof getOpenHeadlineRecord !== "function") return null;
+
+    try {
+        return getOpenHeadlineRecord(getMonthlyWealthBrief()?.headline);
+    } catch (error) {
+        return null;
+    }
 }
 
 function renderAdvisorMemorySections() {
@@ -862,10 +947,22 @@ function renderAdvisorMemorySections() {
     const cardTypes =
         getRankedOpportunities().map(item => "OPP_" + item.type);
 
+    // The advisor's top priority is answered on the advisor card
+    // above, so it (and older advice of the same kind) is not
+    // listed a second time here.
+    const headlineRecord = getHeadlineRecommendationRecord();
+    const isHeadlineKind = item =>
+        !!headlineRecord &&
+        (item.recommendationId === headlineRecord.recommendationId ||
+            (!!item.recommendationType &&
+                item.recommendationType === headlineRecord.recommendationType));
+
     const open =
         history
             .filter(item => (item.status || AdvisorMemoryStatus.PENDING) === AdvisorMemoryStatus.PENDING)
             .filter(item => !cardTypes.includes(item.recommendationType))
+            .filter(item => isLatestOfType(item, history))
+            .filter(item => !isHeadlineKind(item))
             .sort((a, b) =>
                 (Number(a.priorityRank) || Infinity) - (Number(b.priorityRank) || Infinity) ||
                 byNewest(a, b)
@@ -883,53 +980,65 @@ function renderAdvisorMemorySections() {
 
     const effectiveness = getAdvisorEffectiveness();
     const monthlyReview = getMonthlyWealthReview();
+    const shownOpen = open.slice(0, policy.maxOpenShown);
 
-    // Open recommendations and a short scorecard stay in view;
-    // the measured results and monthly review fold out.
-    return `
-        <div class="advisor-section-card">
-            <div class="advisor-section-title">
-                Open (${open.length})
+    const headlineNote = headlineRecord
+        ? `<div class="rec-note">
+            ${icon("arrow-up", "ico-sm")}
+            <span>Your top priority, <strong>${escapeHtml(headlineRecord.recommendation)}</strong>, is on the advisor card above.</span>
+        </div>`
+        : "";
+
+    const trackRecord = effectiveness.measured
+        ? `
+            <div class="rec-figure">
+                <span>Results measured</span>
+                <strong>${effectiveness.measured}</strong>
             </div>
-            ${open.length
-                ? open.slice(0, policy.maxOpenShown)
-                    .map(record => renderOpenRecommendation(record, snapshot))
-                    .join("")
-                : renderEmptyState({
-                    iconName: "circle-check",
-                    title: "Nothing waiting on you",
-                    text: "New recommendations appear here when the advisor has one."
-                })}
-            ${open.length > policy.maxOpenShown
-                ? `<div class="advisor-memory-meta">+${open.length - policy.maxOpenShown} more</div>`
-                : ""}
+            ${renderAdvisorFigureRow("Net worth change after acting", effectiveness.avgWealthImpactActed)}
+            ${renderAdvisorFigureRow("Net worth change after skipping", effectiveness.avgWealthImpactSkipped)}
+            <div class="rec-figure">
+                <span>Advisor performance</span>
+                <strong>${describeAdvisorPerformance(effectiveness)}</strong>
+            </div>`
+        : `<div class="rec-quiet">
+            ${icon("clock", "ico-sm")}
+            <span>No results yet. Each answer is measured ${policy.measurementWindowDays} days later and shows here.</span>
+        </div>`;
+
+    const hasTopOutcome =
+        !/^No outcomes/.test(String(monthlyReview.topOutcome || ""));
+
+    // One scorecard stays in view; everything measured folds out,
+    // each figure shown once.
+    return `
+        <div class="rec-score">
+            ${renderAdvisorStat("Acted on", `${effectiveness.executionRate}%`)}
+            ${renderAdvisorStat("Worked", effectiveness.positiveOutcomeRate === null ? "—" : `${effectiveness.positiveOutcomeRate}%`)}
+            ${renderAdvisorStat("Measuring", effectiveness.awaitingMeasurement)}
         </div>
 
-
-        <div class="advisor-mini-grid advisor-mini-grid-3">
-            <div class="advisor-mini-card">
-                <div class="advisor-mini-label"> Acted On </div>
-                <div class="advisor-mini-value"> ${effectiveness.executionRate}% </div>
-            </div>
-            <div class="advisor-mini-card">
-                <div class="advisor-mini-label"> Advice Worked </div>
-                <div class="advisor-mini-value"> ${effectiveness.positiveOutcomeRate === null ? "—" : `${effectiveness.positiveOutcomeRate}%`} </div>
-            </div>
-            <div class="advisor-mini-card">
-                <div class="advisor-mini-label"> Measuring </div>
-                <div class="advisor-mini-value"> ${effectiveness.awaitingMeasurement} </div>
-            </div>
+        <div class="rec-section">
+            <div class="rec-section-title">Open · ${open.length}</div>
+            ${open.length
+                ? shownOpen.map(record => renderOpenRecommendation(record, snapshot)).join("")
+                : `<div class="rec-quiet">
+                    ${icon("circle-check", "ico-sm")}
+                    <span>${headlineRecord ? "Nothing else is waiting on you." : "Nothing waiting on you. New advice appears here."}</span>
+                </div>`}
+            ${open.length > policy.maxOpenShown
+                ? `<div class="rec-meta rec-more">+${open.length - policy.maxOpenShown} more</div>`
+                : ""}
+            ${headlineNote}
         </div>
 
         ${renderFold(
             "advisorReviewMore",
-            "Monthly review, measured results and effectiveness",
+            "Results and track record",
             `
         ${measuring.length ? `
-        <div class="advisor-section-card">
-            <div class="advisor-section-title">
-                Measuring Results (${measuring.length})
-            </div>
+        <div class="rec-section">
+            <div class="rec-section-title">Measuring · ${measuring.length}</div>
             ${measuring
                 .slice(0, policy.maxOpenShown)
                 .map(record => renderMeasuringRecommendation(record, snapshot))
@@ -938,73 +1047,32 @@ function renderAdvisorMemorySections() {
         ` : ""}
 
         ${latestMeasured ? `
-        <div class="advisor-section-card">
-            <div class="advisor-section-title">Latest Measured Outcome</div>
+        <div class="rec-section">
+            <div class="rec-section-title">Latest result</div>
             ${renderMeasuredRecommendation(latestMeasured)}
         </div>
         ` : ""}
 
-        <div class="advisor-section-card">
-            <div class="advisor-section-title"> Advisor Effectiveness </div>
-            <div class="advisor-mini-grid">
-                <div class="advisor-mini-card">
-                    <div class="advisor-mini-label"> Acted On </div>
-                    <div class="advisor-mini-value"> ${effectiveness.executionRate}% </div>
-                </div>
-                <div class="advisor-mini-card">
-                    <div class="advisor-mini-label"> Advice Worked </div>
-                    <div class="advisor-mini-value"> ${effectiveness.positiveOutcomeRate === null ? "—" : `${effectiveness.positiveOutcomeRate}%`} </div>
-                </div>
-                <div class="advisor-mini-card">
-                    <div class="advisor-mini-label"> Measured </div>
-                    <div class="advisor-mini-value"> ${effectiveness.measured} </div>
-                </div>
-                <div class="advisor-mini-card">
-                    <div class="advisor-mini-label"> Measuring </div>
-                    <div class="advisor-mini-value"> ${effectiveness.awaitingMeasurement} </div>
-                </div>
-            </div>
-            <div class="allocation-row">
-                <span>Avg net worth change after acting</span>
-                <strong>${formatOptionalCurrency(effectiveness.avgWealthImpactActed)}</strong>
-            </div>
-            <div class="allocation-row">
-                <span>Avg net worth change after skipping</span>
-                <strong>${formatOptionalCurrency(effectiveness.avgWealthImpactSkipped)}</strong>
-            </div>
-            <div class="advisor-outcome"> Advisor Performance: ${effectiveness.effectivenessLevel} </div>
+        <div class="rec-section">
+            <div class="rec-section-title">Track record</div>
+            ${trackRecord}
         </div>
 
-        <div class="advisor-section-card">
-            <div class="advisor-section-title"> Monthly Wealth Review </div>
-            <div class="advisor-mini-grid">
-                <div class="advisor-mini-card">
-                    <div class="advisor-mini-label"> Executed </div>
-                    <div class="advisor-mini-value"> ${monthlyReview.executed} </div>
-                </div>
-                <div class="advisor-mini-card">
-                    <div class="advisor-mini-label"> Deferred </div>
-                    <div class="advisor-mini-value"> ${monthlyReview.deferred} </div>
-                </div>
-                <div class="advisor-mini-card">
-                    <div class="advisor-mini-label"> Ignored </div>
-                    <div class="advisor-mini-value"> ${monthlyReview.ignored} </div>
-                </div>
-                <div class="advisor-mini-card">
-                    <div class="advisor-mini-label"> Acted On </div>
-                    <div class="advisor-mini-value"> ${monthlyReview.successRate}% </div>
-                </div>
+        <div class="rec-section">
+            <div class="rec-section-title">This month</div>
+            <div class="rec-score rec-score-quiet">
+                ${renderAdvisorStat("Done", monthlyReview.executed)}
+                ${renderAdvisorStat("Later", monthlyReview.deferred)}
+                ${renderAdvisorStat("Skipped", monthlyReview.ignored)}
             </div>
-            <div class="advisor-outcome"> Top Outcome <strong> ${escapeHtml(monthlyReview.topOutcome)} </strong>
-            </div>
-            <div class="advisor-outcome"> Next Focus <strong> ${escapeHtml(monthlyReview.nextFocus)} </strong>
-            </div>
-            <div class="advisor-outcome">
-                Measured Wealth Change (avg after acting)
-                <strong> ${formatOptionalCurrency(monthlyReview.wealthImpactCreated)} </strong>
-            </div>
+            ${hasTopOutcome ? `
+            <div class="rec-figure rec-figure-stack">
+                <span>Best result</span>
+                <strong>${escapeHtml(monthlyReview.topOutcome)}</strong>
+            </div>` : ""}
         </div>
-            `
+            `,
+            "fold rec-fold"
         )}
     `;
 }

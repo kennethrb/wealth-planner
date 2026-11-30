@@ -1148,6 +1148,162 @@ main > section.card {
 
 .advisor-section-card { padding: 12px 0; border: 0; }
 
+/* ---------- Your Recommendations ----------
+   One scorecard, hairline sections, outline Done / Later / Skip.
+   Green only for a result that helped, amber for one that hurt. */
+.rec-score {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin: 2px 0 var(--space-2);
+}
+
+.rec-stat { padding: 12px 0 12px 14px; border-left: 1px solid var(--border); min-width: 0; }
+.rec-stat:first-child { border-left: 0; padding-left: 0; }
+
+.rec-stat-label {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.rec-stat-value {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    line-height: 1.2;
+    margin-top: 4px;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.rec-score-quiet { margin: 0; border-top: 0; }
+.rec-score-quiet .rec-stat-value { font-size: 18px; }
+
+.rec-section { padding: var(--space-3) 0 var(--space-1); }
+
+.rec-section-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border);
+}
+
+.rec-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
+.rec-item:last-child { border-bottom: 0; }
+
+.rec-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+
+.rec-title { font-size: 15px; font-weight: 500; color: var(--text-main); line-height: 1.35; }
+
+.rec-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+.rec-more { padding-top: var(--space-2); }
+
+.rec-result {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+.rec-result .ico { flex: none; margin-top: 2px; color: var(--text-muted); }
+.rec-result-good, .rec-result-good .ico { color: var(--wp-opportunity); }
+.rec-result-bad .ico { color: var(--wp-attention); }
+
+.rec-actions { display: flex; gap: var(--space-2); margin-top: 12px; }
+
+.rec-action,
+.rec-action:hover {
+    flex: 1;
+    height: 36px;
+    min-height: 0;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: none;
+    transition: var(--transition);
+}
+
+.rec-action:hover { border-color: var(--text-muted); background: var(--primary-light); }
+.rec-action:active { transform: scale(0.98); }
+
+.rec-actions-inline { margin-top: 0; flex: none; }
+.rec-actions-inline .rec-action { flex: none; height: 30px; padding: 0 12px; font-size: 12px; color: var(--text-soft); }
+
+.rec-quiet {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px 0 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.rec-quiet .ico { flex: none; margin-top: 2px; }
+
+.rec-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: var(--space-2);
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-hover);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-soft);
+}
+
+.rec-note .ico { flex: none; margin-top: 2px; color: var(--text-muted); }
+.rec-note strong { color: var(--text-main); font-weight: 500; }
+
+.rec-figure {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-soft);
+}
+
+.rec-figure:last-child { border-bottom: 0; }
+
+.rec-figure strong {
+    font-weight: 500;
+    color: var(--text-main);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.rec-figure strong.rec-figure-good { color: var(--wp-opportunity); }
+.rec-figure strong.rec-figure-bad { color: var(--wp-attention); }
+
+.rec-figure-stack { flex-direction: column; align-items: flex-start; gap: 4px; }
+.rec-figure-stack strong { text-align: left; line-height: 1.45; }
+
+.rec-fold { margin-top: var(--space-2); }
+
 /* Net worth */
 .networth-strip-main { align-items: baseline; }
 
