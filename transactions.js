@@ -37,9 +37,80 @@ function loadTransactionPositions() {
     const dropdown = document.getElementById("txBudgetPosition");
     if (!dropdown) return;
     dropdown.innerHTML = "";
-    appData.categories.filter(c => c.budgetType === type).forEach(cat => {
-        dropdown.innerHTML += `<option value="${cat.categoryName}">${cat.categoryName}</option>`;
+    const names = (appData.categories || [])
+        .filter(c => c.budgetType === type)
+        .map(c => c.categoryName);
+    // Income always offers the windfall categories (Bonus, 13th
+    // Month Pay, Tax Refund), even before they are created.
+    if (type === "Income") {
+        CONFIG.windfall.categories.forEach(name => {
+            if (!names.some(existing => existing.toLowerCase() === name.toLowerCase())) {
+                names.push(name);
+            }
+        });
+    }
+    names.forEach(name => {
+        dropdown.innerHTML += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
     });
+    renderWindfallPicker();
+}
+
+// ---------- Marking income as a windfall ----------
+//
+// A bonus, 13th month pay or tax refund is marked by its
+// category, so the advisor can suggest a split
+// (detectWindfallOpportunities) instead of treating it as salary.
+
+function renderWindfallPicker() {
+    const box = document.getElementById("txWindfallPicker");
+    if (!box) return;
+    const type = document.getElementById("txBudgetType")?.value;
+    if (type !== "Income") {
+        box.innerHTML = "";
+        return;
+    }
+    const current = String(document.getElementById("txBudgetPosition")?.value || "").toLowerCase();
+    box.innerHTML = `<div class="windfall-chips" role="group" aria-label="Mark as a windfall">
+            ${CONFIG.windfall.categories.map(name => {
+                const on = name.toLowerCase() === current;
+                return `<button type="button" class="windfall-chip${on ? " on" : ""}"
+                    aria-pressed="${on}"
+                    onclick="selectWindfallCategory('${escapeHtml(name)}')">${on ? icon("check", "ico-sm") : ""}${escapeHtml(name)}</button>`;
+            }).join("")}
+        </div>
+        <div class="windfall-hint">${icon("gem", "ico-sm")}<span>Bonus, 13th month pay and tax refunds count as a windfall, so the advisor suggests a split instead of treating it as salary.</span></div>`;
+}
+
+function selectWindfallCategory(name) {
+    const select = document.getElementById("txBudgetPosition");
+    if (!select) return;
+    select.value = name;
+    renderWindfallPicker();
+}
+
+// Saves a windfall category the first time it is used, so it
+// shows up under Manage Categories too. Best effort: the income
+// is saved with its category name either way.
+async function ensureWindfallCategory(budgetType, name) {
+    if (budgetType !== "Income" || !name) return;
+    const isWindfall = CONFIG.windfall.categories
+        .some(item => item.toLowerCase() === String(name).toLowerCase());
+    const exists = (appData.categories || []).some(cat =>
+        cat.budgetType === "Income" &&
+        String(cat.categoryName).toLowerCase() === String(name).toLowerCase()
+    );
+    if (!isWindfall || exists) return;
+    try {
+        await apiPost("addCategory", {
+            mode: appMode,
+            categoryName: name,
+            budgetType: "Income",
+            group: "Windfall",
+            preferredFundingSource: ""
+        });
+    } catch (error) {
+        console.warn("Couldn't save the windfall category", error);
+    }
 }
 
 function toggleTransactionFields() {
@@ -183,6 +254,8 @@ async function addTransaction() {
         payload.id = editingTransactionId;
     }
     
+    await ensureWindfallCategory(budgetType, budgetPosition);
+
     await apiPost(action, payload);
     
     // Reset state
@@ -789,6 +862,7 @@ function editTransaction(transactionId) {
     document.getElementById("txBudgetType").value = tx["Budget Type"] || tx.budgetType || "";
     toggleTransactionFields();
     document.getElementById("txBudgetPosition").value = tx["Budget Position"] || tx.budgetPosition || "";
+    renderWindfallPicker();
     
     const transferTo =
     tx["Transfer To Account ID"] ||

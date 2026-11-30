@@ -2293,3 +2293,85 @@ html.setup-open, html.setup-open body { overflow: hidden; }
 #setupPrompt .setup-prompt-chevron .ico { width: 16px; height: 16px; }
 #setupFlow input[type="month"].setup-input { padding: 0 6px 0 10px; font-size: 13px; }
 #setupFlow .setup-two.goal { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+
+/* ---------- Opportunity cards (advisor page) ----------
+   One card per money move the advisor spotted. The left rule
+   and the kind label carry the governance colour; everything
+   else is ink, ivory and hairlines. Colours come from tokens,
+   so light and dark both work. */
+.opp-list { margin-top: var(--space-4); }
+.opp-section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-muted); margin: var(--space-5) 0 var(--space-3);
+}
+.opp-count { letter-spacing: 0.04em; }
+.opp-card {
+    border-left: 2px solid var(--opp-tone, var(--wp-opportunity));
+    padding: var(--space-4);
+    margin-bottom: var(--space-3);
+}
+.opp-card.tone-border-opportunity { --opp-tone: var(--wp-opportunity); }
+.opp-card.tone-border-info { --opp-tone: var(--wp-info); }
+.opp-card.tone-border-attention { --opp-tone: var(--wp-attention); }
+.opp-kind {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+}
+.opp-kind.tone-info { color: var(--wp-info); }
+.opp-priority { margin-left: auto; color: var(--text-muted); font-weight: 500; letter-spacing: 0.08em; }
+.opp-title {
+    font-family: var(--font-serif); font-weight: 400; font-size: 21px; line-height: 1.2;
+    letter-spacing: -0.01em; color: var(--text-main); margin: 9px 0 6px;
+}
+.opp-why { font-size: 13px; line-height: 1.5; color: var(--text-soft); }
+.opp-facts {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+    background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    overflow: hidden; margin: var(--space-3) 0;
+}
+.opp-fact { background: var(--surface); padding: 9px 11px; min-width: 0; }
+.opp-fact-label { font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-muted); }
+.opp-fact-value { font-size: 15px; font-weight: 500; margin-top: 3px; color: var(--text-main); overflow-wrap: anywhere; }
+.opp-meter { height: 6px; background: var(--surface-hover); border-radius: 3px; overflow: hidden; margin: var(--space-3) 0 4px; }
+.opp-meter i { display: block; height: 100%; background: var(--wp-attention); }
+.opp-meter-row { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-muted); }
+.opp-split-bar { display: flex; gap: 2px; height: 8px; border-radius: 3px; overflow: hidden; margin: 4px 0 var(--space-2); }
+.opp-split-bar i { display: block; height: 100%; }
+.opp-split { margin-bottom: var(--space-3); }
+.opp-split-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 0;
+    border-top: 1px solid var(--border); font-size: 13.5px; color: var(--text-main);
+}
+.opp-split-row:first-child { border-top: 0; }
+.opp-split-label small { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.opp-split-pct { color: var(--text-muted); font-size: 12px; }
+.opp-split-row strong { margin-left: auto; font-weight: 500; }
+.opp-split-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.opp-split-reserve { background: var(--wp-attention); }
+.opp-split-goals { background: var(--wp-opportunity); }
+.opp-split-debt { background: var(--wp-info); }
+.opp-split-invest { background: var(--text-soft); }
+.opp-split-personal { background: var(--text-muted); }
+.opp-note { display: flex; gap: 6px; font-size: 11px; line-height: 1.45; color: var(--text-muted); margin-top: 9px; }
+.opp-note .ico { flex: none; margin-top: 1px; width: 12px; height: 12px; }
+.opp-held {
+    display: flex; align-items: center; gap: 10px; padding: 11px 12px; margin-bottom: 6px;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);
+    font-size: 12.5px; color: var(--text-muted);
+}
+.opp-held b { margin-left: auto; font-weight: 500; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Record income: one-tap windfall categories */
+.windfall-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-2); }
+.windfall-chip {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 11px;
+    border: 1px solid var(--border-strong); border-radius: 99px; background: transparent;
+    color: var(--text-soft); cursor: pointer; font-family: inherit;
+}
+.windfall-chip.on { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); font-weight: 500; }
+.windfall-hint {
+    display: flex; gap: 8px; font-size: 12px; line-height: 1.45; color: var(--text-soft);
+    margin-top: var(--space-2); padding: 10px 11px; background: var(--surface-hover); border-radius: var(--radius-sm);
+}
+.windfall-hint .ico { color: var(--wp-opportunity); flex: none; margin-top: 1px; }

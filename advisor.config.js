@@ -157,6 +157,13 @@ const AdvisorConfig = {
             COMPLETE_GOAL: "goalSavings",
             DEPLOY_CAPITAL: "investedAssets",
             DEFER_PURCHASE: "liquidCash",
+            OPP_GOAL_COMPLETION: "goalSavings",
+            OPP_CAPITAL_RELEASE: "investedAssets",
+            OPP_IDLE_CASH: "investedAssets",
+            OPP_DEBT_REDUCTION: "totalDebt",
+            OPP_PROTECTION_GAP: "protectionGap",
+            OPP_INVESTMENT_DEPLOYMENT: "investedAssets",
+            OPP_WINDFALL: "netWorth",
             DEFAULT: "netWorth"
         },
 
