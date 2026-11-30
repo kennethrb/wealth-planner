@@ -622,7 +622,7 @@ function renderMonthlyWealthPlanCard(plan, options = {}) {
     <div class="card monthly-plan-card">
 
         <div class="card-header">
-            <h2>${icon("clipboard-list")}${escapeHtml(title)}</h2>
+            <h2>${icon("clipboard-list")}${escapeHtml(title)} ${helpButton("monthlyPlan", { inline: true })}</h2>
             <strong class="plan-status plan-status-${String(plan.status).toLowerCase()}">
                 ${statusLabel}
             </strong>

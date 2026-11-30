@@ -151,10 +151,16 @@ function renderSettings() {
         <div class="settings-group-label">Help</div>
         <div class="settings-group">
             ${renderSettingsRow({
-                iconName: "circle-help",
-                title: "How the advisor works",
-                text: 'What "Do this next" means and how it is chosen',
-                action: "closeSettings(); showFeatureGuide('wealthAdvisor')"
+                iconName: "list-checks",
+                title: "Money guide",
+                text: "Every term explained in plain language, with a peso example",
+                action: "closeSettings(); openMoneyGuide()"
+            })}
+            ${renderSettingsRow({
+                iconName: "compass",
+                title: "Take the 1-minute tour",
+                text: "The four things to know on the Advisor page",
+                action: "closeSettings(); startGuideTour()"
             })}
             <div class="settings-row static settings-notice">
                 <span class="settings-icon">${icon("info")}</span>

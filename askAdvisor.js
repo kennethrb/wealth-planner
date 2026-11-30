@@ -1474,7 +1474,7 @@ function renderAskAdvisorBox() {
         ? `<button type="button" class="ask-new" onclick="startNewAskChat()" aria-label="Start a new chat">${icon("square-pen")}<span>New chat</span></button>`
         : "";
     return `<div class="ask-advisor">
-        <div class="ask-head">${icon("sparkles")}<span>Ask the advisor</span>${newChat}</div>
+        <div class="ask-head">${icon("sparkles")}<span>Ask the advisor</span>${helpButton("askAdvisor", { inline: true })}${newChat}</div>
         <div id="advisorResponse" class="ask-conversation" aria-live="polite">${askState.entries.slice(-ASK_MAX_SHOWN).map(renderAskAnswer).join("")}</div>
         ${chips.length ? `<div class="ask-suggestions">${chips.map((text, i) => `
             <button type="button" class="ask-chip" onclick="runAskSuggestion(${i})">${escapeHtml(text)}</button>`).join("")}</div>` : ""}
