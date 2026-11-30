@@ -2489,6 +2489,7 @@ html.setup-open, html.setup-open body { overflow: hidden; }
 .opp-fact { background: var(--surface); padding: 9px 11px; min-width: 0; }
 .opp-fact-label { font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-muted); }
 .opp-fact-value { font-size: 15px; font-weight: 500; margin-top: 3px; color: var(--text-main); overflow-wrap: anywhere; }
+.opp-fact-note { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
 .opp-meter { height: 6px; background: var(--surface-hover); border-radius: 3px; overflow: hidden; margin: var(--space-3) 0 4px; }
 .opp-meter i { display: block; height: 100%; background: var(--wp-attention); }
 .opp-meter-row { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-muted); }
@@ -2670,3 +2671,93 @@ html.setup-open, html.setup-open body { overflow: hidden; }
 }
 .ask-send .ico { width: 15px; height: 15px; }
 .ask-advisor .ask-send:hover { background: var(--primary-hover); }
+
+/* ---------- Interest rate field (Accounts) ---------- */
+.rate-input { display: flex; align-items: stretch; gap: 8px; }
+.rate-input input[type="text"] { flex: 1; min-width: 0; padding-right: 30px; }
+.rate-input-unit {
+    margin-left: -34px; width: 26px; flex: none; display: grid; place-items: center;
+    font-size: 14px; color: var(--text-muted); pointer-events: none;
+}
+.rate-input select { width: auto; flex: none; min-width: 112px; }
+.form-help { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+
+/* ---------- Scan Receipt ---------- */
+.receipt-card [hidden] { display: none !important; }
+.receipt-step-label {
+    font-size: 10.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-muted); margin: -4px 0 14px;
+}
+.receipt-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.receipt-drop {
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+    padding: 34px 20px 30px; cursor: pointer;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-lg);
+    background: var(--surface-sunken); transition: var(--transition);
+}
+.receipt-drop:hover, .receipt-file:focus-visible + .receipt-drop { border-color: var(--text-muted); background: var(--surface-hover); }
+.receipt-drop strong { font-family: var(--font-serif); font-size: 20px; font-weight: 500; color: var(--text-main); }
+.receipt-drop > span:last-child { font-size: 13px; color: var(--text-muted); max-width: 260px; line-height: 1.45; }
+.receipt-drop-icon {
+    width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 8px;
+    border: 1px solid var(--border-strong); color: var(--text-main);
+}
+.receipt-drop-icon .ico { width: 22px; height: 22px; }
+.receipt-privacy {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin: 14px 0 4px; font-size: 12px; color: var(--text-muted);
+}
+.receipt-privacy .ico { width: 13px; height: 13px; }
+.modal-card .receipt-link {
+    display: block; margin: 6px auto 0; padding: 8px 10px; background: transparent; border: 0;
+    color: var(--text-soft); font-size: 13px; font-weight: 500; text-decoration: underline;
+    text-underline-offset: 3px; text-decoration-color: var(--border-strong); box-shadow: none;
+}
+.modal-card .receipt-link:hover { background: transparent; color: var(--text-main); transform: none; box-shadow: none; }
+.receipt-thumb {
+    width: 64px; height: 84px; flex: none; object-fit: cover; object-position: top;
+    border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-sunken);
+}
+.receipt-reading { display: flex; gap: 14px; align-items: center; padding: 6px 0 4px; }
+.receipt-reading-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.receipt-reading-text strong { font-family: var(--font-serif); font-size: 18px; font-weight: 500; color: var(--text-main); }
+.receipt-reading-text span { font-size: 13px; color: var(--text-muted); }
+.receipt-progress { height: 4px; border-radius: 2px; background: var(--surface-hover); overflow: hidden; margin-top: 8px; }
+.receipt-progress i { display: block; height: 100%; width: 0; background: var(--text-main); transition: width 0.3s var(--ease); }
+.receipt-help { font-size: 12px; color: var(--text-muted); margin: 14px 0 0; text-align: center; }
+.receipt-review-head {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.receipt-review-head p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--text-soft); }
+.receipt-notice {
+    display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 10px 12px;
+    border: 1px solid var(--border); border-left: 2px solid var(--wp-info); border-radius: var(--radius-md);
+    font-size: 13px; line-height: 1.45; color: var(--text-soft); background: var(--surface-sunken);
+}
+.receipt-notice .ico { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--wp-info); }
+.receipt-card .form-group label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.receipt-tag {
+    font-size: 10px; letter-spacing: 0.04em; text-transform: none; font-weight: 500;
+    color: var(--text-muted); padding: 1px 7px; border-radius: 9px; border: 1px solid var(--border);
+}
+.receipt-tag:empty { display: none; }
+.receipt-tag.is-check { color: var(--wp-attention); border-color: currentColor; }
+.receipt-card input.receipt-amount {
+    font-family: var(--font-serif); font-size: 24px; font-weight: 500; padding: 8px 14px;
+    font-variant-numeric: tabular-nums;
+}
+.modal-card .receipt-save-container { display: flex; flex-direction: column; gap: 8px; }
+.modal-card .receipt-save-container .receipt-retake {
+    min-height: 44px; font-size: 14px; font-weight: 500; display: inline-flex; gap: 8px;
+}
+.receipt-retake .ico { width: 15px; height: 15px; }
+#receiptSaveBtn[disabled] { opacity: 0.6; cursor: progress; transform: none; }
+.label-optional { font-size: 10px; letter-spacing: 0.04em; text-transform: none; font-weight: 400; color: var(--text-muted); margin-left: 6px; }
+.receipt-notice.is-strong { border-left-color: var(--wp-attention); }
+.receipt-notice.is-strong .ico { color: var(--wp-attention); }
+.modal-card .receipt-notice-link {
+    display: inline; padding: 0; margin-left: 4px; background: transparent; border: 0; box-shadow: none;
+    color: var(--text-main); font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+}
+.modal-card .receipt-notice-link:hover { background: transparent; transform: none; box-shadow: none; }

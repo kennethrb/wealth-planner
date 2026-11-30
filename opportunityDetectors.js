@@ -172,8 +172,10 @@ function isCreditCardAccount(account) {
     return kind.includes("credit");
 }
 
-// The debt to pay first: a credit card (the dearest money)
-// with the most owed, otherwise the loan with the most owed.
+// The debt to pay first: the one charging the highest rate
+// (your real rate when saved, else the typical card or loan
+// rate), and the most owed when rates tie. With no rates saved
+// that is the card with the most owed, else the largest loan.
 function getDebtToPayFirst() {
     const owed = (appData.accounts || [])
         .filter(account =>
@@ -181,8 +183,12 @@ function getDebtToPayFirst() {
             account.active !== false &&
             getAccountBalance(account) > 0
         )
-        .sort((a, b) => getAccountBalance(b) - getAccountBalance(a));
-    return owed.find(isCreditCardAccount) || owed[0] || null;
+        .map(account => ({ account, rate: getDebtRate(account).monthlyRate }))
+        .sort((a, b) =>
+            (b.rate - a.rate) ||
+            (getAccountBalance(b.account) - getAccountBalance(a.account))
+        );
+    return owed.length ? owed[0].account : null;
 }
 
 function formatPercent(rate) {
@@ -210,17 +216,14 @@ function detectDebtReductionOpportunities() {
         return [];
     }
 
-    const policy = CONFIG.opportunity.debtReduction;
     const isCard = isCreditCardAccount(target);
-    const monthlyRate = isCard ? policy.cardMonthlyRate : policy.loanMonthlyRate;
+    const rateInfo = getDebtRate(target);
+    const monthlyRate = rateInfo.monthlyRate;
     const interestSaved = roundMoney(amount * monthlyRate * 12);
     const owed = getAccountBalance(target);
     const name = getAccountLabel(target);
     const whole = formatCurrencyWhole(amount);
     const paysOff = amount >= roundMoney(owed);
-    const rateText = isCard
-        ? `a typical card rate of ${formatPercent(monthlyRate)} a month`
-        : `a typical loan rate of ${formatPercent(monthlyRate * 12)} a year`;
 
     return [createOpportunity({
         type: OpportunityType.DEBT_REDUCTION,
@@ -240,13 +243,14 @@ function detectDebtReductionOpportunities() {
             { label: "Interest saved", value: `≈ ${formatCurrencyWhole(interestSaved)} / yr`, tone: "opportunity" }
         ],
         note:
-            `Estimate uses ${rateText}. Your loans share of spare cash is ` +
+            `${describeDebtRate(target)} Your loans share of spare cash is ` +
             `${formatPercent(spare.split.weights.debtReduction)}.`,
         details: {
             accountId: target.accountId || "",
             amount,
             owed,
             monthlyRate,
+            rateEstimated: rateInfo.estimated,
             interestSaved
         }
     })];

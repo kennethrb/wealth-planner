@@ -390,6 +390,24 @@
                 <label>Account Category</label>
                 <select id="accountType"></select>
               </div>
+
+              <div class="form-group" id="debtRateGroup" hidden>
+                <label for="debtRate">Interest Rate</label>
+                <div class="rate-input">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="debtRate"
+                    placeholder="e.g. 3.5"
+                    autocomplete="off" />
+                  <span class="rate-input-unit">%</span>
+                  <select id="debtRatePer" aria-label="Rate period">
+                    <option value="month">a month</option>
+                    <option value="year">a year</option>
+                  </select>
+                </div>
+                <p class="form-help" id="debtRateHelp">From your statement. Leave blank to use a typical rate.</p>
+              </div>
       
               <div class="form-group">
                 <label>Opening Balance</label>
@@ -401,6 +419,19 @@
                   required />
               </div>
       
+              <div class="form-group">
+                <label for="cardLast4">Card Last 4 Digits <span class="label-optional">Optional</span></label>
+                <input
+                  type="text"
+                  id="cardLast4"
+                  inputmode="numeric"
+                  maxlength="4"
+                  pattern="[0-9]{4}"
+                  placeholder="e.g. 4598"
+                  autocomplete="off" />
+                <p class="form-help">Scanned card receipts pick this account. Only these 4 digits are kept, on this device.</p>
+              </div>
+
               <div class="form-group">
                 <label>Protected</label>
                 <select id="accountProtected">
@@ -834,89 +865,96 @@
 
 <div id="receiptModal" class="modal-overlay">
 
-    <div class="modal-card">
+    <div class="modal-card receipt-card">
 
         <div class="modal-header">
             <h2><span class="ico-wrap" data-icon="camera"></span> Scan Receipt</h2>
 
             <button
                 class="modal-close"
+                aria-label="Close"
                 onclick="closeReceiptModal()">
                 <span class="ico-wrap" data-icon="x"></span>
             </button>
         </div>
 
-        <div class="form-row">
+        <div class="receipt-step-label" id="receiptStepLabel">Step 1 of 2 · Photo</div>
 
-            <div class="form-group">
-                <label>Receipt Image</label>
+        <!-- 1. Photo -->
+        <section id="receiptStep-pick" class="receipt-step">
+            <label class="receipt-drop" for="receiptImage">
+                <span class="receipt-drop-icon"><span class="ico-wrap" data-icon="scan-line"></span></span>
+                <strong>Take a photo or choose one</strong>
+                <span>Lay the receipt flat in good light, with the total and date in view.</span>
+            </label>
+            <input type="file" id="receiptImage" accept="image/*" class="receipt-file" />
+            <p class="receipt-privacy">
+                <span class="ico-wrap" data-icon="lock"></span>
+                Read on your phone. The photo isn't uploaded or saved.
+            </p>
+            <button type="button" class="receipt-link" onclick="skipReceiptReading()">Enter it myself instead</button>
+        </section>
 
-                <input
-                    type="file"
-                    id="receiptImage"
-                    accept="image/*" />
+        <!-- 1b. Reading -->
+        <section id="receiptStep-read" class="receipt-step" hidden>
+            <div class="receipt-reading">
+                <img class="receipt-thumb" alt="Your receipt" hidden />
+                <div class="receipt-reading-text">
+                    <strong>Reading your receipt</strong>
+                    <span id="receiptProgressText">Getting the reader ready…</span>
+                    <div class="receipt-progress"><i id="receiptProgressBar"></i></div>
+                </div>
+            </div>
+            <p class="receipt-help">The first scan takes a little longer while the reader downloads.</p>
+            <button type="button" class="receipt-link" onclick="skipReceiptReading()">Enter it myself instead</button>
+        </section>
+
+        <!-- 2. Check and save -->
+        <section id="receiptStep-review" class="receipt-step" hidden>
+            <div class="receipt-review-head">
+                <img class="receipt-thumb" alt="Your receipt" hidden />
+                <div>
+                    <div class="action-label">Check before saving</div>
+                    <p id="receiptSummary">Here's what we read. Check each line, then save.</p>
+                </div>
             </div>
 
-            <img
-                id="receiptPreview"
-                style="
-                    display:none;
-                    width:100%;
-                    border-radius:12px;
-                    margin-top:10px;
-                ">
+            <div id="receiptNotice"></div>
 
-            <div id="receiptDecisionCard"></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="ocrAmount">Amount paid <span class="receipt-tag" id="ocrAmountTag"></span></label>
+                    <input type="number" id="ocrAmount" class="receipt-amount" inputmode="decimal" step="0.01" min="0" placeholder="0.00" />
+                </div>
 
-            <div class="form-group">
-                <label>Merchant</label>
+                <div class="form-group">
+                    <label for="ocrMerchant">Store <span class="receipt-tag" id="ocrMerchantTag"></span></label>
+                    <input type="text" id="ocrMerchant" placeholder="Where you paid" maxlength="60" />
+                </div>
 
-                <input
-                    type="text"
-                    id="ocrMerchant" />
+                <div class="form-group">
+                    <label for="ocrDate">Date <span class="receipt-tag" id="ocrDateTag"></span></label>
+                    <input type="date" id="ocrDate" />
+                </div>
+
+                <div class="form-group">
+                    <label for="ocrCategory">Category <span class="receipt-tag" id="ocrCategoryTag"></span></label>
+                    <select id="ocrCategory"></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="ocrAccount">Paid from <span class="receipt-tag" id="ocrAccountTag"></span></label>
+                    <select id="ocrAccount"></select>
+                </div>
+
+                <div class="receipt-save-container">
+                    <button type="button" id="receiptSaveBtn" class="btn-primary" onclick="saveReceiptExpense()">Save expense</button>
+                    <button type="button" class="btn-secondary receipt-retake" onclick="resetReceiptForm()">
+                        <span class="ico-wrap" data-icon="camera"></span> Retake photo
+                    </button>
+                </div>
             </div>
-
-            <div class="form-group">
-                <label>Amount</label>
-
-                <input
-                    type="number"
-                    id="ocrAmount" />
-            </div>
-
-            <div class="form-group">
-                <label>Date</label>
-            
-                <input
-                    type="date"
-                    id="ocrDate" />
-            </div>
-            
-            <div class="form-group">
-                <label>Account</label>
-            
-                <select id="ocrAccount"></select>
-            </div>
-            
-            <div class="form-group">
-                <label>Category</label>
-            
-                <select id="ocrCategory"></select>
-            </div>
-
-            <div class="receipt-save-container">
-            
-                <button
-                    type="button"
-                    onclick="saveReceiptDraft()">
-            
-                    Save Transaction
-            
-                </button>
-            
-            </div>
-
-        </div>
+        </section>
 
     </div>
 
@@ -975,7 +1013,7 @@
                     </div>
 
                     <div class="activity-subtitle">
-                        Extract transaction from receipt
+                        Snap it, check it, save it
                     </div>
 
                 </div>
@@ -1107,6 +1145,7 @@
   <script src="recommendationRanking.js"></script>
   <script src="opportunityEngine.js"></script>
   <script src="opportunityCatalog.js"></script>
+  <script src="debtRates.js"></script>
   <script src="opportunityDetectors.js"></script>
   <script src="opportunityRanking.js"></script>
   <script src="monthlyWealthPlanEngine.js"></script>
@@ -1127,7 +1166,7 @@
   <script src="qa.js"></script>
   <!-- UI: -->  
   <script src="featureGuide.js"></script>
-  <script src="receiptPrototype.js"></script>
+  <script src="receipt.js"></script>
   <!-- Application Bootstrap: -->  
   <script src="app.js"></script>
 </body>

@@ -56,6 +56,54 @@ function loadAccountTypes() {
         });
 
     if (previousVal) dropdown.value = previousVal;
+    updateDebtRateField();
+}
+
+// The interest rate field shows for cards and loans only. A
+// blank rate follows the account kind: cards are quoted a
+// month, loans a year.
+function updateDebtRateField() {
+    const group = document.getElementById("debtRateGroup");
+    if (!group) return;
+    const isLiability = document.getElementById("netWorthType")?.value === "Liability";
+    group.hidden = !isLiability;
+    if (!isLiability) return;
+
+    const kind = document.getElementById("accountType")?.value || "";
+    const isCard = isCardAccount({ assetClass: kind });
+    const rateInput = document.getElementById("debtRate");
+    const perSelect = document.getElementById("debtRatePer");
+    if (perSelect && rateInput && !rateInput.value.trim()) {
+        perSelect.value = isCard ? "month" : "year";
+    }
+    const help = document.getElementById("debtRateHelp");
+    if (help) {
+        const typical = getDebtRate({ assetClass: kind }).label;
+        help.textContent =
+            `From your statement. Leave blank to use a typical ${isCard ? "card" : "loan"} rate of ${typical}. Saved on this device.`;
+    }
+}
+
+// Reads the rate field. Returns { ok, entry } where entry is
+// null for a blank field; shows a warning and ok:false when the
+// rate can't be right.
+function readDebtRateField() {
+    if (document.getElementById("netWorthType")?.value !== "Liability") {
+        return { ok: true, entry: null };
+    }
+    try {
+        return {
+            ok: true,
+            entry: cleanDebtRate(
+                document.getElementById("debtRate")?.value,
+                document.getElementById("debtRatePer")?.value
+            )
+        };
+    } catch (error) {
+        showStatus(error.message, "warning");
+        document.getElementById("debtRate")?.focus();
+        return { ok: false, entry: null };
+    }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -69,6 +117,9 @@ document.addEventListener("DOMContentLoaded", () => {
         netWorthTypeSelect.addEventListener("change", loadAccountTypes);
         loadAccountTypes();
     }
+
+    document.getElementById("accountType")
+        ?.addEventListener("change", updateDebtRateField);
 });
 
 /**
@@ -103,6 +154,8 @@ function loadAccounts() {
                     account.currentBalance !== undefined ? account.currentBalance : (account.openingBalance || account.balance || 0)
                 );
                 const type = account.netWorthType || "Asset";
+                const rate = type === "Liability" ? getDebtRate(account) : null;
+                const rateText = rate && !rate.estimated ? ` · ${rate.label}` : "";
 
                 return `
                     <button type="button" class="goal-item account-row" id="account-card-${id}"
@@ -112,7 +165,7 @@ function loadAccounts() {
                             <div class="account-text">
                                 <div class="item-title">${escapeHtml(name)}</div>
                                 <div class="account-meta">
-                                    ${escapeHtml(account.type || account.assetClass || "")}${(account.type || account.assetClass) ? " · " : ""}${type}
+                                    ${escapeHtml(account.type || account.assetClass || "")}${(account.type || account.assetClass) ? " · " : ""}${type}${escapeHtml(rateText)}
                                 </div>
                             </div>
                             <span class="item-value">
@@ -185,6 +238,8 @@ function openAccountDetail(accountId) {
             { label: "Counts as", value: isLiability ? "Liability" : "Asset", note: isLiability ? "Subtracted from net worth" : "Added to net worth" },
             !isLiability ? { label: "Protected", value: account.protected === true ? "Yes" : "No", note: account.protected === true ? "Kept out of safe to spend" : "" } : null,
             Number(account.minimumBalance) > 0 ? { label: "Minimum balance", value: formatCurrency(account.minimumBalance) } : null,
+            isLiability ? getDebtRateDetailRow(account) : null,
+            getAccountCardLast4(accountId) ? { label: "Card", value: `•••• ${getAccountCardLast4(accountId)}`, note: "Scanned receipts with this card pick this account" } : null,
             { label: isLiability ? "Paid this month" : "In this month", value: `+${formatCurrency(moneyIn)}` },
             { label: isLiability ? "Charged this month" : "Out this month", value: `−${formatCurrency(moneyOut)}` },
             last ? {
@@ -207,6 +262,13 @@ function openAccountDetail(accountId) {
         </div>
         <button class="sheet-link-danger" onclick="closeDetailSheet(); deleteAccount('${id}')">${icon("trash-2")} Delete account</button>
     `);
+}
+
+function getDebtRateDetailRow(account) {
+    const info = getDebtRate(account);
+    return info.estimated
+        ? { label: "Interest rate", value: "Not set", note: `Advice uses a typical ${info.label}. Edit the account to add the real rate.` }
+        : { label: "Interest rate", value: info.label, note: "Used for payoff dates and interest saved" };
 }
 
 function viewAccountActivity(accountId) {
@@ -259,6 +321,16 @@ function editAccount(accountId) {
     if (elProtected) elProtected.value = account.protected === true ? "true" : "false";
     if (elMinBalance) elMinBalance.value = account.minimumBalance || 0;
 
+    const elCard = document.getElementById("cardLast4");
+    if (elCard) elCard.value = getAccountCardLast4(accountId);
+
+    const savedRate = getSavedDebtRate(accountId);
+    const elRate = document.getElementById("debtRate");
+    const elRatePer = document.getElementById("debtRatePer");
+    if (elRate) elRate.value = savedRate ? String(savedRate.rate) : "";
+    if (elRatePer && savedRate) elRatePer.value = savedRate.per;
+    updateDebtRateField();
+
     // 2. Update Form Action Controls
     const formTitle = document.getElementById("accountFormTitle");
     const submitBtn = document.getElementById("accountFormSubmitBtn");
@@ -289,6 +361,16 @@ async function handleAccountFormSubmit(event) {
         return;
     }
 
+    const rateField = readDebtRateField();
+    if (!rateField.ok) return;
+
+    const cardLast4 = String(document.getElementById("cardLast4")?.value || "").replace(/\D/g, "");
+    if (cardLast4 && cardLast4.length !== 4) {
+        showStatus("Enter only the last 4 digits of the card, or leave it blank", "warning");
+        document.getElementById("cardLast4")?.focus();
+        return;
+    }
+
     const mode = getCurrentMode();
 
     if (editingAccountId) {
@@ -313,6 +395,8 @@ async function handleAccountFormSubmit(event) {
             const result = await response.json();
 
             if (result.success) {
+                saveDebtRate(editingAccountId, rateField.entry);
+                setAccountCardLast4(editingAccountId, cardLast4);
                 showStatus("Account updated successfully", "success");
                 cancelAccountEdit();
                 closeAccountModal();
@@ -346,6 +430,10 @@ async function handleAccountFormSubmit(event) {
             const result = await response.json();
 
             if (result.success) {
+                if (result.accountId) {
+                    saveDebtRate(result.accountId, rateField.entry);
+                    setAccountCardLast4(result.accountId, cardLast4);
+                }
                 showStatus("Account added successfully", "success");
                 cancelAccountEdit();
                 closeAccountModal();
