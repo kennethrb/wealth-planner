@@ -1482,6 +1482,7 @@ function renderAskAdvisorBox() {
             <input type="text" id="advisorQuestion" placeholder="Ask about your money…" autocomplete="off" aria-label="Ask the advisor" value="${escapeHtml(typed)}">
             <button type="submit" class="ask-send" aria-label="Ask">${icon("send")}</button>
         </form>
+        <p class="ask-notice">${escapeHtml(ADVICE_NOTICE_SHORT)}</p>
     </div>`;
 }
 

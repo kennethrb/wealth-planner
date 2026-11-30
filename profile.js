@@ -31,7 +31,6 @@
  * ============================================================
  */
 
-const PROFILE_STORAGE_KEY = "wpProfile";
 const PROFILE_VERSION = 1;
 
 // The defaults from the config files, kept so a cleared profile
@@ -167,14 +166,7 @@ function applyProfileToConfig(profile) {
 // ---------- Storage (this device only) ----------
 
 function getSavedProfile() {
-    try {
-        const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-        if (!raw) return null;
-        const profile = JSON.parse(raw);
-        return profile && typeof profile === "object" ? profile : null;
-    } catch (error) {
-        return null;
-    }
+    return readUserSettingObject("profile", null);
 }
 
 function hasSavedProfile() {
@@ -183,19 +175,13 @@ function hasSavedProfile() {
 
 function saveProfile(profile) {
     const clean = { ...profile, version: PROFILE_VERSION, updatedAt: new Date().toISOString() };
-    try {
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(clean));
-    } catch (error) {
-        // Private window or blocked storage: it lasts until reload.
-    }
+    writeUserSettingObject("profile", clean);
     applyProfileToConfig(clean);
     return clean;
 }
 
 function clearProfile() {
-    try {
-        localStorage.removeItem(PROFILE_STORAGE_KEY);
-    } catch (error) { /* nothing to clear */ }
+    removeUserSetting("profile");
     applyProfileToConfig(null);
 }
 

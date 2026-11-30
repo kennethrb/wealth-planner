@@ -152,6 +152,16 @@ function renderEmptyState({ iconName = "inbox", title, text = "", actionLabel = 
     </div>`;
 }
 
+// The "not financial advice" notice. Short line under Ask the
+// advisor; the full text in Profile & Settings > Help.
+const ADVICE_NOTICE_SHORT =
+    "General guidance from your own numbers, not professional financial advice.";
+const ADVICE_NOTICE_FULL =
+    "The advisor gives general guidance worked out from the numbers you enter. "
+    + "It is not professional financial, investment, tax or legal advice, and it does not know "
+    + "everything about your situation. Check big decisions, such as investing, borrowing or insurance, "
+    + "with a licensed professional.";
+
 function showStatus(message, type = "success") {
     const status = document.getElementById("globalStatus");
     if (!status) return;

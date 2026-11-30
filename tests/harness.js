@@ -21,6 +21,7 @@ const ROOT = path.join(__dirname, "..");
 // as the QA panel are left out).
 const SCRIPTS = [
     "api.js",
+    "userSettings.js",
     "protection.config.js",
     "cashflow.config.js",
     "advisor.config.js",

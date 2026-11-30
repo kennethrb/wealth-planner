@@ -20,8 +20,6 @@
  * ============================================================
  */
 
-const DEBT_RATE_STORAGE_KEY = "wpDebtRates";
-
 // Highest rate accepted: 10% a month or 120% a year. Anything
 // above is almost certainly a typing slip (35 for 3.5).
 const DEBT_RATE_LIMITS = { month: 10, year: 120 };
@@ -31,21 +29,11 @@ function getDebtRateMode() {
 }
 
 function readDebtRateStore() {
-    try {
-        const raw = localStorage.getItem(DEBT_RATE_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === "object" ? parsed : {};
-    } catch (error) {
-        return {};
-    }
+    return readUserSettingObject("debtRates", {});
 }
 
 function writeDebtRateStore(store) {
-    try {
-        localStorage.setItem(DEBT_RATE_STORAGE_KEY, JSON.stringify(store));
-    } catch (error) {
-        // Private window or blocked storage: it lasts until reload.
-    }
+    writeUserSettingObject("debtRates", store);
 }
 
 // Turns what was typed into a clean rate, or null when blank.
