@@ -79,6 +79,8 @@
       <button type="button" class="quick-action" onclick="quickAddActivity('Income')"><span class="quick-action-icon"><span class="ico-wrap" data-icon="hand-coins"></span></span><span>Log income</span></button>
       <button type="button" class="quick-action" onclick="quickAskAdvisor()"><span class="quick-action-icon"><span class="ico-wrap" data-icon="message-circle-question"></span></span><span>Ask advisor</span></button>
     </nav>
+    <!-- Money moves the advisor spotted, each with Done / Later / Skip -->
+    <div id="advisorOpportunities"></div>
   </section>
 
   <!-- ② This month's plan, then open recommendations and results -->
@@ -704,7 +706,9 @@
   
         <div class="form-group">
           <label>Budget Position</label>
-          <select id="txBudgetPosition"></select>
+          <select id="txBudgetPosition" onchange="renderWindfallPicker()"></select>
+          <!-- Income only: one tap marks a bonus, 13th month pay or tax refund -->
+          <div id="txWindfallPicker"></div>
         
         <div class="category-action-bar">      
           <button
@@ -1101,6 +1105,7 @@
   <script src="transactions.js"></script>
   <script src="bills.js"></script>
   <script src="dashboard.js"></script>
+  <script src="opportunityCards.js"></script>
   <script src="settings.js"></script>
   <script src="setup.js"></script>
   <!-- QA: -->

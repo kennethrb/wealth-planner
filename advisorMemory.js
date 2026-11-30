@@ -254,7 +254,7 @@ function getRecommendationsToRecord() {
 
     const policy = getAdvisorMemoryPolicy();
 
-    return getRankedRecommendations()
+    const recommendations = getRankedRecommendations()
         .filter(rec =>
             rec?.id &&
             rec?.title &&
@@ -271,6 +271,26 @@ function getRecommendationsToRecord() {
                 policy.outcomeMetricByType[rec.id] ||
                 policy.outcomeMetricByType.DEFAULT
         }));
+
+    // Opportunity cards are saved too (type OPP_<TYPE>), so their
+    // Done / Later / Skip is remembered and measured the same way.
+    const opportunities = getRankedOpportunities()
+        .filter(item => item?.type && item?.title)
+        .map((item, index) => {
+            const type = "OPP_" + item.type;
+            return {
+                type,
+                title: String(item.title),
+                reason: item.description || "",
+                rank: recommendations.length + index + 1,
+                confidence: Number(item.confidence || 0),
+                outcomeMetric:
+                    policy.outcomeMetricByType[type] ||
+                    policy.outcomeMetricByType.DEFAULT
+            };
+        });
+
+    return [...recommendations, ...opportunities];
 }
 
 // Same rule Code.gs applies, checked here first so no request is
@@ -836,9 +856,15 @@ function renderAdvisorMemorySections() {
     const byNewest = (a, b) =>
         String(b.createdDate).localeCompare(String(a.createdDate));
 
+    // An open opportunity is answered on its own card, so it is
+    // listed here only once that card is no longer shown.
+    const cardTypes =
+        getRankedOpportunities().map(item => "OPP_" + item.type);
+
     const open =
         history
             .filter(item => (item.status || AdvisorMemoryStatus.PENDING) === AdvisorMemoryStatus.PENDING)
+            .filter(item => !cardTypes.includes(item.recommendationType))
             .sort((a, b) =>
                 (Number(a.priorityRank) || Infinity) - (Number(b.priorityRank) || Infinity) ||
                 byNewest(a, b)

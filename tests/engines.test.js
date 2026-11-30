@@ -177,7 +177,10 @@ test("goal near completion: the month's plan steps match the goal advice", async
 test("idle cash: spare cash is flagged for investing", async () => {
     const sb = await open("idleCash");
     assert.ok(rankedIds(sb).includes("DEPLOY_CAPITAL"));
-    assert.ok(sb.get("getRankedOpportunities().map(o => o.type)").includes("IDLE_CASH"));
+    // Investment Deployment replaces the older Idle Cash card for the same money.
+    const types = sb.get("getRankedOpportunities().map(o => o.type)");
+    assert.ok(types.includes("INVESTMENT_DEPLOYMENT"));
+    assert.ok(!types.includes("IDLE_CASH"));
     assert.ok(sb.get("qaSweep.excessCash") > 0);
 });
 

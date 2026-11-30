@@ -359,6 +359,8 @@ function loadAdvisorDashboard() {
 
     renderAdvisorDetailHints(executiveBrief, cycle, third);
 
+    if (typeof renderOpportunityCards === "function") renderOpportunityCards();
+
     const review = document.getElementById("advisorReview");
     if (review) {
         review.innerHTML = `<div class="card advisor-review-card">

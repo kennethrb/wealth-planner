@@ -86,10 +86,17 @@ function getRankedOpportunities() {
         
         }))
 
-        .sort(
-            (a, b) =>
-                b.score - a.score
-        );
+        // Types in CONFIG.opportunity.leadTypes come first, in
+        // that order (protect first, then a fresh windfall);
+        // the rest follow by score.
+        .sort((a, b) => {
+            const lead = CONFIG.opportunity.leadTypes || [];
+            const rank = item => {
+                const index = lead.indexOf(item.type);
+                return index < 0 ? lead.length : index;
+            };
+            return rank(a) - rank(b) || b.score - a.score;
+        });
 
 }
 

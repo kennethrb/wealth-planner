@@ -1,0 +1,185 @@
+// ==================== FILE: opportunityCards.js ====================
+//
+// The Opportunities list on the Advisor page: one card per
+// ranked opportunity (getRankedOpportunities), each answered
+// with Done / Later / Skip. Answers are saved to Advisor Memory
+// like every other recommendation (type "OPP_<TYPE>"), so their
+// outcome is measured 30 days later. Nothing here moves money.
+
+const OPPORTUNITY_RECORD_PREFIX = "OPP_";
+
+// How each type looks: label, icon and governance colour.
+const OPPORTUNITY_LOOK = {
+    GOAL_COMPLETION: { label: "Goal Completion", iconName: "target", tone: "opportunity" },
+    CAPITAL_RELEASE: { label: "Capital Release", iconName: "recycle", tone: "opportunity" },
+    IDLE_CASH: { label: "Idle Cash", iconName: "coins", tone: "opportunity" },
+    DEBT_REDUCTION: { label: "Debt Reduction", iconName: "credit-card", tone: "info" },
+    PROTECTION_GAP: { label: "Protection Gap", iconName: "shield-alert", tone: "attention" },
+    INVESTMENT_DEPLOYMENT: { label: "Investment Deployment", iconName: "trending-up", tone: "opportunity" },
+    WINDFALL: { label: "Windfall", iconName: "gem", tone: "opportunity" }
+};
+
+const PRIORITY_LABELS = { HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
+
+function getOpportunityRecordType(opportunity) {
+    return OPPORTUNITY_RECORD_PREFIX + opportunity.type;
+}
+
+function isOpportunityRecord(record) {
+    return String(record?.recommendationType || "").startsWith(OPPORTUNITY_RECORD_PREFIX);
+}
+
+// The open Advisor Memory record behind a card, matched by type
+// because the amounts in a title change from day to day.
+function getOpenOpportunityRecord(opportunity) {
+    if (typeof getAdvisorMemoryHistory !== "function") return null;
+    const type = getOpportunityRecordType(opportunity);
+    return getAdvisorMemoryHistory()
+        .filter(record =>
+            record.recommendationType === type &&
+            (record.status || AdvisorMemoryStatus.PENDING) === AdvisorMemoryStatus.PENDING
+        )
+        .sort((a, b) => String(b.createdDate).localeCompare(String(a.createdDate)))[0] || null;
+}
+
+// The latest answered record of this type, for the note that
+// replaces the buttons until the card is offered again.
+function getAnsweredOpportunityRecord(opportunity) {
+    if (typeof getAdvisorMemoryHistory !== "function") return null;
+    const type = getOpportunityRecordType(opportunity);
+    return getAdvisorMemoryHistory()
+        .filter(record =>
+            record.recommendationType === type &&
+            isAwaitingMeasurement(record)
+        )
+        .sort((a, b) => String(b.statusDate).localeCompare(String(a.statusDate)))[0] || null;
+}
+
+function renderOpportunityDecision(opportunity) {
+    const record = getOpenOpportunityRecord(opportunity);
+    if (record) {
+        const id = escapeHtml(record.recommendationId);
+        return `<div class="advisor-decision-buttons">
+            <button class="advisor-decision primary"
+                onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">${icon("check")} Done</button>
+            <button class="advisor-decision"
+                onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">Later</button>
+            <button class="advisor-decision"
+                onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.IGNORED)">Skip</button>
+        </div>`;
+    }
+    const answered = getAnsweredOpportunityRecord(opportunity);
+    if (!answered) return "";
+    const labels = { COMPLETED: "Marked done", DEFERRED: "Moved to later", IGNORED: "Skipped" };
+    const due = getMeasurementDueDate(answered);
+    return `<div class="advisor-decision-note">
+        ${labels[answered.status] || escapeHtml(answered.status)}${due ? ` · result measured ${formatShortDate(due)}` : ""}
+    </div>`;
+}
+
+function renderOpportunityFacts(facts = []) {
+    if (!facts.length) return "";
+    return `<div class="opp-facts">
+        ${facts.map(fact => `<div class="opp-fact">
+            <div class="opp-fact-label">${escapeHtml(fact.label)}</div>
+            <div class="opp-fact-value${fact.tone ? ` tone-${fact.tone}` : ""}">${escapeHtml(fact.value)}</div>
+        </div>`).join("")}
+    </div>`;
+}
+
+function renderReserveMeter(details) {
+    const percent = details.target > 0
+        ? Math.max(0, Math.min(100, Math.round((details.saved / details.target) * 100)))
+        : 0;
+    return `<div class="opp-meter" role="img" aria-label="${percent}% of your reserve saved">
+            <i style="width:${percent}%"></i>
+        </div>
+        <div class="opp-meter-row">
+            <span>${formatCurrencyWhole(details.saved)} saved</span>
+            <span>${formatCurrencyWhole(details.target)} target</span>
+        </div>`;
+}
+
+function renderWindfallSplit(split) {
+    const rows = [
+        { key: "reserve", label: "Top up reserve", sub: "fills your gap first", amount: split.reserve, weight: null },
+        { key: "goals", label: "Fund goals", amount: split.goals, weight: split.weights.goals },
+        { key: "debt", label: "Pay down debt", amount: split.debtReduction, weight: split.weights.debtReduction },
+        { key: "invest", label: "Invest", amount: split.investments, weight: split.weights.investments },
+        { key: "personal", label: "For you, guilt-free", amount: split.personal, weight: split.weights.personal }
+    ].filter(row => row.amount > 0);
+
+    return `<div class="opp-split-bar" aria-hidden="true">
+            ${rows.map(row => `<i class="opp-split-${row.key}" style="flex:${row.amount}"></i>`).join("")}
+        </div>
+        <div class="opp-split">
+            ${rows.map(row => `<div class="opp-split-row">
+                <span class="opp-split-dot opp-split-${row.key}"></span>
+                <span class="opp-split-label">${row.label}${row.sub ? `<small>${row.sub}</small>` : ""}</span>
+                ${row.weight !== null ? `<span class="opp-split-pct">${Math.round(row.weight * 100)}%</span>` : ""}
+                <strong>${formatCurrencyWhole(row.amount)}</strong>
+            </div>`).join("")}
+        </div>`;
+}
+
+function renderOpportunityCard(opportunity) {
+    const look = OPPORTUNITY_LOOK[opportunity.type] ||
+        { label: opportunity.type, iconName: "sparkles", tone: "opportunity" };
+    const details = opportunity.details || {};
+
+    let body = `<div class="opp-why">${escapeHtml(opportunity.description)}</div>`;
+    if (opportunity.type === "PROTECTION_GAP") body += renderReserveMeter(details);
+    if (opportunity.type === "WINDFALL") {
+        body = renderWindfallSplit(details);
+    }
+    if (!opportunity.facts?.length && opportunity.type !== "WINDFALL") {
+        body += renderOpportunityFacts([
+            { label: "Action", value: opportunity.action },
+            { label: "Impact", value: formatCurrencyWhole(opportunity.wealthImpact), tone: "opportunity" }
+        ]);
+    } else {
+        body += renderOpportunityFacts(opportunity.facts);
+    }
+
+    return `<article class="card opp-card tone-border-${look.tone}">
+        <div class="opp-kind tone-${look.tone}">
+            ${icon(look.iconName, "ico-sm")}
+            <span>${look.label}</span>
+            <span class="opp-priority">${PRIORITY_LABELS[opportunity.priority] || ""}</span>
+        </div>
+        <div class="opp-title" role="heading" aria-level="3">${escapeHtml(opportunity.title)}</div>
+        ${body}
+        ${renderOpportunityDecision(opportunity)}
+        ${opportunity.note ? `<div class="opp-note">${icon("info", "ico-sm")}<span>${escapeHtml(opportunity.note)}</span></div>` : ""}
+    </article>`;
+}
+
+function renderWaitingForReserve() {
+    return `<div class="opp-section-head">Waiting for your reserve</div>
+        ${getOpportunitiesWaitingForReserve().map(label => `<div class="opp-held">
+            ${icon("lock", "ico-sm")}<span>${label}</span><b>Paused</b>
+        </div>`).join("")}
+        <div class="opp-note">${icon("shield-check", "ico-sm")}<span>Protect first, then grow. These come back on their own when the reserve is full.</span></div>`;
+}
+
+function renderOpportunityCards() {
+    const container = document.getElementById("advisorOpportunities");
+    if (!container) return;
+
+    const opportunities = getRankedOpportunities();
+    if (!opportunities.length) {
+        container.innerHTML = "";
+        return;
+    }
+
+    const hasGap = opportunities.some(item => item.type === "PROTECTION_GAP");
+
+    container.innerHTML = `<div class="opp-list">
+        <div class="opp-section-head">
+            <span>Opportunities</span>
+            <span class="opp-count">${opportunities.length}</span>
+        </div>
+        ${opportunities.map(renderOpportunityCard).join("")}
+        ${hasGap ? renderWaitingForReserve() : ""}
+    </div>`;
+}

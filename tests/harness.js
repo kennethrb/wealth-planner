@@ -49,6 +49,7 @@ const SCRIPTS = [
     "transactions.js",
     "bills.js",
     "dashboard.js",
+    "opportunityCards.js",
     "setup.js",
     "qa-utils.js",
     "app.js"

@@ -67,9 +67,22 @@ Advisor Details tabs (Cash, Protection, Growth, Tools).
 
 ## 6. Opportunity expansion (was P5)
 
-- Debt, windfall, protection and investment opportunities
-- Each new type goes through registry change governance first
-- Fill in `CONFIG.windfall`
+Built 2026-11-30:
+
+- Debt Reduction, Protection Gap, Investment Deployment and Windfall
+  opportunities, each a card on the Advisor page with Done / Later /
+  Skip (saved to Advisor Memory as `OPP_<TYPE>` and measured after 30
+  days). Investment Deployment replaces the Idle Cash card.
+- `CONFIG.windfall` filled in: reserve gap first, then 40% goals,
+  20% debt, 30% investing, 10% for you
+- Income recorded as Bonus, 13th Month Pay or Tax Refund counts as a
+  windfall (no Sheet or Code.gs change)
+
+Still to do:
+
+- Add the four new Opportunity Type values to DATA_MODEL_REGISTRY
+- Store real card and loan interest rates (today a typical rate is
+  assumed and shown on the card)
 
 ## 7. AI advisor (was P8 + P9)
 
