@@ -422,10 +422,51 @@ test("recommendations and results render below the plan", async () => {
     const sb = await open("ownerLike");
     const review = text(sb, "advisorReview");
     assert.match(review, /Your Recommendations/);
-    assert.match(review, /Open \(0\)/);
-    assert.match(review, /Advisor Effectiveness/);
-    assert.match(review, /Monthly Wealth Review/);
-    assert.doesNotMatch(text(sb, "wealthAdvisor"), /Advisor Effectiveness/);
+    assert.match(review, /Open · 0/);
+    assert.match(review, /Track record/);
+    assert.match(review, /This month/);
+    assert.doesNotMatch(text(sb, "wealthAdvisor"), /Track record/);
+});
+
+test("Your Recommendations lists each open advice once, each figure once", async () => {
+    const data = SCENARIOS.ownerLike();
+    data.advisorMemory = [
+        // The advisor card's headline: answered there, not here.
+        { recommendationId: "R1", recommendationType: "PROTECT_LIQUIDITY", recommendation: "Build Emergency Reserve",
+            createdDate: "2026-11-20T01:00:00.000Z", status: "PENDING", priorityRank: 1 },
+        // Older advice of the same kind: replaced by R1.
+        { recommendationId: "R0", recommendationType: "PROTECT_LIQUIDITY", recommendation: "Increase Protection Reserve",
+            createdDate: "2026-11-10T01:00:00.000Z", status: "PENDING", priorityRank: 1 },
+        { recommendationId: "R2", recommendationType: "IMPROVE_SAVINGS_RATE", recommendation: "Increase Savings Rate",
+            createdDate: "2026-11-20T01:00:00.000Z", status: "PENDING", priorityRank: 2 },
+        // An older savings-rate record already answered: R2 is newer, so R2 stays.
+        { recommendationId: "R3", recommendationType: "IMPROVE_SAVINGS_RATE", recommendation: "Increase Savings Rate",
+            createdDate: "2026-10-20T01:00:00.000Z", status: "IGNORED", statusDate: "2026-10-21T01:00:00.000Z",
+            measuredDate: "2026-11-19T01:00:00.000Z", outcomeResult: "WORSENED",
+            outcome: "Net worth down ₱2,300.00 over 30 days", wealthImpact: -2300 }
+    ];
+    const sb = await open(data);
+    const html = sb.elements.advisorReview.innerHTML;
+    const review = text(sb, "advisorReview");
+
+    assert.match(review, /Open · 1/);
+    assert.match(html, /updateAdvisorStatus\('R2', AdvisorMemoryStatus.COMPLETED\)/);
+    assert.doesNotMatch(html, /updateAdvisorStatus\('R1'/);
+    assert.doesNotMatch(html, /updateAdvisorStatus\('R0'/);
+    assert.match(review, /Your top priority, Build Emergency Reserve ?, is on the advisor card above/);
+
+    // Buttons, not a dropdown.
+    assert.doesNotMatch(html, /<select/);
+
+    // Each figure appears once.
+    assert.equal((review.match(/Acted on/g) || []).length, 1, review);
+    assert.equal((review.match(/Worked/g) || []).length, 1, review);
+    assert.doesNotMatch(review, /Next Focus|Not measured yet|NOT YET MEASURED/);
+
+    // A result that hurt is not shown in green.
+    assert.match(html, /rec-result-bad/);
+    assert.doesNotMatch(html, /rec-result-good/);
+    assert.match(html, /rec-figure-bad">−₱2,300/);
 });
 
 test("Done / Later / Skip act on the saved recommendation behind the headline", async () => {
