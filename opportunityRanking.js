@@ -100,6 +100,26 @@ function getRankedOpportunities() {
 
 }
 
+// Opportunity types the advisor's top action already covers.
+function getOpportunityTypesCoveredByHeadline() {
+    const id =
+        typeof getPrimaryRecommendation === "function"
+            ? getPrimaryRecommendation()?.id
+            : null;
+    return (
+        CONFIG.opportunity.visibility.coveredByHeadline || {}
+    )[id] || [];
+}
+
+// The opportunities shown as their own cards (and saved to
+// Advisor Memory): every ranked one except those the top action
+// already covers, so one action never has two sets of buttons.
+function getOpportunityCards() {
+    const covered = getOpportunityTypesCoveredByHeadline();
+    return getRankedOpportunities()
+        .filter(item => !covered.includes(item.type));
+}
+
 function debugOpportunityScoring() {
 
     const opportunities =

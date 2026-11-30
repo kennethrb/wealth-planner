@@ -274,7 +274,7 @@ function getRecommendationsToRecord() {
 
     // Opportunity cards are saved too (type OPP_<TYPE>), so their
     // Done / Later / Skip is remembered and measured the same way.
-    const opportunities = getRankedOpportunities()
+    const opportunities = getOpportunityCards()
         .filter(item => item?.type && item?.title)
         .map((item, index) => {
             const type = "OPP_" + item.type;
@@ -856,8 +856,9 @@ function renderAdvisorMemorySections() {
     const byNewest = (a, b) =>
         String(b.createdDate).localeCompare(String(a.createdDate));
 
-    // An open opportunity is answered on its own card, so it is
-    // listed here only once that card is no longer shown.
+    // An open opportunity is answered on its own card, or on the
+    // advisor card when that already covers it, so it is listed
+    // here only once neither shows it.
     const cardTypes =
         getRankedOpportunities().map(item => "OPP_" + item.type);
 
