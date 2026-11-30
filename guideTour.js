@@ -161,6 +161,8 @@ function nextGuideTourStep() {
 }
 
 function startGuideTour() {
+    // Every step points at something on Home.
+    if (typeof showTab === "function") showTab("home", { scroll: false });
     window.scrollTo(0, 0);
     guideTourStep = 0;
     document.body.classList.add("guide-tour-open");

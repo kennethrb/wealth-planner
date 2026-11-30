@@ -351,9 +351,13 @@ function loadAdvisorDashboard() {
             `Why, impact and risk · confidence ${executiveBrief.confidence}% ${helpButton("confidence", { inline: true })}`,
             renderAdvisorDetails(advisor, executiveBrief)
         )}
-
-        ${renderAskAdvisorBox()}
     </div>`;
+
+    // Ask your advisor: its own card under the advice on Home,
+    // and the chat sheet the Ask button opens on every tab.
+    const askCard = document.getElementById("askAdvisorCard");
+    if (askCard && typeof renderAskHomeCard === "function") askCard.innerHTML = renderAskHomeCard();
+    if (typeof renderAskSheet === "function") renderAskSheet();
 
     renderAdvisorDetailHints(executiveBrief, cycle, third);
 
@@ -382,12 +386,6 @@ function quickPayBill() {
     );
 }
 
-function quickAskAdvisor() {
-    const input = document.getElementById("advisorQuestion");
-    if (!input) return;
-    scrollToCardStart("wealthAdvisor", 24);
-    setTimeout(() => input.focus({ preventScroll: true }), 300);
-}
-
+// quickAskAdvisor() opens the Ask your advisor sheet (tabs.js).
 // askAdvisorQuestion() and the answers live in askAdvisor.js.
 

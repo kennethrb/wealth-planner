@@ -38,6 +38,7 @@ const SCRIPTS = [
     "scrollLock.js",
     "guideTerms.js",
     "featureGuide.js",
+    "tabs.js",
     "protectionEngine.js",
     "advisorContext.js",
     "wealthStateEngine.js",

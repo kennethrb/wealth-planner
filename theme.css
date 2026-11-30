@@ -2933,3 +2933,283 @@ html.scroll-locked { overflow: hidden; }
 .confirm-card,
 .setup-overlay,
 .setup-card { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* ============================================================
+   TABS (tabs.js)
+   ------------------------------------------------------------
+   Each tab is its own screen. body[data-tab] says which one is
+   showing; every top-level section says where it lives with
+   data-tab="…". On a phone the tabs sit at the bottom with Ask
+   raised in the middle; on a computer they sit under the header
+   with Ask on the right.
+   ============================================================ */
+body:not([data-tab="home"]) main [data-tab="home"],
+body:not([data-tab="plan"]) main [data-tab="plan"],
+body:not([data-tab="activity"]) main [data-tab="activity"],
+body:not([data-tab="wealth"]) main [data-tab="wealth"],
+body:not([data-tab="details"]) main [data-tab="details"] { display: none !important; }
+
+/* Header: the greeting on Home, the tab's name elsewhere. */
+.hero-header .tab-heading { display: none; }
+body:not([data-tab="home"]) .hero-header .home-only { display: none; }
+body:not([data-tab="home"]) .hero-header .tab-heading { display: block; }
+.hero-header p.tab-heading { font-size: 15px; color: var(--text-soft); margin-top: var(--space-2); }
+
+/* Nav items are links and one button (Ask): same look. */
+.section-nav .nav-links .nav-item {
+    font: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--text-muted);
+}
+.section-nav .nav-links .nav-item:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; }
+
+.nav-ask .nav-ask-bubble {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--primary-ink);
+}
+.nav-ask .nav-ask-bubble .ico { width: 15px; height: 15px; stroke-width: 1.75; }
+
+@media (min-width: 769px) {
+    .section-nav .nav-links { gap: 4px; }
+    .section-nav .nav-links .nav-ask {
+        order: 9;
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px 6px 6px;
+        border: 1px solid var(--border-strong);
+        border-radius: 999px;
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 500;
+    }
+    .section-nav .nav-links .nav-ask:hover { background: var(--surface-hover); }
+}
+
+@media (max-width: 768px) {
+    .section-nav .nav-links {
+        grid-template-columns: repeat(6, 1fr);
+        gap: 0;
+        align-items: end;
+    }
+    .section-nav .nav-links .nav-item {
+        flex-direction: column;
+        gap: 5px;
+        padding: 6px 0 10px;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        min-width: 0;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+    }
+    /* Ask sits in the middle, raised above the bar. */
+    .section-nav .nav-links .nav-ask { order: 0; color: var(--text-main); }
+    .section-nav .nav-links .nav-ask .nav-ask-bubble {
+        width: 46px;
+        height: 46px;
+        margin-top: -22px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 0 4px var(--bg-main);
+    }
+    .section-nav .nav-links .nav-ask .nav-ask-bubble .ico { width: 20px; height: 20px; }
+}
+/* The Ask button sits third on a phone (the middle of six). */
+@media (max-width: 768px) {
+    .section-nav .nav-links > :nth-child(1) { order: 1; }
+    .section-nav .nav-links > :nth-child(2) { order: 2; }
+    .section-nav .nav-links > .nav-ask { order: 3; }
+    .section-nav .nav-links > :nth-child(4) { order: 4; }
+    .section-nav .nav-links > :nth-child(5) { order: 5; }
+    .section-nav .nav-links > :nth-child(6) { order: 6; }
+}
+
+/* ---------- Ask your advisor: the Home card ---------- */
+.ask-home {
+    padding: var(--space-5);
+    margin: var(--space-4) 0;
+}
+.ask-home-head { display: flex; align-items: flex-start; gap: 12px; }
+.ask-home-head > div { flex: 1; min-width: 0; }
+.ask-home-mark {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--primary-ink);
+}
+.ask-home-mark .ico { width: 19px; height: 19px; }
+.ask-home-title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 22px;
+    line-height: 1.2;
+    margin: 0;
+}
+.ask-home-sub { font-size: 13px; color: var(--text-soft); margin: 3px 0 0; }
+.ask-home-box,
+.ask-home-box:hover {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    margin-top: var(--space-4);
+    padding: 0 6px 0 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--bg-main);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: text;
+    box-shadow: none;
+    transform: none;
+}
+.ask-home-box:hover { border-color: var(--text-muted); }
+.ask-home-send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--primary-ink);
+}
+.ask-home-send .ico { width: 16px; height: 16px; }
+.ask-home-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--space-3); }
+.ask-home .ask-chip,
+.ask-home .ask-chip:hover {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-soft);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: none;
+    transform: none;
+    width: auto;
+}
+.ask-home .ask-chip:hover { color: var(--text-main); border-color: var(--text-muted); }
+.ask-home-resume,
+.ask-home-resume:hover {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: var(--space-3);
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
+    box-shadow: none;
+    transform: none;
+}
+.ask-home-resume span { flex: 1; text-align: left; }
+.ask-home-resume .ico { width: 16px; height: 16px; color: var(--text-muted); }
+
+/* ---------- Ask your advisor: the chat sheet ---------- */
+.ask-sheet { display: flex; flex-direction: column; overflow-y: auto; }
+#askSheetTitle { display: flex; align-items: center; gap: 10px; }
+.ask-title-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--primary-ink);
+}
+.ask-title-mark .ico { width: 15px; height: 15px; }
+.ask-sheet .ask-advisor {
+    margin-top: 0;
+    padding-top: var(--space-3);
+    border-top: 0;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+/* The header's own label repeats the sheet title, so only New chat stays. */
+#askSheetBody { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ask-sheet .ask-head > .ico,
+.ask-sheet .ask-head > span,
+.ask-sheet .ask-head > .info-button { display: none; }
+.ask-sheet .ask-head:not(:has(.ask-new)) { display: none; }
+.ask-sheet .ask-suggestions { order: 0; }
+.ask-sheet .ask-advisor .ask-chip { font-size: 13.5px; padding: 9px 14px; }
+.ask-sheet .ask-box {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    padding-top: var(--space-3);
+    background: var(--surface);
+}
+.ask-sheet .ask-notice { margin-bottom: 0; }
+
+@media (min-width: 769px) {
+    .ask-overlay .ask-sheet { width: min(640px, 92vw); max-width: 640px; height: min(760px, 88vh); }
+}
+@media (max-width: 768px) {
+    .ask-overlay .ask-sheet { height: 92vh; }
+}
+
+/* ---------- Computer: use the width ---------- */
+@media (min-width: 1100px) {
+    .container { max-width: 1160px; }
+
+    /* Home: the advice and Ask on the left, money moves on the right. */
+    #advisorWorkspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        gap: 0 24px;
+        align-items: start;
+    }
+    #advisorWorkspace > #setupPrompt { grid-column: 1 / -1; }
+    #advisorWorkspace .home-side #advisorOpportunities > :first-child { margin-top: 0; }
+
+    /* Plan: the plan and recommendations beside the bills. */
+    main.container {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 24px;
+        grid-auto-flow: row dense;
+        align-items: start;
+    }
+    main.container > * { grid-column: 1 / -1; min-width: 0; }
+    body[data-tab="plan"] main.container > #planWorkspace { grid-column: 1; }
+    body[data-tab="plan"] main.container > #billsSection { grid-column: 2; margin-top: 0; }
+
+    /* Wealth: net worth on top, accounts beside goals. */
+    #goals.grid-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+
+    /* Details: two columns of cards. */
+    #intelligence .intel-panel.active { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}

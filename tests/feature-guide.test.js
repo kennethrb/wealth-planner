@@ -158,8 +158,10 @@ test("engine jargon is shown in plain words, stored text is not changed", async 
 test("advisor numbers, opportunities and results each carry a ?", async () => {
     const sb = await open("idleCash");
     const hero = sb.elements.wealthAdvisor.innerHTML;
-    ["moneyModes", "safeToSpend", "payCycle", "spareCash", "confidence", "askAdvisor"].forEach(key =>
+    ["moneyModes", "safeToSpend", "payCycle", "spareCash", "confidence"].forEach(key =>
         assert.ok(hero.includes(`showFeatureGuide('${key}')`), key));
+    // Ask your advisor has its own card under the advice.
+    assert.ok(sb.elements.askAdvisorCard.innerHTML.includes("showFeatureGuide('askAdvisor')"));
 
     const opps = sb.elements.advisorOpportunities.innerHTML;
     assert.ok(opps.includes("showFeatureGuide('opportunities')"));

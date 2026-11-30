@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="theme.css">
 </head>
-<body>
+<body data-tab="home">
 
   <!-- Top Status Banner -->
   <div id="globalStatus" class="status-banner"></div>
@@ -43,8 +43,10 @@
     <!-- <h1>Wealth Planner</h1>
     <p><span class="ico-wrap" data-icon="gem"></span> Personal Wealth Operating System</p> --> 
     <div class="hero-date" id="heroDate"></div>
-    <h1 id="heroGreeting">Good day, Ken</h1>
-    <p>Here's what to do with your money this month.</p>
+    <h1 id="heroGreeting" class="home-only">Good day, Ken</h1>
+    <p class="home-only">Here's what to do with your money this month.</p>
+    <h1 id="tabHeading" class="tab-heading"></h1>
+    <p id="tabSubheading" class="tab-heading"></p>
     <!-- Hide balances and the profile, top right like a banking app -->
     <div class="hero-actions">
       <button type="button" class="icon-button" data-balance-toggle onclick="toggleBalances()" aria-pressed="false" aria-label="Hide balances" title="Hide balances"><span class="balance-toggle-icon"><span class="ico-wrap" data-icon="eye"></span></span></button>
@@ -54,14 +56,16 @@
 
 
 
-<!-- Advisor-first navigation (roadmap phase 4) -->
-<nav class="section-nav">
+<!-- Tabs: each opens its own screen (tabs.js). On a phone they sit at the
+     bottom with Ask in the middle; on a computer they sit under the header. -->
+<nav class="section-nav" aria-label="Main">
   <div class="nav-links">
-    <a href="#advisorWorkspace" class="nav-item active"><span class="icon"><span class="ico-wrap" data-icon="compass"></span></span><span>Advisor</span></a>
-    <a href="#planWorkspace" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="list-checks"></span></span><span>Plan</span></a>
-    <a href="#execution" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="arrow-left-right"></span></span><span>Activity</span></a>
-    <a href="#goals" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="target"></span></span><span>Goals</span></a>
-    <a href="#intelligence" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="layout-grid"></span></span><span>Details</span></a>
+    <a href="#home" data-tab-link="home" class="nav-item active" aria-current="page"><span class="icon"><span class="ico-wrap" data-icon="house"></span></span><span>Home</span></a>
+    <a href="#plan" data-tab-link="plan" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="list-checks"></span></span><span>Plan</span></a>
+    <button type="button" class="nav-item nav-ask" onclick="openAskSheet()" aria-label="Ask your advisor"><span class="nav-ask-bubble"><span class="ico-wrap" data-icon="sparkles"></span></span><span>Ask</span></button>
+    <a href="#activity" data-tab-link="activity" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="arrow-left-right"></span></span><span>Activity</span></a>
+    <a href="#wealth" data-tab-link="wealth" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="landmark"></span></span><span>Wealth</span></a>
+    <a href="#details" data-tab-link="details" class="nav-item"><span class="icon"><span class="ico-wrap" data-icon="layout-grid"></span></span><span>Details</span></a>
   </div>
 </nav>
 
@@ -72,8 +76,9 @@
   </div>
 
   <!-- ① One advisor: the single most important action first -->
-  <section id="advisorWorkspace" class="section">
+  <section id="advisorWorkspace" class="section" data-tab="home">
     <div id="setupPrompt"></div>
+    <div class="home-main">
     <div id="wealthAdvisor">
       <div class="card skeleton-card" aria-busy="true" aria-label="Loading your advice">
         <span class="skeleton" style="width:55%;height:12px"></span>
@@ -85,19 +90,24 @@
         <div class="skeleton-row"><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span></div>
       </div>
     </div>
+    <!-- Ask your advisor: its own card right under the advice (askAdvisor.js) -->
+    <div id="askAdvisorCard"></div>
     <!-- Shortcuts to what people do most, under the advice -->
     <nav class="quick-actions" aria-label="Quick actions">
       <button type="button" class="quick-action" onclick="quickAddExpense()"><span class="quick-action-icon"><span class="ico-wrap" data-icon="receipt-text"></span></span><span>Add expense</span></button>
       <button type="button" class="quick-action" onclick="quickPayBill()"><span class="quick-action-icon"><span class="ico-wrap" data-icon="calendar-check"></span></span><span>Pay bill</span></button>
       <button type="button" class="quick-action" onclick="quickAddActivity('Income')"><span class="quick-action-icon"><span class="ico-wrap" data-icon="hand-coins"></span></span><span>Log income</span></button>
-      <button type="button" class="quick-action" onclick="quickAskAdvisor()"><span class="quick-action-icon"><span class="ico-wrap" data-icon="message-circle-question"></span></span><span>Ask advisor</span></button>
+      <button type="button" class="quick-action" onclick="quickAddActivity('Transfer')"><span class="quick-action-icon"><span class="ico-wrap" data-icon="arrow-left-right"></span></span><span>Transfer</span></button>
     </nav>
+    </div>
     <!-- Money moves the advisor spotted, each with Done / Later / Skip -->
-    <div id="advisorOpportunities"></div>
+    <div class="home-side">
+      <div id="advisorOpportunities"></div>
+    </div>
   </section>
 
   <!-- ② This month's plan, then open recommendations and results -->
-  <section id="planWorkspace" class="section">
+  <section id="planWorkspace" class="section" data-tab="plan">
     <div id="monthlyWealthPlan">
       <div class="card skeleton-card" aria-busy="true" aria-label="Loading this month's plan">
         <span class="skeleton" style="width:45%;height:22px"></span>
@@ -111,7 +121,7 @@
   </section>
 
   <!-- ③ Net worth, below the decisions -->
-  <section id="dashboardWorkspace" class="section">
+  <section id="dashboardWorkspace" class="section" data-tab="wealth">
     <div id="networth">
       <div class="card skeleton-card" aria-busy="true" aria-label="Loading net worth">
         <span class="skeleton" style="width:30%;height:10px"></span>
@@ -121,7 +131,7 @@
   </section>
 
   <!-- ④ Every detailed advisor card, grouped and opened on tap -->
-  <section id="intelligence" class="card advisor-details">
+  <section id="intelligence" class="card advisor-details" data-tab="details">
     <div class="card-header">
       <h2><span class="ico-wrap" data-icon="layout-grid"></span> Advisor Details</h2>
     </div>
@@ -226,7 +236,7 @@
 
 
     
-    <section id="billsSection" class="card card-section">
+    <section id="billsSection" class="card card-section" data-tab="plan">
     
         <div class="card-header">
     
@@ -253,7 +263,7 @@
 
   
     <!-- Monthly Transaction Section -->
-    <section id="execution" class="card">
+    <section id="execution" class="card" data-tab="activity">
       <div class="card-header">
       <h2 data-guide="budgetType">
           <span class="ico-wrap" data-icon="credit-card"></span> Recent Activity
@@ -324,7 +334,7 @@
 
 
 <!-- Accounts & Goals Grid -->
-<section id="goals" class="grid-2">
+<section id="goals" class="grid-2" data-tab="wealth">
   <!-- 🏦 ACCOUNTS CARD -->
   <div class="card">
   <div class="card-header">
@@ -348,6 +358,30 @@
     <div id="accounts"></div>
   </div>
 
+  <!-- 🎯 GOALS CARD -->
+  <div class="card">
+    <div class="card-header">
+        <h2 data-guide="goalType"><span class="ico-wrap" data-icon="target"></span> Goals</h2>
+        <button
+            id="openGoalModal"
+            class="btn-primary">
+            <span class="ico-wrap" data-icon="plus"></span> Add Goal
+        </button>
+    </div>
+      <hr class="divider">
+      <div id="financialGoals"></div>
+    </div>
+</section>
+
+      <footer class="app-footer">
+      
+        Wealth Planner • Personal Wealth OS
+      
+      </footer>
+
+  </main>
+
+  <!-- Account, goal and bill forms (moved out of the Wealth tab so they open from any tab) -->
   <div id="accountModal" class="modal-overlay">
   
       <div class="modal-card">
@@ -675,28 +709,6 @@
   
   
   
-  <!-- 🎯 GOALS CARD -->
-  <div class="card">
-    <div class="card-header">
-        <h2 data-guide="goalType"><span class="ico-wrap" data-icon="target"></span> Goals</h2>
-        <button
-            id="openGoalModal"
-            class="btn-primary">
-            <span class="ico-wrap" data-icon="plus"></span> Add Goal
-        </button>
-    </div>
-      <hr class="divider">
-      <div id="financialGoals"></div>
-    </div>
-</section>
-
-      <footer class="app-footer">
-      
-        Wealth Planner • Personal Wealth OS
-      
-      </footer>
-
-  </main>
 
   <div id="transactionModal" class="modal-overlay">
   
@@ -1037,6 +1049,17 @@
     </div>
   </div>
 
+  <!-- Ask your advisor: the chat, opened from the Ask button on every tab -->
+  <div id="askSheet" class="modal-overlay sheet-overlay ask-overlay" onclick="if (event.target === this) closeAskSheet()">
+    <div class="modal-card sheet-card ask-sheet" role="dialog" aria-modal="true" aria-labelledby="askSheetTitle">
+      <div class="modal-header sheet-header">
+        <h2 id="askSheetTitle"><span class="ask-title-mark"><span class="ico-wrap" data-icon="sparkles"></span></span> Ask your advisor</h2>
+        <button class="modal-close" onclick="closeAskSheet()" aria-label="Close"><span class="ico-wrap" data-icon="x"></span></button>
+      </div>
+      <div id="askSheetBody"></div>
+    </div>
+  </div>
+
   <!-- First-run setup and personalization (setup.js) -->
   <div id="setupFlow" class="setup-overlay"></div>
 
@@ -1120,6 +1143,7 @@
   <script src="scrollLock.js"></script>
   <script src="guideTerms.js"></script>
   <script src="featureGuide.js"></script>
+  <script src="tabs.js"></script>
   <!-- Business Engines: -->
   <script src="protectionEngine.js"></script>
   <script src="advisorContext.js"></script>
