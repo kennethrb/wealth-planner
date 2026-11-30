@@ -23,6 +23,17 @@ function helpButton(key, { inline = false } = {}) {
     return `<button type="button" class="info-button guide-q${inline ? " guide-q-inline" : ""}" onclick="event.preventDefault(); event.stopPropagation(); showFeatureGuide('${key}')" aria-label="What is ${escapeHtml(name)}?">?</button>`;
 }
 
+// Words followed by a ?: the last word and the ? are kept
+// together, so when the words wrap the ? never ends up alone on
+// a line. labelWithHelp("Safe to Spend", "safeToSpend") gives
+// "Safe to <nowrap>Spend ?</nowrap>".
+function labelWithHelp(text, key) {
+    const words = String(text == null ? "" : text).trim().split(/\s+/);
+    const last = words.pop() || "";
+    const lead = words.length ? `${escapeHtml(words.join(" "))} ` : "";
+    return `${lead}<span class="help-glue">${escapeHtml(last)} ${helpButton(key, { inline: true })}</span>`;
+}
+
 // Static markup marks a heading, form label or Details row with
 // data-guide="key"; a small ? is added beside its text.
 function hydrateGuideButtons(root) {
@@ -35,9 +46,31 @@ function hydrateGuideButtons(root) {
             ? el.querySelector("summary .detail-item-title")
             : el;
         if (!host) return;
-        host.insertAdjacentHTML("beforeend", helpButton(key, { inline: true }));
+        glueHelpToLastWord(host, helpButton(key, { inline: true }));
         el.dataset.guideDone = "1";
     });
+}
+
+// Puts the ? right after the last word of `host`, inside a
+// no-wrap span with that word.
+function glueHelpToLastWord(host, buttonHtml) {
+    let node = host.lastChild;
+    while (node && node.nodeType === 3 && !node.nodeValue.trim()) node = node.previousSibling;
+    if (!node || node.nodeType !== 3 || !document.createElement) {
+        host.insertAdjacentHTML("beforeend", buttonHtml);
+        return;
+    }
+    // Plain wording first: it matches whole labels only.
+    const lead = (node.nodeValue.match(/^\s*/) || [""])[0];
+    const plain = typeof plainText === "function" ? plainText(node.nodeValue) : node.nodeValue;
+    const text = (plain === node.nodeValue ? node.nodeValue : lead + plain).replace(/\s+$/, "");
+    const cut = text.search(/\S+$/);
+    const glue = document.createElement("span");
+    glue.className = "help-glue";
+    glue.textContent = `${text.slice(cut)} `;
+    node.nodeValue = text.slice(0, cut);
+    node.parentNode.insertBefore(glue, node.nextSibling);
+    glue.insertAdjacentHTML("beforeend", buttonHtml);
 }
 
 // ---------- Plain wording on screen ----------
@@ -82,14 +115,25 @@ function renderGuideExample(example) {
     if (typeof example === "string") {
         return `<div class="guide-example"><p>${escapeHtml(example)}</p></div>`;
     }
-    const rows = (example.rows || []).map(([label, value]) =>
-        `<div class="guide-eq-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`).join("");
+    // "Name: situation" rows (Money modes, account roles) are
+    // cases, not sums: the name on top, the situation under it in
+    // grey and the outcome on the right, each row on its own line.
+    const caseRow = label => String(label).match(/^([^:₱]{2,24}):\s+(.+)$/);
+    const list = example.rows || [];
+    const isCases = list.length > 1 && list.filter(([label]) => caseRow(label)).length >= list.length / 2;
+    const rows = list.map(([label, value]) => {
+        if (isCases) {
+            const parts = caseRow(label) || [null, label, ""];
+            return `<div class="guide-case-row"><div class="guide-case-text"><b>${escapeHtml(parts[1])}</b>${parts[2] ? `<span>${escapeHtml(parts[2])}</span>` : ""}</div><span class="guide-case-value">${escapeHtml(value)}</span></div>`;
+        }
+        return `<div class="guide-eq-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`;
+    }).join("");
     const total = example.total
         ? `<div class="guide-eq-row guide-eq-total"><span>${escapeHtml(example.total[0])}</span><span>${escapeHtml(example.total[1])}</span></div>`
         : "";
     return `<div class="guide-example">
         ${example.intro ? `<p>${escapeHtml(example.intro)}</p>` : ""}
-        ${rows || total ? `<div class="guide-eq">${rows}${total}</div>` : ""}
+        ${rows || total ? `<div class="${isCases ? "guide-cases" : "guide-eq"}">${rows}${total}</div>` : ""}
     </div>`;
 }
 

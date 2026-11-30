@@ -848,6 +848,8 @@ const PLAIN_WORDING = {
     "Capital has been released and is available for redeployment.": "A finished goal or debt freed up money you can use again.",
     "Maintain liquidity and avoid major purchases until obligations are covered.": "Hold off on big purchases until your bills are covered.",
     "Tight Cash Flow": "Cash is tight",
+    "No deployable capital currently available.": "No spare cash to put to work yet.",
+    "Potential Wealth Impact": "What this could add",
     "Healthy Position": "Bills and cushion covered"
 };
 

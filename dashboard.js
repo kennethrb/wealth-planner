@@ -117,12 +117,11 @@ async function loadNetWorth() {
     document.getElementById("networth").innerHTML = `
     <div class="networth-strip ${isNegative ? 'negative' : 'positive'}">
       <div class="networth-strip-top">
-        <span class="networth-strip-label">Net Worth</span>
+        <span class="networth-strip-label">Net Worth${helpButton("netWorth", { inline: true })}</span>
         <span class="networth-strip-tools">
           <button type="button" class="balance-toggle" data-balance-toggle onclick="toggleBalances()" aria-pressed="false" aria-label="Hide balances">
             <span class="balance-toggle-icon">${icon("eye")}</span><span class="balance-toggle-label">Hide</span>
           </button>
-          ${helpButton("netWorth")}
         </span>
       </div>
       <div class="networth-strip-value">${formatCurrency(netWorth)}</div>
@@ -225,8 +224,14 @@ function renderAdvisorDecisionButtons(record, headline) {
 function renderAdvisorDetails(advisor, executiveBrief) {
     const narrative = advisor.narrative || {};
     const factors = advisor.confidenceBreakdown?.factors || [];
+    // Each driver: its status icon in front, in the colour of its
+    // meaning (UI_DNA: blue healthy, amber watch, red risk).
     const statusIcon = status =>
         icon(status === "GOOD" ? "circle-check" : status === "FAIR" ? "clock" : "triangle-alert", "ico-sm");
+    const statusTone = status =>
+        status === "GOOD" ? "info" : status === "FAIR" ? "attention" : "risk";
+    const statusWord = status =>
+        status === "GOOD" ? "Good" : status === "FAIR" ? "Watch" : "Risk";
 
     return `
         <div class="advisor-section-card">
@@ -246,9 +251,9 @@ function renderAdvisorDetails(advisor, executiveBrief) {
             <div class="advisor-section-title"> ${icon("circle-check")} Confidence Drivers </div>
             ${factors.length
                 ? factors.map(factor => `
-                    <div class="allocation-row">
-                        <span>${factor.message}</span>
-                        <strong>${statusIcon(factor.status)}</strong>
+                    <div class="advisor-driver tone-${statusTone(factor.status)}">
+                        <span class="advisor-driver-icon" role="img" aria-label="${statusWord(factor.status)}">${statusIcon(factor.status)}</span>
+                        <span class="advisor-driver-text">${factor.message}</span>
                     </div>`).join("")
                 : `<div class="advisor-section-text">No confidence factors available</div>`}
         </div>
@@ -262,11 +267,22 @@ function renderAdvisorDetails(advisor, executiveBrief) {
                 <div class="advisor-mini-value"> ${executiveBrief.risks} </div>
             </div>
         </div>
-        <div class="advisor-impact">
-            <div class="impact-label"> Potential Wealth Impact </div>
-            <div class="impact-value"> ${advisor.projectedImpact} </div>
-        </div>
+        ${renderAdvisorImpact(advisor.projectedImpact)}
     `;
+}
+
+// "What this could add": the 3-year figure in green (wealth
+// impact), or a plain grey line when there is nothing to add yet.
+function renderAdvisorImpact(text) {
+    const raw = String(text || "").replace(/\s+/g, " ").trim();
+    const match = raw.match(/Potential 3-Year Wealth Benefit:\s*(₱[\d,]+(?:\.\d+)?)/);
+    const value = match
+        ? `<div class="impact-value has-impact">${escapeHtml(wholePesoText(match[1]))} <span>in 3 years</span></div>`
+        : `<div class="impact-value">${escapeHtml(plainText(raw) || "No spare cash to put to work yet.")}</div>`;
+    return `<div class="advisor-impact">
+            <div class="impact-label">${icon("trending-up", "ico-sm")} What this could add</div>
+            ${value}
+        </div>`;
 }
 
 // Live one-line summaries on the Advisor Details rows, so each
@@ -323,17 +339,17 @@ function loadAdvisorDashboard() {
 
         <div class="advisor-kpis">
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label"> Safe to Spend ${helpButton("safeToSpend", { inline: true })}</div>
+                <div class="advisor-kpi-label">${labelWithHelp("Safe to Spend", "safeToSpend")}</div>
                 <div class="advisor-kpi-value tone-info"> ${formatCurrencyWhole(executiveBrief.safeToSpend)} </div>
                 <div class="advisor-kpi-note"> until payday </div>
             </div>
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label"> Next Payday ${helpButton("payCycle", { inline: true })}</div>
+                <div class="advisor-kpi-label">${labelWithHelp("Next Payday", "payCycle")}</div>
                 <div class="advisor-kpi-value tone-info"> ${formatPayday(cycle.nextPayday)} </div>
                 <div class="advisor-kpi-note"> ${cycle.daysRemaining} days left </div>
             </div>
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label"> ${third.label} ${helpButton(third.label === "Reserve Gap" ? "reserveGap" : "spareCash", { inline: true })}</div>
+                <div class="advisor-kpi-label">${labelWithHelp(third.label, third.label === "Reserve Gap" ? "reserveGap" : "spareCash")}</div>
                 <div class="advisor-kpi-value tone-${third.tone}"> ${third.value} </div>
                 <div class="advisor-kpi-note"> ${third.note} </div>
             </div>
@@ -345,7 +361,7 @@ function loadAdvisorDashboard() {
 
         ${renderFold(
             "advisorWhy",
-            `Why, impact and risk · confidence ${executiveBrief.confidence}% ${helpButton("confidence", { inline: true })}`,
+            `<span>${labelWithHelp(`Why, impact and risk · confidence ${executiveBrief.confidence}%`, "confidence")}</span>`,
             renderAdvisorDetails(advisor, executiveBrief)
         )}
     </div>`;

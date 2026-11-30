@@ -193,3 +193,19 @@ test("the tour shows once per device, only after setup and with accounts", () =>
     assert.match(spareBox.get("getGuideTourSteps()[1].title"), /Spare Cash/);
     assert.equal(spareBox.get("getGuideTourSteps().length"), 4);
 });
+
+test("a ? stays glued to the last word of its label", () => {
+    const sb = createSandbox();
+    const html = sb.get("labelWithHelp('Safe to Spend', 'safeToSpend')");
+    assert.match(html, /^Safe to <span class="help-glue">Spend <button[^>]*showFeatureGuide\('safeToSpend'\)/);
+});
+
+test("Money modes example lists one mode per row", () => {
+    const sb = createSandbox();
+    const html = sb.get("renderGuideExample(getGuideTerm('moneyModes').example)");
+    assert.match(html, /class="guide-cases"/);
+    assert.equal((html.match(/class="guide-case-row"/g) || []).length, 5);
+    assert.match(html, /<b>Protect first<\/b><span>₱2,000 cash, ₱43,000 bills before payday<\/span><\/div><span class="guide-case-value">Keep cash<\/span>/);
+    // Sums keep the plain rows.
+    assert.doesNotMatch(sb.get("renderGuideExample(getGuideTerm('safeToSpend').example)"), /guide-case/);
+});

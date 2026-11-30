@@ -3270,3 +3270,184 @@ summary:focus-visible,
         scroll-behavior: auto !important;
     }
 }
+
+/* Money guide examples that list cases (Money modes, account
+   roles): one row per case, name on top, situation under it, the
+   outcome on the right. */
+.guide-cases { display: grid; }
+.guide-case-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--border);
+}
+.guide-case-row:first-child { border-top: 0; padding-top: 0; }
+.guide-case-row:last-child { padding-bottom: 0; }
+.guide-case-text { display: grid; gap: 2px; min-width: 0; }
+.guide-case-text b { font-weight: 600; color: var(--text-main); }
+.guide-case-text span { font-size: 13px; color: var(--text-soft); line-height: 1.4; }
+.guide-case-value { flex: 0 0 auto; max-width: 45%; text-align: right; color: var(--text-main); font-weight: 500; }
+
+/* ============================================================
+   LAYOUT POLISH (after the tabs)
+   ------------------------------------------------------------
+   One spacing scale (--space-1 … --space-8: 4, 8, 12, 16, 20,
+   24, 32px) and one ? button everywhere.
+   ============================================================ */
+
+/* ---------- The one ? button ----------
+   20px circle, right after the words it explains, on the same
+   line. Its tap area is 44px (see ACCESSIBILITY BASICS). */
+.info-button.guide-q,
+.info-button.guide-q:hover,
+.guide-q.guide-q-inline,
+.guide-q.guide-q-inline:hover,
+.advisor-kpi-label .guide-q-inline,
+.opp-section-head .guide-q-inline,
+.ask-head .guide-q-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    min-height: 0;
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: none;
+    vertical-align: middle;
+    transform: none;
+}
+/* In a card header the ? follows the title, and any buttons stay
+   on the right. */
+.card-header > h2 + .guide-q,
+.card-header > .advisor-mode + .guide-q { margin-right: auto; }
+/* Labels that carry a ?: the words wrap in their own box and the
+   ? stays beside the first line, never alone on a line. */
+.help-glue { white-space: nowrap; }
+.help-glue > .guide-q.guide-q-inline,
+.help-glue > .guide-q.guide-q-inline:hover { margin-left: 2px; }
+.advisor-kpi-label { letter-spacing: 0.08em; line-height: 20px; }
+.networth-strip-label { display: flex; align-items: center; }
+.ask-home-title { display: flex; align-items: center; }
+.opp-section-head { justify-content: flex-start; gap: var(--space-2); }
+.opp-section-head .guide-q-inline { margin-left: 0; }
+.opp-section-head .opp-count {
+    padding: 1px 7px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: 0;
+}
+
+/* ---------- Ask box: text and send button on one centre line ---------- */
+.ask-box { align-items: center; }
+.ask-box input[type="text"] { height: auto; line-height: 1.4; padding: 0; align-self: center; }
+.ask-sheet .ask-box {
+    padding-top: 0;
+    margin-top: auto;
+    box-shadow: 0 calc(-1 * var(--space-3)) 0 var(--surface);
+}
+
+/* ---------- Home: shortcuts to money moves ---------- */
+.quick-actions { margin-bottom: var(--space-4); }
+.home-side .opp-list > .opp-section-head:first-child { margin-top: 0; }
+.opp-section-head { margin: var(--space-5) 0 var(--space-3); }
+@media (min-width: 1100px) {
+    .home-side .opp-list > .opp-section-head:first-child { margin-top: var(--space-1); }
+}
+
+/* ---------- Footer ---------- */
+.app-footer {
+    margin-top: var(--space-8);
+    padding: var(--space-4) 0;
+}
+.environment-banner {
+    margin: 0;
+    padding: 0 0 var(--space-4);
+    border-top: 0;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--wp-attention);
+}
+.environment-banner:empty { display: none; }
+
+/* ---------- Cards inside Details: one rhythm ----------
+   Status pill, then each block 12px apart, no doubled margins. */
+.advisor-status { margin: 0 0 var(--space-3); }
+.advisor-action { margin-top: 0; margin-bottom: var(--space-3); }
+.advisor-action + hr,
+.detail-item .card > hr { margin: var(--space-4) 0; }
+.action-buttons { margin: var(--space-4) 0 0; }
+/* An empty result box (What If before you run it) takes no space. */
+main div[id]:empty:not([class]) { display: none; }
+.detail-item .card > :last-child { margin-bottom: 0; }
+
+/* ---------- What this could add (advisor card, Why fold) ----------
+   Hairline box like every other block; green only for a real
+   amount (wealth impact), grey words when there is none. */
+.advisor-impact {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-3) var(--space-4);
+    margin: var(--space-3) 0 0;
+    text-align: left;
+}
+.advisor-impact .impact-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 var(--space-1);
+}
+.advisor-impact .impact-value {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-soft);
+}
+.advisor-impact .impact-value.has-impact {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    color: var(--wp-opportunity);
+}
+.advisor-impact .impact-value.has-impact span { font-family: var(--font-sans); font-size: 13px; color: var(--text-soft); }
+
+/* ---------- Confidence drivers: icon in front, coloured by meaning ---------- */
+.advisor-driver {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    color: var(--text-soft);
+}
+.advisor-driver-icon { display: inline-flex; padding-top: 2px; }
+.advisor-driver-icon .ico { width: 15px; height: 15px; }
+.advisor-driver.tone-info .advisor-driver-icon { color: var(--wp-info); }
+.advisor-driver.tone-attention .advisor-driver-icon { color: var(--wp-attention); }
+.advisor-driver.tone-risk .advisor-driver-icon { color: var(--wp-risk); }
+
+/* Hyphens and dashes keep their normal width: tabular figures only
+   for amounts (span.money from preferences.js and the number
+   classes above), not for words like "6-month" or "top-up". */
+body { font-variant-numeric: normal; }
+.money { font-variant-numeric: tabular-nums; }
+
+/* Advisor card: the Why fold sits right under the three numbers,
+   sharing their bottom line instead of drawing a second one. */
+.advisor-kpis + .fold {
+    margin-top: calc(-1 * var(--space-5));
+    border-top: 0;
+}
