@@ -1029,6 +1029,17 @@ function closeCategoryModal() {
         title.textContent =
             "Create Category";
     }
+
+    // After editing a category the button said "Save Changes".
+    const saveButton =
+        document.querySelector(
+            "#categoryModal .form-actions button, #categoryModal button[type='button'].btn-primary"
+        );
+
+    if (saveButton) {
+        saveButton.textContent =
+            "Save Category";
+    }
 }
 
 async function saveCategoryFromModal() {
@@ -1078,7 +1089,22 @@ async function saveCategoryFromModal() {
         payload.categoryId = editingCategoryId;
     }
 
-    await apiPost(action, payload);
+    const response =
+        await apiPost(action, payload);
+
+    const result =
+        response && typeof response.json === "function"
+            ? await response.json().catch(() => ({}))
+            : {};
+
+    if (result.success === false) {
+        showStatus(
+            result.message ||
+            "Couldn't save the category. Try again.",
+            "error"
+        );
+        return;
+    }
 
     await loadData();
 
@@ -1267,8 +1293,16 @@ function injectCategoryDeleteButton(category){
     );
 }
 
+// Which form opened Manage Categories ("transaction" or "bill"),
+// so a new category is picked there straight away.
+let categoryManagerContext = "transaction";
+
 function openCategoryManagerModal()
 {
+    categoryManagerContext =
+        document.getElementById("billModal")?.classList.contains("show")
+            ? "bill"
+            : "transaction";
     renderCategoryManager();
 
     document
@@ -1289,8 +1323,6 @@ function closeCategoryManagerModal()
 
 function renderCategoryManager()
 {
-    console.log("Categories:", appData.categories);
-    console.log("Container:", document.getElementById("categoryManagerList"));
     const container =
         document.getElementById(
             "categoryManagerList"
@@ -1302,10 +1334,12 @@ function renderCategoryManager()
     const categories =
         appData.categories || [];
 
+    const addForm = renderQuickCategoryForm();
+
     if (!categories.length)
     {
         container.innerHTML =
-            "<p>No categories found.</p>";
+            addForm + "<p class=\"category-empty\">No categories yet. Add your first one above.</p>";
 
         return;
     }
@@ -1327,7 +1361,7 @@ function renderCategoryManager()
         grouped[type].push(category);
     });
 
-    let html = "";
+    let html = addForm;
 
     Object.keys(grouped)
         .sort()
@@ -1337,7 +1371,7 @@ function renderCategoryManager()
             <div class="category-group">
 
                 <div class="category-group-title">
-                    ${type}
+                    ${escapeHtml(type)}
                 </div>
         `;
 
@@ -1365,7 +1399,7 @@ function renderCategoryManager()
             <div>
             
                 <div class="category-name">
-                    ${categoryName}
+                    ${escapeHtml(categoryName)}
                 </div>
             
                 <div class="
@@ -1392,20 +1426,6 @@ function renderCategoryManager()
 
         html += `</div>`;
     });
-
-    html += `
-        <div class="category-manager-footer">
-
-            <button
-                onclick="
-                    closeCategoryManagerModal();
-                    openCategoryModal();
-                ">
-                + Create Category
-            </button>
-
-        </div>
-    `;
 
     container.innerHTML = html;
 }
@@ -1482,4 +1502,134 @@ async function deleteCategoryFromManager(
         "Category deleted",
         "success"
     );
+}
+
+// ---------- Adding a category from Manage Categories ----------
+//
+// A short form at the top of Manage Categories: a name and a type
+// (the type of the form you came from), then "Add category". The
+// new category is saved to the Categories tab of your Sheet (the
+// same addCategory call the full Create Category form uses) and
+// picked in the form you came from.
+
+const QUICK_CATEGORY_TYPES = ["Expense", "Income", "Savings", "Debt"];
+
+function renderQuickCategoryForm()
+{
+    const formType =
+        categoryManagerContext === "bill"
+            ? document.getElementById("billBudgetType")?.value
+            : document.getElementById("txBudgetType")?.value;
+    const type = QUICK_CATEGORY_TYPES.includes(formType) ? formType : "Expense";
+
+    return `
+        <form class="category-quick-add" onsubmit="event.preventDefault(); createQuickCategory();">
+            <label for="quickCategoryName">New category</label>
+            <div class="category-quick-row">
+                <input type="text" id="quickCategoryName" maxlength="40"
+                    placeholder="e.g. Eyewear" autocomplete="off" />
+                <select id="quickCategoryType" aria-label="Budget type">
+                    ${QUICK_CATEGORY_TYPES.map(t =>
+                        `<option value="${t}"${t === type ? " selected" : ""}>${t}</option>`).join("")}
+                </select>
+            </div>
+            <button type="submit" class="btn-primary category-quick-save" id="quickCategorySave">
+                ${icon("plus")} Add category
+            </button>
+            <button type="button" class="category-more-link"
+                onclick="closeCategoryManagerModal(); openCategoryModal();">
+                More options (group, funding source)
+            </button>
+        </form>
+    `;
+}
+
+// Checks a new category name: { error } or { name }.
+function validateNewCategoryName(rawName, budgetType)
+{
+    const name = String(rawName || "").replace(/\s+/g, " ").trim();
+    if (!name) return { error: "Type a name for the category." };
+    if (name.length > 40) return { error: "Keep the name under 40 letters." };
+    const existing = (appData.categories || []).find(c =>
+        String(c.categoryName || c["Category Name"] || "").trim().toLowerCase() === name.toLowerCase() &&
+        String(c.budgetType || c["Budget Type"] || "") === budgetType);
+    if (existing) return { error: `"${existing.categoryName || name}" is already a ${budgetType} category.`, existing };
+    return { name };
+}
+
+// Picks a category in the form Manage Categories was opened from.
+function pickCategoryInForm(name, budgetType)
+{
+    const ids = categoryManagerContext === "bill"
+        ? { type: "billBudgetType", list: "billBudgetPosition", reload: loadRecurringBillPositions }
+        : { type: "txBudgetType", list: "txBudgetPosition", reload: loadTransactionPositions };
+    const typeSelect = document.getElementById(ids.type);
+    if (typeSelect && typeSelect.value !== budgetType) typeSelect.value = budgetType;
+    ids.reload();
+    const list = document.getElementById(ids.list);
+    if (list) list.value = name;
+}
+
+let quickCategorySaving = false;
+
+async function createQuickCategory()
+{
+    if (quickCategorySaving) return;
+    const budgetType = document.getElementById("quickCategoryType")?.value || "Expense";
+    const check = validateNewCategoryName(document.getElementById("quickCategoryName")?.value, budgetType);
+    if (check.error)
+    {
+        showStatus(check.error, "warning");
+        if (check.existing)
+        {
+            closeCategoryManagerModal();
+            pickCategoryInForm(check.existing.categoryName, budgetType);
+        }
+        else
+        {
+            document.getElementById("quickCategoryName")?.focus();
+        }
+        return;
+    }
+
+    quickCategorySaving = true;
+    const button = document.getElementById("quickCategorySave");
+    if (button) { button.disabled = true; button.textContent = "Adding…"; }
+
+    try
+    {
+        // Paid from the account chosen in the form, if any.
+        const fundingId = categoryManagerContext === "bill"
+            ? document.getElementById("billAccount")?.value
+            : document.getElementById("txAccount")?.value;
+        const response = await apiPost("addCategory", {
+            mode: appMode,
+            categoryName: check.name,
+            budgetType,
+            group: "Other",
+            preferredFundingSource: fundingId || ""
+        });
+        const result = response && typeof response.json === "function"
+            ? await response.json().catch(() => ({}))
+            : response || {};
+        if (result.success === false)
+        {
+            throw new Error(result.message || result.error || "Not saved");
+        }
+
+        await loadData();
+        closeCategoryManagerModal();
+        pickCategoryInForm(check.name, budgetType);
+        showStatus(`Category added: ${check.name}`, "success");
+    }
+    catch (error)
+    {
+        console.error("Adding a category failed:", error);
+        showStatus("Couldn't add the category. Check your connection and try again.", "error");
+    }
+    finally
+    {
+        quickCategorySaving = false;
+        if (button) { button.disabled = false; button.innerHTML = `${icon("plus")} Add category`; }
+    }
 }

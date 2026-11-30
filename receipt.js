@@ -5,16 +5,20 @@
  *
  * Record Activity → Scan Receipt, in three steps:
  *
- *   1. Photo:  take a photo or choose one.
- *   2. Read:   the receipt is read on this phone (Tesseract, a
- *              free open-source reader). The photo is never
+ *   1. Photo:  "Take photo" (the phone's own camera app, full
+ *              quality) or "Upload" (gallery or files).
+ *   2. Read:   the photo is cropped, straightened, flattened and
+ *              sharpened (receiptImage.js), then read on this
+ *              phone (Tesseract, a free open-source reader). When
+ *              the total, date or store is unclear, a second,
+ *              closer reading is merged in. The photo is never
  *              uploaded; only the reader itself is downloaded,
  *              the first time a receipt is scanned.
  *   3. Check:  amount, store, date, category and account are
- *              filled in and shown for review. Each one says
- *              where it came from ("From receipt", "Like last
- *              time", "Check"). Nothing is saved until "Save
- *              expense" is tapped.
+ *              filled in. Only the doubtful ones are highlighted
+ *              ("Check"); tapping the photo opens it full screen
+ *              to compare. Nothing is saved until "Save expense"
+ *              is tapped.
  *
  * The reading rules (parseReceiptText, suggestReceiptDetails,
  * findReceiptDuplicate) are plain functions with no page access
@@ -30,8 +34,9 @@ const RECEIPT_READER_URL =
     "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 
 // Photos are shrunk to this many pixels on the long side before
-// reading: faster, and phone photos are far larger than needed.
-const RECEIPT_MAX_SIDE = 1800;
+// they are cleaned up: plenty for the reader, and phone photos
+// (4000 pixels and more) would only slow it down.
+const RECEIPT_MAX_SIDE = 2400;
 
 let receiptReaderLoading = null;
 
@@ -62,13 +67,40 @@ const RECEIPT_MONTHS = {
     jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12
 };
 
+// How the reader misreads month names on receipt printers
+// ("NOU 30" is NOV 30).
+const RECEIPT_MONTH_MISREADS = {
+    nou: "nov", n0v: "nov", n0u: "nov", hov: "nov", mov: "nov",
+    oci: "oct", "0ct": "oct", ocf: "oct", "0c7": "oct", oc7: "oct",
+    dfc: "dec", oec: "dec", "5ep": "sep", sfp: "sep", au6: "aug", aug6: "aug",
+    jum: "jun", jui: "jul", jul1: "jul", mai: "may", "4pr": "apr", fe8: "feb", jaw: "jan"
+};
+
+// Letters the reader puts in place of digits inside a number
+// ("PHPG.383.34" is PHP 6,383.34).
+const RECEIPT_DIGIT_LOOKALIKES = {
+    O: "0", o: "0", Q: "0", D: "0", "@": "0", U: "0",
+    G: "6", b: "6",
+    S: "5", s: "5",
+    B: "8",
+    I: "1", l: "1", i: "1", "|": "1", "!": "1", L: "1",
+    Z: "2", z: "2",
+    T: "7"
+};
+
+// Below this confidence (0-100) the reader wasn't sure of a line,
+// and anything taken from it is marked Check.
+const RECEIPT_SURE_LINE = 70;
+
 // Lines that carry the amount paid, best first. "Total" alone
 // is the weakest; subtotals, VAT, cash handed over and change
 // are never the amount paid.
 const RECEIPT_TOTAL_WORDS = [
     /\b(total\s+amount\s+due|amount\s+due|total\s+due|grand\s+total|amount\s+payable|total\s+payable)\b/i,
     /\b(net\s+total|total\s+amount|total\s+sales|amount\s+paid)\b/i,
-    /\btotal\b/i
+    /\btotal\b/i,
+    // How the reader misreads TOTAL on a faded slip.
+    /\b(t[o0]t[a4@]l|t[o0]ta[l1i|]|[o0]ta[l1]|t[o0]tai|toral|tota1)\b/i
 ];
 
 const RECEIPT_NOT_TOTAL =
@@ -81,18 +113,25 @@ const RECEIPT_NOT_MERCHANT =
 // Card terminal receipts (BDO, BPI, Maya…) print the bank's name
 // above the store's. A line that is only a bank name is skipped.
 const RECEIPT_BANK_LINE =
-    /^\W*(bdo|bpi|metrobank|maya|paymaya|gcash|security\s*bank|landbank|rcbc|pnb|union\s*bank|eastwest|china\s*bank|aub|psbank|globe|smart|mastercard|visa)\W*(unibank|bank|business)?\W*$/i;
+    /^\W*(bdo|bpi|metrobank|maya|paymaya|gcash|security\s*bank|landbank|rcbc|pnb|union\s*bank|eastwest|china\s*bank|aub|psbank|globe|smart|mastercard|visa|acquired\s+by\s+\w+)\W*(unibank|bank|business)?\W*$/i;
 
 // Terminal numbers that look like amounts or dates but never are.
 const RECEIPT_TERMINAL_LINE =
     /\b(tid|mid|rrn|batch|invoice|app\s*code|aid|tc|version|trace|stan|ref|approval)\b/i;
 
+// Where the store's header ends on a card terminal receipt: the
+// first line of terminal numbers.
+const RECEIPT_TERMINAL_START = /\b(version|v[e3]rs[i1]on|t[i1]d|m[i1]d|batch|pos\s+t[i1]d)\b\s*[:;.]?/i;
+
 const RECEIPT_ADDRESS =
-    /\b(st\.?|street|ave\.?|avenue|rd\.?|road|blvd|brgy\.?|barangay|city|bldg|building|floor|flr|mall|hwy|highway|metro manila|philippines|\d{4}\s*$)\b/i;
+    /\b(st\.?|street|ave\.?|avenue|rd\.?|road|blvd|brgy\.?|barangay|city|bldg|building|floor|flr|mall|hwy|hiway|hway|highway|metro manila|philippines|unit|g\/f|ugf|ug\/f|\d{4}\s*$)\b/i;
 
 // Well-known stores, so a messy first line still gives a clean
 // name, and a sensible category when there is no history yet.
 // `kind` is matched against the person's own category names.
+// `branch: true` keeps the rest of the line ("Executive Optical
+// SM" for the branch in an SM mall). `fix: true` also catches the
+// name when the reader got a letter or two wrong.
 const RECEIPT_KNOWN_STORES = [
     { pattern: /jollibee/i, name: "Jollibee", kind: "dining" },
     { pattern: /mc\s*donald|mcdo\b/i, name: "McDonald's", kind: "dining" },
@@ -101,6 +140,12 @@ const RECEIPT_KNOWN_STORES = [
     { pattern: /mang\s+inasal/i, name: "Mang Inasal", kind: "dining" },
     { pattern: /\bkfc\b/i, name: "KFC", kind: "dining" },
     { pattern: /max'?s\s+(restaurant|group)/i, name: "Max's", kind: "dining" },
+    { pattern: /classic\s+savou?ry/i, name: "Classic Savory", kind: "dining", branch: true, fix: true },
+    { pattern: /tongyang/i, name: "Tongyang", kind: "dining", branch: true, fix: true },
+    { pattern: /shakey'?s/i, name: "Shakey's", kind: "dining" },
+    { pattern: /yellow\s+cab/i, name: "Yellow Cab", kind: "dining" },
+    { pattern: /red\s+ribbon/i, name: "Red Ribbon", kind: "dining" },
+    { pattern: /goldilocks/i, name: "Goldilocks", kind: "dining" },
     { pattern: /starbucks/i, name: "Starbucks", kind: "coffee" },
     { pattern: /coffee\s+bean/i, name: "Coffee Bean", kind: "coffee" },
     { pattern: /7[\s-]?eleven|seven\s+eleven/i, name: "7-Eleven", kind: "groceries" },
@@ -116,6 +161,7 @@ const RECEIPT_KNOWN_STORES = [
     { pattern: /mercury\s+drug/i, name: "Mercury Drug", kind: "health" },
     { pattern: /watsons/i, name: "Watsons", kind: "health" },
     { pattern: /south\s*star\s+drug/i, name: "South Star Drug", kind: "health" },
+    { pattern: /executive\s+optical/i, name: "Executive Optical", kind: "health", branch: true, fix: true },
     { pattern: /\bshell\b|pilipinas\s+shell/i, name: "Shell", kind: "fuel" },
     { pattern: /petron/i, name: "Petron", kind: "fuel" },
     { pattern: /caltex/i, name: "Caltex", kind: "fuel" },
@@ -124,7 +170,9 @@ const RECEIPT_KNOWN_STORES = [
     { pattern: /maynilad|manila\s+water/i, name: "Water bill", kind: "utilities" },
     { pattern: /national\s+book\s*store/i, name: "National Book Store", kind: "shopping" },
     { pattern: /ace\s+hardware/i, name: "Ace Hardware", kind: "shopping" },
-    { pattern: /uniqlo/i, name: "Uniqlo", kind: "shopping" }
+    { pattern: /uniqlo/i, name: "Uniqlo", kind: "shopping" },
+    { pattern: /\bsm\s*store\b/i, name: "SM Store", kind: "shopping", branch: true },
+    { pattern: /\bsm\s+department\s+store/i, name: "SM Store", kind: "shopping", branch: true }
 ];
 
 // Words in the person's category names for each kind of store.
@@ -132,11 +180,25 @@ const RECEIPT_CATEGORY_WORDS = {
     dining: ["dining", "restaurant", "eating out", "food", "meal"],
     coffee: ["coffee", "dining", "restaurant", "food"],
     groceries: ["grocer", "supermarket", "household", "food"],
-    health: ["health", "medic", "pharma", "drug"],
+    health: ["health", "medic", "pharma", "drug", "optical"],
     fuel: ["fuel", "gas", "transport", "car"],
     utilities: ["utilit", "electric", "water", "bill"],
-    shopping: ["shopping", "personal", "household"]
+    shopping: ["shopping", "personal", "household", "clothing"]
 };
+
+// Swaps look-alike letters for digits ("G.383.34" → "6.383.34").
+// `changed` says whether any swap was needed.
+function fixReceiptDigits(raw) {
+    let changed = false;
+    const value = String(raw).replace(/[^\d\s.,]/g, ch => {
+        if (RECEIPT_DIGIT_LOOKALIKES[ch] !== undefined) {
+            changed = true;
+            return RECEIPT_DIGIT_LOOKALIKES[ch];
+        }
+        return ch;
+    });
+    return { value, changed };
+}
 
 function parseReceiptMoney(raw) {
     // OCR reads "1,245.50" as "1,245.50", "1 245.50", "1.245,50"
@@ -161,19 +223,54 @@ function findReceiptAmounts(line) {
     return found;
 }
 
-function extractReceiptAmount(lines) {
-    for (const words of RECEIPT_TOTAL_WORDS) {
+// The amount printed after "PHP" (or ₱) at the end of a total
+// line, allowing for the reader's usual slips: a letter for a
+// digit, a dot for the thousands comma, a stray space
+// ("PHPG. 383. 34"). Returns { value, fixed } or null.
+function readCurrencyAmount(line) {
+    const m = String(line).match(/(?:php|p\s*h\s*p|ph[pf]|₱)\s*[:.]?\s*([0-9OoQDGbSsBIli|!LZzT@.,\s]+)$/i);
+    if (!m) return null;
+    const tail = m[1].replace(/\s+/g, "");
+    const fixed = fixReceiptDigits(tail);
+    // "6.383.34", "6,383.34", "140.00": groups of three, then
+    // two centavo digits.
+    const shape = fixed.value.match(/^(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})$/);
+    if (!shape) return null;
+    const value = Number(`${shape[1].replace(/[.,]/g, "")}.${shape[2]}`);
+    if (!(value > 0)) return null;
+    return { value, fixed: fixed.changed };
+}
+
+function extractReceiptAmount(lines, conf = []) {
+    for (let tier = 0; tier < RECEIPT_TOTAL_WORDS.length; tier++) {
+        const words = RECEIPT_TOTAL_WORDS[tier];
         const values = [];
         lines.forEach((line, i) => {
             if (!words.test(line) || RECEIPT_NOT_TOTAL.test(line)) return;
-            let amounts = findReceiptAmounts(line);
-            // "TOTAL" on one line and the amount on the next.
-            if (!amounts.length && lines[i + 1] && !RECEIPT_NOT_TOTAL.test(lines[i + 1])) {
-                amounts = findReceiptAmounts(lines[i + 1]);
+            const after = line.slice(line.search(words));
+            let found = findReceiptAmounts(after).map(value => ({ value, fixed: false, at: i }));
+            // "PHP6.383.34": dots for thousands, which the plain
+            // reading takes as 383.34.
+            const loose = readCurrencyAmount(after);
+            if (loose && (!found.length || loose.value > found[found.length - 1].value)) {
+                found = [{ ...loose, at: i }];
             }
-            if (amounts.length) values.push(amounts[amounts.length - 1]);
+            // "TOTAL" on one line and the amount on the next.
+            if (!found.length && lines[i + 1] && !RECEIPT_NOT_TOTAL.test(lines[i + 1])) {
+                found = findReceiptAmounts(lines[i + 1]).map(value => ({ value, fixed: false, at: i + 1 }));
+                if (!found.length) {
+                    const loose = readCurrencyAmount(lines[i + 1]);
+                    if (loose) found = [{ ...loose, at: i + 1 }];
+                }
+            }
+            if (found.length) values.push(found[found.length - 1]);
         });
-        if (values.length) return { amount: Math.max(...values), found: true };
+        if (values.length) {
+            const best = values.reduce((a, b) => (b.value > a.value ? b : a));
+            const unsure = best.fixed || tier === RECEIPT_TOTAL_WORDS.length - 1 ||
+                (conf[best.at] !== undefined && conf[best.at] < RECEIPT_SURE_LINE);
+            return { amount: best.value, found: true, doubt: unsure };
+        }
     }
 
     // No total line: the largest amount that isn't cash handed
@@ -185,8 +282,8 @@ function extractReceiptAmount(lines) {
             !/\b(tin|card|acct|ref|no\.?)\b/i.test(line))
         .flatMap(findReceiptAmounts)
         .filter(value => value < 10000000);
-    if (loose.length) return { amount: Math.max(...loose), found: false };
-    return { amount: null, found: false };
+    if (loose.length) return { amount: Math.max(...loose), found: false, doubt: true };
+    return { amount: null, found: false, doubt: true };
 }
 
 function makeReceiptDate(year, month, day) {
@@ -214,39 +311,77 @@ function isBelievableReceiptDate(date, today) {
     return date < end && date >= start;
 }
 
-function extractReceiptDate(text, today = new Date()) {
+// "NOU 38. 2b" → day 30, year 26: look-alike letters become
+// digits, and a day that can't be (38) is tried with the reader's
+// usual slips (8 for 0, 6 for 0, 9 for 0).
+function readMisprintedDay(rawDay, rawYear, month, today) {
+    const day = fixReceiptDigits(rawDay);
+    const year = fixReceiptDigits(rawYear);
+    const tries = [day.value];
+    if (!makeReceiptDate(year.value, month, day.value)) {
+        [["8", "0"], ["6", "0"], ["9", "0"], ["3", "8"]].forEach(([from, to]) => {
+            tries.push(day.value.replace(new RegExp(from, "g"), to));
+            tries.push(day.value.replace(from, to));
+        });
+    }
+    for (const d of tries) {
+        const date = makeReceiptDate(year.value, month, d);
+        if (date && isBelievableReceiptDate(date, today)) {
+            return { date, fixed: day.changed || year.changed || d !== day.value };
+        }
+    }
+    return null;
+}
+
+function extractReceiptDate(text, today = new Date(), conf = []) {
     const candidates = [];
-    let m;
+    const lines = String(text).split("\n");
+    const sureLine = i => conf[i] === undefined || conf[i] >= RECEIPT_SURE_LINE;
 
-    // 2026-11-22 or 2026/11/22
-    const iso = /\b(20\d{2})[\/.\-](\d{1,2})[\/.\-](\d{1,2})\b/g;
-    while ((m = iso.exec(text)) !== null) candidates.push(makeReceiptDate(m[1], m[2], m[3]));
+    lines.forEach((rawLine, i) => {
+        let m;
+        // The reader's misspelt months, put right.
+        const line = rawLine.replace(/\b([a-z0-9]{3,4})(?=[.\s]+[\dOoSBlI]{1,2}\b)/gi, word =>
+            RECEIPT_MONTH_MISREADS[word.toLowerCase()] ? RECEIPT_MONTH_MISREADS[word.toLowerCase()] : word);
+        const misspelt = line !== rawLine;
+        const add = (date, fixed = false) => {
+            if (date) candidates.push({ date, doubt: fixed || misspelt || !sureLine(i) });
+        };
 
-    // 11/22/2026, 11-22-26 (month first, as Philippine receipts
-    // print it); 22/11/2026 when the first number can't be a month.
-    const numeric = /\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/g;
-    while ((m = numeric.exec(text)) !== null) {
-        if (m[3].length === 3) continue;
-        const monthFirst = makeReceiptDate(m[3], m[1], m[2]);
-        candidates.push(monthFirst && isBelievableReceiptDate(monthFirst, today)
-            ? monthFirst
-            : makeReceiptDate(m[3], m[2], m[1]));
-    }
+        // 2026-11-22 or 2026/11/22
+        const iso = /\b(20\d{2})[\/.\-](\d{1,2})[\/.\-](\d{1,2})\b/g;
+        while ((m = iso.exec(line)) !== null) add(makeReceiptDate(m[1], m[2], m[3]));
 
-    // Nov 22, 2026 / November 22 2026 / NOV 22,26
-    const named = /\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?!\d),?\s*(\d{2,4})\b/gi;
-    while ((m = named.exec(text)) !== null) {
-        candidates.push(makeReceiptDate(m[3], RECEIPT_MONTHS[m[1].toLowerCase()], m[2]));
-    }
+        // 11/22/2026, 11-22-26 (month first, as Philippine receipts
+        // print it); 22/11/2026 when the first number can't be a month.
+        const numeric = /\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/g;
+        while ((m = numeric.exec(line)) !== null) {
+            if (m[3].length === 3) continue;
+            const monthFirst = makeReceiptDate(m[3], m[1], m[2]);
+            add(monthFirst && isBelievableReceiptDate(monthFirst, today)
+                ? monthFirst
+                : makeReceiptDate(m[3], m[2], m[1]));
+        }
 
-    // 22 Nov 2026 / 22-Nov-26
-    const dayFirst = /\b(\d{1,2})[\s\-]+(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?[\s\-,]+(\d{2,4})\b/gi;
-    while ((m = dayFirst.exec(text)) !== null) {
-        candidates.push(makeReceiptDate(m[3], RECEIPT_MONTHS[m[2].toLowerCase()], m[1]));
-    }
+        // Nov 22, 2026 / November 22 2026 / NOV 22,26 / NOV 30. 26
+        // (card terminals print a two-digit year).
+        const named = /\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+([\dOoSBlI]{1,2})(?![\d])\s*[.,]?\s*([\dOoSBbIl]{2,4})\b/gi;
+        while ((m = named.exec(line)) !== null) {
+            const read = readMisprintedDay(m[2], m[3], RECEIPT_MONTHS[m[1].toLowerCase()], today);
+            if (read) add(read.date, read.fixed);
+        }
 
-    const date = candidates.find(d => isBelievableReceiptDate(d, today));
-    return date ? toReceiptInputDate(date) : "";
+        // 22 Nov 2026 / 22-Nov-26
+        const dayFirst = /\b(\d{1,2})[\s\-]+(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?[\s\-,]+(\d{2,4})\b/gi;
+        while ((m = dayFirst.exec(line)) !== null) {
+            add(makeReceiptDate(m[3], RECEIPT_MONTHS[m[2].toLowerCase()], m[1]));
+        }
+    });
+
+    const found = candidates.find(c => isBelievableReceiptDate(c.date, today));
+    return found
+        ? { date: toReceiptInputDate(found.date), doubt: found.doubt }
+        : { date: "", doubt: true };
 }
 
 function tidyStoreName(line) {
@@ -256,6 +391,9 @@ function tidyStoreName(line) {
         .replace(/^[\W\d]+|[\W]+$/g, "")
         .trim()
         .slice(0, 40);
+    // The reader often sees the M of a receipt printer as an H:
+    // "SH CITY" is "SM CITY". "SH" on its own is never a word.
+    name = name.replace(/\bSH\b/g, "SM");
     // ALL CAPS reads like shouting in a list: "JOLLIBEE FOODS"
     // becomes "Jollibee Foods". Short words like "SM" stay.
     if (name && name === name.toUpperCase()) {
@@ -265,15 +403,92 @@ function tidyStoreName(line) {
     return name;
 }
 
+// How many single-letter edits turn a into b.
+function receiptEditDistance(a, b) {
+    const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+        let diag = prev[0];
+        prev[0] = i;
+        for (let j = 1; j <= b.length; j++) {
+            const keep = prev[j];
+            prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+            diag = keep;
+        }
+    }
+    return prev[b.length];
+}
+
+const receiptLetters = text => String(text || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// A known store on one line: exactly, or (for stores marked `fix`)
+// with a letter or two misread ("EX:tUTIVE OPTICAL" is Executive
+// Optical). Returns { store, rest } where rest is the branch.
+function matchKnownStoreLine(line) {
+    line = String(line).replace(/\bSH\b/g, "SM");
+    for (const store of RECEIPT_KNOWN_STORES) {
+        const m = line.match(store.pattern);
+        if (m) return { store, rest: line.slice(m.index + m[0].length) };
+    }
+    const words = line.trim().split(/\s+/);
+    for (const store of RECEIPT_KNOWN_STORES) {
+        if (!store.fix) continue;
+        const key = receiptLetters(store.name);
+        for (let k = 1; k <= Math.min(4, words.length); k++) {
+            const lead = receiptLetters(words.slice(0, k).join(""));
+            if (Math.abs(lead.length - key.length) > 2) continue;
+            if (receiptEditDistance(lead, key) <= Math.floor(key.length * 0.2)) {
+                return { store, rest: words.slice(k).join(" ") };
+            }
+        }
+    }
+    return null;
+}
+
 function findKnownStore(text) {
     return RECEIPT_KNOWN_STORES.find(store => store.pattern.test(text)) || null;
 }
 
-function extractReceiptMerchant(lines) {
-    const known = findKnownStore(lines.slice(0, 12).join("\n"));
-    if (known) return { merchant: known.name, found: true, kind: known.kind };
+// The lines that can hold the store's name: the top of the
+// receipt, and on a card terminal receipt only the header above
+// the terminal numbers. A logo read as text ("SMSTORE" over "SM
+// STORE BACOOR") is dropped in favour of the line under it.
+function receiptHeaderLines(lines) {
+    const end = lines.findIndex(line => RECEIPT_TERMINAL_START.test(line));
+    const terminal = end > 0 && end <= 14;
+    const header = lines
+        .map((text, index) => ({ text, index }))
+        .slice(0, terminal ? end : 8);
+    return header.filter((line, i) => {
+        const next = header[i + 1];
+        if (!next) return true;
+        const mine = receiptLetters(line.text);
+        const below = receiptLetters(tidyStoreName(next.text));
+        const isLogo = line.text.trim().split(/\s+/).length <= 2 && mine.length >= 4 &&
+            receiptLetters(next.text).length > mine.length &&
+            receiptEditDistance(mine, below.slice(0, mine.length)) <= 1;
+        return !isLogo;
+    });
+}
 
-    const line = lines.slice(0, 8).find(text => {
+function extractReceiptMerchant(lines, conf = []) {
+    const header = receiptHeaderLines(lines);
+    const sure = i => conf[i] === undefined || conf[i] >= RECEIPT_SURE_LINE;
+
+    for (const line of header) {
+        if (RECEIPT_BANK_LINE.test(line.text)) continue;
+        const known = matchKnownStoreLine(line.text);
+        if (!known) continue;
+        const rest = known.store.branch ? tidyStoreName(known.rest) : "";
+        // A branch that is really the address ("UG/F SM CITY") is
+        // left off.
+        const branch = rest && !RECEIPT_ADDRESS.test(rest) ? ` ${rest}` : "";
+        return { merchant: `${known.store.name}${branch}`, found: true, kind: known.store.kind, doubt: false };
+    }
+    // A known store anywhere near the top still gives its name.
+    const anywhere = findKnownStore(lines.slice(0, 12).join("\n"));
+    if (anywhere) return { merchant: anywhere.name, found: true, kind: anywhere.kind, doubt: false };
+
+    const line = header.find(({ text }) => {
         const letters = (text.match(/[a-z]/gi) || []).length;
         // At least 4 letters: stray marks from a logo ("per :",
         // "- WwW") are never the store.
@@ -283,69 +498,196 @@ function extractReceiptMerchant(lines) {
             !RECEIPT_BANK_LINE.test(text) &&
             !RECEIPT_ADDRESS.test(text);
     });
-    return line
-        ? { merchant: tidyStoreName(line), found: true, kind: "" }
-        : { merchant: "", found: false, kind: "" };
+    if (!line) return { merchant: "", found: false, kind: "", doubt: true };
+    // Odd marks inside the name ("EX:UUTIVE") mean a misread.
+    const odd = /[^A-Za-z0-9&'.\-\s]/.test(line.text.trim().replace(/[\W]+$/, ""));
+    return { merchant: tidyStoreName(line.text), found: true, kind: "", doubt: odd || !sure(line.index) };
 }
 
 // Card receipts: the card's last 4 digits ("**** **** **** 4598")
 // and whether it was a credit card ("SALE") or a debit card
-// ("DEBIT").
-function extractReceiptCard(lines) {
+// ("DEBIT", or BancNet, the local debit network).
+function extractReceiptCard(lines, words = []) {
     const text = lines.join("\n");
-    // The masking stars are often read as letters ("XEAK OkkAx
-    // kkkk 4598"), so any 2-3 short groups without digits before
-    // a final 4-digit group count.
-    const digits =
-        text.match(/(?:[*xX•#]{3,}[\s*xX•#-]*){1,3}(\d{4})\b/) ||
-        lines.map(line => line.match(/^\W*(?:[*xXkK•#A-Za-z]{3,5}\s+){2,3}(\d{4})\W*$/)).find(Boolean);
+    let last4 = "";
+    let doubt = false;
+    // How sure the reader was of the 4 digits themselves (the
+    // stars around them always read badly).
+    const shaky = (lineIndex, digits) => {
+        const word = (words[lineIndex] || []).find(w => String(w.text || "").includes(digits));
+        return !!word && word.confidence < 60;
+    };
+    const masked = text.match(/(?:[*xX•#]{3,}[\s*xX•#-]*){1,3}(\d{4})\b/);
+    if (masked) {
+        last4 = masked[1];
+        const at = lines.findIndex(line => line.includes(masked[0].split("\n").pop()));
+        doubt = shaky(at, last4);
+    } else {
+        // The masking stars are often read as letters ("XEAK
+        // OkkAx kkkk 4598"), so 2-3 short groups without digits
+        // before a final group of 4 count.
+        lines.some((line, i) => {
+            const m = line.match(/^\W*(?:[*xXkK•#A-Za-z¥$%&]{3,7}\s+){2,3}([\dA-Za-z§]{4})\W*$/);
+            if (!m) return false;
+            const fixed = fixReceiptDigits(m[1]);
+            if (!/^\d{4}$/.test(fixed.value)) return false;
+            last4 = fixed.value;
+            // Letters swapped for digits, or shaky digits: check it.
+            doubt = fixed.changed || shaky(i, m[1]);
+            return true;
+        });
+    }
     let kind = "";
-    if (/\bdebit\b/i.test(text)) kind = "debit";
+    if (/\bdebit\b|\bbanc\s*net\b/i.test(text)) kind = "debit";
     else if (
         /^\W*sale\W*$/im.test(text) ||
         /\bcredit\b/i.test(text) ||
         /card\s*type\W*(master\s*card|visa|jcb|amex|american|union\s*pay|diners)/i.test(text)
     ) kind = "credit";
-    return { last4: digits ? digits[1] : "", kind };
+    return { last4, kind, doubt: !last4 || doubt };
 }
 
 // The receipt's own numbers, used only to spot a receipt that
-// was already scanned: invoice / OR / SI number and the card
-// approval code.
+// was already scanned: invoice / OR / SI number, the card
+// approval code and the bank's reference number (RRN).
 function extractReceiptRef(lines) {
     const text = lines.join("\n");
-    const invoice = text.match(/\b(?:invoice|inv|o\.?r|s\.?i|receipt|trans(?:action)?)\s*(?:no\.?|#|number)?\s*[:#.]\s*([A-Z0-9][A-Z0-9-]{3,})/i);
-    const approval = text.match(/\bapp(?:roval)?\s*code\s*[:#.]?\s*([A-Z0-9]{4,8})\b/i);
+    const digits = raw => (raw ? fixReceiptDigits(raw).value.replace(/\s/g, "") : "");
+    const invoice = text.match(/\b(?:inv[o0]ice|inv|o\.?r|s\.?i|receipt|trans(?:action)?)\s*(?:no\.?|#|number)?\s*[:#.;]\s*([A-Z0-9#][A-Z0-9-]{3,})/i);
+    const approval = text.match(/\bapp(?:roval)?\s*code\s*[:#.;]?\s*([A-Z0-9]{4,8})\b/i);
+    const rrn = text.match(/\b[RAB]?[RA][NM]\s*[:;.]\s*([0-9OoBD]{8,14})\b/);
+    let invoiceValue = invoice ? invoice[1].toUpperCase() : "";
+    // Terminal invoice numbers are all digits ("#18342" is 018342).
+    if (/^[#0-9OoBD]+$/.test(invoiceValue)) invoiceValue = digits(invoiceValue.replace(/^#/, "0"));
     return {
-        invoice: invoice ? invoice[1].toUpperCase() : "",
-        approval: approval ? approval[1].toUpperCase() : ""
+        invoice: invoiceValue,
+        approval: approval ? approval[1].toUpperCase() : "",
+        rrn: rrn ? digits(rrn[1]) : ""
     };
 }
 
-// What the photo says, with a flag per field for whether it was
-// actually found (false means guessed or missing: "Check").
-function parseReceiptText(text, today = new Date()) {
-    const lines = String(text || "")
+// The reader's text, as plain text or as { lines: [{ text,
+// confidence }] }, split into lines with each line's confidence.
+function receiptLinesOf(input) {
+    if (input && typeof input === "object" && Array.isArray(input.lines)) {
+        const kept = input.lines
+            .map(line => ({ text: String(line.text || "").trim(), confidence: line.confidence, words: line.words || [] }))
+            .filter(line => line.text);
+        return {
+            lines: kept.map(line => line.text),
+            conf: kept.map(line => line.confidence),
+            words: kept.map(line => line.words)
+        };
+    }
+    const lines = String(input || "")
         .split(/\r?\n/)
         .map(line => line.trim())
         .filter(Boolean);
-    const amount = extractReceiptAmount(lines);
-    const merchant = extractReceiptMerchant(lines);
-    const date = extractReceiptDate(lines.join("\n"), today);
+    return { lines, conf: [], words: [] };
+}
+
+// What the photo says. `found` says whether each field was read at
+// all; `doubt` says whether it should be checked (guessed, a shaky
+// line, or letters the reader had to put right).
+function parseReceiptText(input, today = new Date()) {
+    const { lines, conf, words } = receiptLinesOf(input);
+    const amount = extractReceiptAmount(lines, conf);
+    const merchant = extractReceiptMerchant(lines, conf);
+    const date = extractReceiptDate(lines.join("\n"), today, conf);
+    const card = extractReceiptCard(lines, words);
     return {
         merchant: merchant.merchant,
         amount: amount.amount,
-        date,
+        date: date.date,
         storeKind: merchant.kind,
         found: {
             merchant: merchant.found,
             amount: amount.found,
-            date: !!date
+            date: !!date.date
         },
-        card: extractReceiptCard(lines),
+        doubt: {
+            merchant: !merchant.merchant || merchant.doubt,
+            amount: !amount.amount || amount.doubt,
+            date: !date.date || date.doubt,
+            card: card.doubt
+        },
+        card: { last4: card.last4, kind: card.kind },
         ref: extractReceiptRef(lines),
         readAnything: lines.length > 0
     };
+}
+
+// Whether a reading is good enough, or a second, differently
+// cleaned-up reading is worth the wait.
+function receiptNeedsSecondRead(parsed) {
+    if (!parsed || !parsed.readAnything) return true;
+    // A card receipt whose card digits were lost: they pick the
+    // account, so they are worth a closer look too.
+    const cardLost = !!parsed.card?.kind && (!parsed.card.last4 || parsed.doubt.card);
+    return parsed.doubt.amount || parsed.doubt.date || parsed.doubt.merchant || cardLost;
+}
+
+// Two readings of the same photo, field by field: where they
+// agree the field is sure; where only one is sure, that one wins;
+// where they disagree it is marked Check.
+function mergeReceiptReads(a, b) {
+    if (!b) return a;
+    if (!a) return b;
+    const out = JSON.parse(JSON.stringify(a));
+    const pick = (field, same) => {
+        const va = a[field];
+        const vb = b[field];
+        const da = a.doubt[field];
+        const db = b.doubt[field];
+        if (!va && vb) {
+            out[field] = vb;
+            out.doubt[field] = db;
+            return "b";
+        }
+        if (!vb || !va) return "a";
+        if (same(va, vb)) {
+            out.doubt[field] = da && db;
+            return "a";
+        }
+        if (da && !db) {
+            out[field] = vb;
+            out.doubt[field] = false;
+            return "b";
+        }
+        if (!da && db) {
+            out.doubt[field] = false;
+            return "a";
+        }
+        out.doubt[field] = true;
+        return "a";
+    };
+    pick("amount", (x, y) => Math.abs(x - y) < 0.005);
+    pick("date", (x, y) => x === y);
+    if (pick("merchant", (x, y) => normaliseStore(x) === normaliseStore(y)) === "b") {
+        out.storeKind = b.storeKind;
+    }
+    out.found = {
+        merchant: !!out.merchant,
+        amount: a.found.amount || b.found.amount,
+        date: !!out.date
+    };
+    // The card: a sure reading beats a shaky one.
+    const ca = a.card || {};
+    const cb = b.card || {};
+    if (!ca.last4 || (a.doubt.card && cb.last4 && !b.doubt.card)) {
+        out.card.last4 = cb.last4 || "";
+        out.doubt.card = b.doubt.card;
+    } else if (ca.last4 && cb.last4 && ca.last4 === cb.last4) {
+        out.doubt.card = a.doubt.card && b.doubt.card;
+    } else if (ca.last4 && cb.last4) {
+        out.doubt.card = true;
+    }
+    out.card.kind = ca.kind || cb.kind || "";
+    ["invoice", "approval", "rrn"].forEach(key => {
+        if (!out.ref[key] && b.ref?.[key]) out.ref[key] = b.ref[key];
+    });
+    out.readAnything = a.readAnything || b.readAnything;
+    return out;
 }
 
 // ============================================================
@@ -406,6 +748,20 @@ function suggestReceiptDetails(parsed) {
         if (id) {
             result.accountId = id;
             result.source.account = "card";
+        } else {
+            // The reader got one digit wrong ("5475" for 6475): the
+            // one saved card that differs by a single digit, marked
+            // Check.
+            const cards = readReceiptCards()[receiptMode()] || {};
+            const near = Object.keys(cards).filter(saved =>
+                accountIds.includes(cards[saved]) &&
+                saved.length === 4 &&
+                [...saved].filter((digit, i) => digit !== card.last4[i]).length === 1);
+            if (near.length === 1) {
+                result.accountId = cards[near[0]];
+                result.source.account = "card";
+                result.source.cardGuess = near[0];
+            }
         }
     }
 
@@ -432,6 +788,14 @@ function suggestReceiptDetails(parsed) {
             return details && (details.includes(store) || (details.length >= 3 && store.includes(details)));
         });
         if (last) {
+            // The reader caught only part of the name ("SM Store")
+            // of a store you've paid before ("SM Store Bacoor"):
+            // use the full name you saved.
+            const savedName = String(last.tx.Details || last.tx.details || "").trim();
+            if (!result.merchant && savedName.length > String(parsed.merchant || "").length &&
+                normaliseStore(savedName).startsWith(store)) {
+                result.merchant = savedName;
+            }
             const category = getTxCategoryName(last.tx);
             if (!result.categoryName && categories.includes(category)) {
                 result.categoryName = category;
@@ -566,12 +930,9 @@ function rememberStore(readName, saved) {
     writeReceiptStore(RECEIPT_STORES_KEY, store);
 }
 
-// A one-way scramble (FNV-1a) so the invoice and approval codes
-// themselves are never kept.
-function receiptFingerprint(parsed, amount) {
-    const ref = parsed?.ref || {};
-    if (!ref.invoice && !ref.approval) return "";
-    const source = `${ref.invoice}|${ref.approval}|${Math.round(Number(amount || parsed.amount || 0) * 100)}`;
+// A one-way scramble (FNV-1a) so the invoice, approval and
+// reference numbers themselves are never kept.
+function receiptHash(source) {
     let hash = 0x811c9dc5;
     for (let i = 0; i < source.length; i++) {
         hash ^= source.charCodeAt(i);
@@ -580,20 +941,46 @@ function receiptFingerprint(parsed, amount) {
     return hash.toString(36);
 }
 
+// One fingerprint per number the receipt carries (invoice, the
+// card approval code, the bank's RRN), each tied to the amount.
+// A rescan matches when any one of them does, so one misread
+// number doesn't hide a duplicate. Generic approval words
+// ("APPRVD") and short numbers don't count.
+function receiptFingerprints(parsed, amount) {
+    const ref = parsed?.ref || {};
+    const cents = Math.round(Number(amount || parsed?.amount || 0) * 100);
+    return [["inv", ref.invoice], ["app", ref.approval], ["rrn", ref.rrn]]
+        .filter(([, value]) => /\d{4,}/.test(String(value || "")) && !/^0+$/.test(String(value)))
+        .map(([kind, value]) => receiptHash(`${kind}|${value}|${cents}`));
+}
+
+// The old single fingerprint (invoice + approval), so receipts
+// saved before this version are still recognised.
+function receiptFingerprint(parsed, amount) {
+    const ref = parsed?.ref || {};
+    if (!ref.invoice && !ref.approval) return "";
+    return receiptHash(`${ref.invoice}|${ref.approval}|${Math.round(Number(amount || parsed.amount || 0) * 100)}`);
+}
+
 function findScannedReceipt(parsed, amount) {
-    const fp = receiptFingerprint(parsed, amount);
-    if (!fp) return null;
-    return (readReceiptStore(RECEIPT_SEEN_KEY)[receiptMode()] || []).find(entry => entry.fp === fp) || null;
+    const fps = receiptFingerprints(parsed, amount);
+    const legacy = receiptFingerprint(parsed, amount);
+    if (!fps.length && !legacy) return null;
+    return (readReceiptStore(RECEIPT_SEEN_KEY)[receiptMode()] || []).find(entry =>
+        (entry.fps || []).some(fp => fps.includes(fp)) || (legacy && entry.fp === legacy)) || null;
 }
 
 function rememberScannedReceipt(parsed, saved) {
+    const fps = receiptFingerprints(parsed, saved.amount);
     const fp = receiptFingerprint(parsed, saved.amount);
-    if (!fp) return;
+    if (!fps.length && !fp) return;
     const store = readReceiptStore(RECEIPT_SEEN_KEY);
     const mode = receiptMode();
-    const list = (store[mode] || []).filter(entry => entry.fp !== fp);
+    const list = (store[mode] || []).filter(entry =>
+        !(entry.fps || []).some(old => fps.includes(old)) && !(fp && entry.fp === fp));
     list.unshift({
         fp,
+        fps,
         amount: Number(saved.amount),
         date: saved.date,
         merchant: saved.details,
@@ -644,6 +1031,7 @@ function findReceiptDuplicate({ amount, date }) {
 const receiptState = {
     file: null,
     previewUrl: "",
+    cleanedUrl: "",
     parsed: null,
     suggestion: null,
     runId: 0,
@@ -652,11 +1040,14 @@ const receiptState = {
     text: ""
 };
 
+// The three fields read off the receipt, and the review inputs.
+const RECEIPT_READ_FIELDS = { ocrAmount: "amount", ocrMerchant: "merchant", ocrDate: "date" };
+
 document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("openReceiptModal")
         ?.addEventListener("click", openReceiptModal);
-    document.getElementById("receiptImage")
-        ?.addEventListener("change", onReceiptPhotoChosen);
+    ["receiptImage", "receiptCamera"].forEach(id =>
+        document.getElementById(id)?.addEventListener("change", onReceiptPhotoChosen));
     ["ocrAmount", "ocrDate"].forEach(id =>
         document.getElementById(id)?.addEventListener("change", () => {
             markReceiptFieldChecked(id);
@@ -668,6 +1059,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     document.getElementById("recordActivityLauncher")
         ?.addEventListener("click", openActivityMethodModal);
+    setupReceiptViewerGestures();
 });
 
 function showReceiptStep(step) {
@@ -691,8 +1083,16 @@ function openReceiptModal() {
 }
 
 function closeReceiptModal() {
+    closeReceiptPhotoViewer();
     document.getElementById("receiptModal")?.classList.remove("show");
     resetReceiptForm();
+}
+
+function revokeReceiptUrl(key) {
+    if (receiptState[key] && typeof URL !== "undefined" && URL.revokeObjectURL) {
+        URL.revokeObjectURL(receiptState[key]);
+    }
+    receiptState[key] = "";
 }
 
 function resetReceiptForm() {
@@ -702,21 +1102,19 @@ function resetReceiptForm() {
     receiptState.suggestion = null;
     receiptState.saving = false;
     receiptState.duplicate = false;
-    if (receiptState.previewUrl && typeof URL !== "undefined" && URL.revokeObjectURL) {
-        URL.revokeObjectURL(receiptState.previewUrl);
-    }
-    receiptState.previewUrl = "";
+    revokeReceiptUrl("previewUrl");
+    revokeReceiptUrl("cleanedUrl");
 
-    const input = document.getElementById("receiptImage");
-    if (input) input.value = "";
+    ["receiptImage", "receiptCamera"].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.value = "";
+    });
     ["ocrMerchant", "ocrAmount", "ocrDate"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = "";
+        setReceiptFieldDoubt(id, false);
     });
-    document.querySelectorAll("#receiptModal .receipt-thumb").forEach(img => {
-        img.removeAttribute("src");
-        img.hidden = true;
-    });
+    showReceiptThumbs("");
     const notice = document.getElementById("receiptNotice");
     if (notice) notice.innerHTML = "";
     setReceiptProgress(0, "Getting the reader ready…");
@@ -724,15 +1122,32 @@ function resetReceiptForm() {
     showReceiptStep("pick");
 }
 
+// "Take photo" opens the phone's own camera app, at full quality;
+// "Upload" opens the gallery or files. On a computer both open
+// the file picker.
+function chooseReceiptPhoto(source) {
+    document.getElementById(source === "camera" ? "receiptCamera" : "receiptImage")?.click();
+}
+
+function showReceiptThumbs(url) {
+    document.querySelectorAll("#receiptModal .receipt-thumb").forEach(img => {
+        if (url) img.src = url;
+        else img.removeAttribute("src");
+        img.hidden = !url;
+    });
+    document.querySelectorAll("#receiptModal .receipt-thumb-btn").forEach(button => {
+        button.hidden = !url;
+    });
+}
+
 function onReceiptPhotoChosen(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
+    revokeReceiptUrl("previewUrl");
+    revokeReceiptUrl("cleanedUrl");
     receiptState.file = file;
     receiptState.previewUrl = URL.createObjectURL(file);
-    document.querySelectorAll("#receiptModal .receipt-thumb").forEach(img => {
-        img.src = receiptState.previewUrl;
-        img.hidden = false;
-    });
+    showReceiptThumbs(receiptState.previewUrl);
     readReceipt();
 }
 
@@ -743,52 +1158,150 @@ function setReceiptProgress(fraction, text) {
     if (label && text) label.textContent = text;
 }
 
-// Shrinks a big phone photo and turns it grey, which the reader
-// handles faster and more accurately. Falls back to the file.
-async function prepareReceiptImage(file) {
+// The photo as grey pixels, turned upright as the camera took it,
+// and no bigger than the clean-up needs.
+async function decodeReceiptPhoto(file) {
+    let bitmap;
     try {
-        const bitmap = await createImageBitmap(file);
-        const scale = Math.min(1, RECEIPT_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(bitmap.width * scale);
-        canvas.height = Math.round(bitmap.height * scale);
-        const ctx = canvas.getContext("2d");
-        ctx.filter = "grayscale(1) contrast(1.15)";
-        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        return canvas;
+        bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     } catch (error) {
-        return file;
+        bitmap = await createImageBitmap(file);
     }
+    const scale = Math.min(1, RECEIPT_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    if (bitmap.close) bitmap.close();
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return rgbaToGray(pixels.data, canvas.width, canvas.height);
 }
+
+function grayToCanvas(img) {
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext("2d");
+    ctx.putImageData(new ImageData(grayToRgba(img), img.width, img.height), 0, 0);
+    return canvas;
+}
+
+// Lets the progress bar draw before a long step on the phone.
+const receiptBreath = () => new Promise(resolve => setTimeout(resolve, 30));
+
+// One reader for every scan (it takes a moment to start). It is
+// told which reading the progress bar belongs to.
+let receiptWorker = null;
+let receiptProgressListener = null;
+
+async function getReceiptWorker() {
+    if (!receiptWorker) {
+        receiptWorker = Tesseract.createWorker("eng", 1, {
+            logger: message => receiptProgressListener?.(message)
+        }).catch(error => {
+            receiptWorker = null;
+            throw error;
+        });
+    }
+    return receiptWorker;
+}
+
+// The reader's lines, with how sure it was of each line and word.
+function receiptLinesFromResult(result) {
+    const blocks = result?.data?.blocks;
+    if (!Array.isArray(blocks)) return null;
+    return blocks.flatMap(block => (block.paragraphs || []).flatMap(p => p.lines || [])).map(line => ({
+        text: line.text,
+        confidence: line.confidence,
+        words: (line.words || []).map(word => ({ text: word.text, confidence: word.confidence }))
+    }));
+}
+
+// Two readings at most: the first at the size the reader handles
+// fastest; a second, closer one only when something was unclear.
+const RECEIPT_READINGS = [
+    { targetLine: 22, label: "Reading the total, date and store…" },
+    { targetLine: 36, label: "Taking a closer look…" }
+];
 
 async function readReceipt() {
     const runId = ++receiptState.runId;
+    const current = () => runId === receiptState.runId;
     showReceiptStep("read");
-    setReceiptProgress(0.05, "Getting the reader ready…");
+    setReceiptProgress(0.04, "Getting the reader ready…");
 
-    let text = "";
+    let parsed = null;
     try {
         await loadReceiptReader();
-        if (runId !== receiptState.runId) return;
-        const image = await prepareReceiptImage(receiptState.file);
-        const result = await Tesseract.recognize(image, "eng", {
-            logger: message => {
-                if (runId !== receiptState.runId) return;
-                if (message.status === "recognizing text") {
-                    setReceiptProgress(0.2 + message.progress * 0.8, "Reading the total, date and store…");
-                } else if (message.status) {
-                    setReceiptProgress(0.1 + (message.progress || 0) * 0.1, "Getting the reader ready…");
+        if (!current()) return;
+        setReceiptProgress(0.08, "Cropping and straightening the photo…");
+        await receiptBreath();
+        let gray = null;
+        try {
+            gray = await decodeReceiptPhoto(receiptState.file);
+        } catch (error) {
+            console.error("Couldn't open the photo:", error);
+        }
+        if (!current()) return;
+
+        const worker = await getReceiptWorker();
+        await worker.setParameters({ tessedit_pageseg_mode: "3", preserve_interword_spaces: "1" });
+        if (!current()) return;
+
+        for (let i = 0; i < RECEIPT_READINGS.length; i++) {
+            const reading = RECEIPT_READINGS[i];
+            if (i > 0 && !receiptNeedsSecondRead(parsed)) break;
+            const start = i === 0 ? 0.15 : 0.6;
+            const span = i === 0 ? 0.45 : 0.38;
+            setReceiptProgress(start, i === 0 ? "Cropping and straightening the photo…" : reading.label);
+            await receiptBreath();
+
+            let image = receiptState.file;
+            if (gray) {
+                try {
+                    const cleaned = cleanReceiptImage(gray, { targetLine: reading.targetLine });
+                    image = grayToCanvas(cleaned.image);
+                    if (i === 0) rememberCleanedReceipt(image);
+                } catch (error) {
+                    console.error("Receipt clean-up failed:", error);
                 }
             }
-        });
-        text = result?.data?.text || "";
+            if (!current()) return;
+
+            receiptProgressListener = message => {
+                if (!current()) return;
+                if (message.status === "recognizing text") {
+                    setReceiptProgress(start + 0.05 + message.progress * (span - 0.05), reading.label);
+                }
+            };
+            const result = await worker.recognize(image, {}, { text: true, blocks: true });
+            if (!current()) return;
+            const lines = receiptLinesFromResult(result);
+            const reread = parseReceiptText(lines ? { lines } : result?.data?.text || "");
+            receiptState.text = [receiptState.text, result?.data?.text || ""].filter(Boolean).join("\n");
+            parsed = parsed ? mergeReceiptReads(parsed, reread) : reread;
+            if (!gray) break;
+        }
     } catch (error) {
         console.error("Receipt reading failed:", error);
-        text = "";
+    } finally {
+        receiptProgressListener = null;
     }
-    if (runId !== receiptState.runId) return;
-    receiptState.text = text;
-    showReceiptReview(parseReceiptText(text));
+    if (!current()) return;
+    showReceiptReview(parsed || parseReceiptText(""));
+}
+
+// The cleaned-up photo the reader saw, for "As read" in the
+// photo viewer.
+function rememberCleanedReceipt(canvas) {
+    if (!canvas.toBlob) return;
+    const runId = receiptState.runId;
+    canvas.toBlob(blob => {
+        if (!blob || runId !== receiptState.runId) return;
+        revokeReceiptUrl("cleanedUrl");
+        receiptState.cleanedUrl = URL.createObjectURL(blob);
+    }, "image/jpeg", 0.85);
 }
 
 // "Enter it myself" while reading: skip straight to the form.
@@ -809,14 +1322,15 @@ function fillReceiptSelect(id, options, selected, placeholder) {
 }
 
 const RECEIPT_SOURCE_TAGS = {
-    receipt: { text: "From receipt", tone: "" },
+    receipt: { text: "", tone: "" },
     history: { text: "Like last time", tone: "" },
     store: { text: "Suggested", tone: "" },
     usual: { text: "Your usual", tone: "" },
     card: { text: "Same card", tone: "" },
     cardType: { text: "Credit card sale", tone: "" },
     check: { text: "Check", tone: "check" },
-    edited: { text: "Checked", tone: "" }
+    choose: { text: "Choose", tone: "check" },
+    edited: { text: "", tone: "" }
 };
 
 function setReceiptTag(field, source) {
@@ -824,19 +1338,37 @@ function setReceiptTag(field, source) {
     if (!tag) return;
     const info = RECEIPT_SOURCE_TAGS[source] || RECEIPT_SOURCE_TAGS.check;
     const last4 = receiptState.parsed?.card?.last4;
-    tag.textContent = source === "card" && last4 ? `Card ••${last4}` : info.text;
-    tag.className = `receipt-tag${info.tone ? ` is-${info.tone}` : ""}`;
+    const guess = receiptState.suggestion?.source?.cardGuess;
+    tag.textContent = source === "card" && (guess || last4)
+        ? `Card ••${guess || last4}${guess ? "?" : ""}`
+        : info.text;
+    const unsure = info.tone || (source === "card" && guess ? "check" : "");
+    tag.className = `receipt-tag${unsure ? ` is-${unsure}` : ""}`;
+}
+
+// Only the fields that need a second look stand out: a gold
+// outline and a "Check" tag. Everything read clearly stays quiet.
+function setReceiptFieldDoubt(id, doubtful) {
+    const el = document.getElementById(id);
+    if (!el || !el.classList) return;
+    if (doubtful) el.classList.add("is-doubtful");
+    else el.classList.remove("is-doubtful");
+    if (doubtful) el.setAttribute?.("aria-invalid", "true");
+    else el.removeAttribute?.("aria-invalid");
 }
 
 function markReceiptFieldChecked(id) {
     const el = document.getElementById(id);
-    setReceiptTag(id, el && String(el.value || "").trim() ? "edited" : "check");
+    const filled = el && String(el.value || "").trim();
+    setReceiptTag(id, filled ? "edited" : "check");
+    setReceiptFieldDoubt(id, !filled);
 }
 
 function showReceiptReview(parsed, { skipped = false } = {}) {
     receiptState.parsed = parsed;
     const suggestion = suggestReceiptDetails(parsed);
     receiptState.suggestion = suggestion;
+    const doubt = parsed.doubt || {};
 
     const amountEl = document.getElementById("ocrAmount");
     if (amountEl) amountEl.value = parsed.amount ? parsed.amount.toFixed(2) : "";
@@ -861,27 +1393,180 @@ function showReceiptReview(parsed, { skipped = false } = {}) {
         "Choose an account"
     );
 
-    setReceiptTag("ocrAmount", parsed.amount && parsed.found.amount ? "receipt" : "check");
-    setReceiptTag("ocrMerchant", suggestion.merchant ? "history" : parsed.merchant ? "receipt" : "check");
-    setReceiptTag("ocrDate", parsed.found.date ? "receipt" : "check");
-    setReceiptTag("ocrCategory", suggestion.source.category || "check");
-    setReceiptTag("ocrAccount", suggestion.source.account || (suggestion.accountId ? "usual" : "check"));
+    const unsure = {
+        ocrAmount: !parsed.amount || !!doubt.amount,
+        ocrMerchant: suggestion.merchant ? false : !parsed.merchant || !!doubt.merchant,
+        ocrDate: !parsed.date || !!doubt.date
+    };
+    Object.keys(RECEIPT_READ_FIELDS).forEach(id => {
+        setReceiptTag(id, unsure[id] ? "check" : id === "ocrMerchant" && suggestion.merchant ? "history" : "receipt");
+        setReceiptFieldDoubt(id, unsure[id]);
+    });
+    setReceiptTag("ocrCategory", suggestion.source.category || "choose");
+    setReceiptFieldDoubt("ocrCategory", !suggestion.categoryName);
+    const accountSource = suggestion.source.account || (suggestion.accountId ? "usual" : "choose");
+    setReceiptTag("ocrAccount", accountSource);
+    setReceiptFieldDoubt("ocrAccount", !suggestion.accountId || !!suggestion.source.cardGuess);
+    receiptState.unsure = unsure;
 
     const summary = document.getElementById("receiptSummary");
-    if (summary) summary.textContent = describeReceiptRead(parsed, skipped);
+    if (summary) summary.textContent = describeReceiptRead(parsed, skipped, unsure, suggestion);
 
     renderReceiptNotice();
     showReceiptStep("review");
 }
 
-function describeReceiptRead(parsed, skipped) {
+function describeReceiptRead(parsed, skipped, unsure = {}, suggestion = {}) {
     if (skipped) return "Enter the details from your receipt.";
     if (!parsed.readAnything || (!parsed.amount && !parsed.merchant)) {
         return "We couldn't read this receipt. Enter the details below, or retake the photo flat and in good light.";
     }
-    const missing = ["amount", "date"].filter(key => !parsed.found[key]);
-    if (!missing.length) return "Here's what we read. Check each line, then save.";
-    return `We couldn't find the ${missing.join(" or ")} for sure. Check the lines marked Check.`;
+    const names = { ocrAmount: "amount", ocrMerchant: "store", ocrDate: "date" };
+    const toCheck = Object.keys(names).filter(id => unsure[id]).map(id => names[id]);
+    if (!toCheck.length) {
+        return suggestion.categoryName
+            ? "Everything read clearly. Tap the photo to compare, then save."
+            : "Everything read clearly. Choose a category, then save.";
+    }
+    const list = toCheck.length === 1
+        ? `the ${toCheck[0]}`
+        : `the ${toCheck.slice(0, -1).join(", ")} and ${toCheck[toCheck.length - 1]}`;
+    return `Check ${list} against your photo (marked Check). Tap the photo to zoom in.`;
+}
+
+// ---------- The full photo, zoomable ----------
+//
+// Tapping the thumbnail opens the photo full screen, to check the
+// amount and date against. Pinch or double-tap to zoom, drag to
+// move around. "As read" shows the cleaned-up copy the reader saw.
+
+const receiptViewer = { scale: 1, x: 0, y: 0, source: "original", pointers: new Map(), pinch: null, lastTap: 0 };
+
+function openReceiptPhotoViewer() {
+    if (!receiptState.previewUrl) return;
+    const viewer = document.getElementById("receiptViewer");
+    if (!viewer) return;
+    const cleaned = document.getElementById("receiptViewCleaned");
+    if (cleaned) cleaned.hidden = !receiptState.cleanedUrl;
+    setReceiptViewerSource("original");
+    viewer.hidden = false;
+    viewer.classList.add("show");
+    viewer.querySelector?.(".receipt-viewer-close")?.focus();
+    document.addEventListener?.("keydown", onReceiptViewerKey);
+}
+
+function closeReceiptPhotoViewer() {
+    const viewer = document.getElementById("receiptViewer");
+    if (!viewer || viewer.hidden) return;
+    viewer.hidden = true;
+    viewer.classList.remove("show");
+    document.removeEventListener?.("keydown", onReceiptViewerKey);
+}
+
+function onReceiptViewerKey(event) {
+    if (event.key === "Escape") closeReceiptPhotoViewer();
+    else if (event.key === "+" || event.key === "=") zoomReceiptViewer(1.5);
+    else if (event.key === "-") zoomReceiptViewer(1 / 1.5);
+}
+
+function setReceiptViewerSource(source) {
+    const url = source === "cleaned" && receiptState.cleanedUrl ? receiptState.cleanedUrl : receiptState.previewUrl;
+    receiptViewer.source = url === receiptState.cleanedUrl ? "cleaned" : "original";
+    const img = document.getElementById("receiptViewerImg");
+    if (img) img.src = url;
+    document.getElementById("receiptViewOriginal")?.classList.toggle("is-on", receiptViewer.source === "original");
+    document.getElementById("receiptViewCleaned")?.classList.toggle("is-on", receiptViewer.source === "cleaned");
+    resetReceiptViewer();
+}
+
+function applyReceiptViewer() {
+    const img = document.getElementById("receiptViewerImg");
+    if (!img) return;
+    img.style.transform = `translate(${receiptViewer.x}px, ${receiptViewer.y}px) scale(${receiptViewer.scale})`;
+    document.getElementById("receiptViewerStage")?.classList.toggle("is-zoomed", receiptViewer.scale > 1.01);
+}
+
+function resetReceiptViewer() {
+    receiptViewer.scale = 1;
+    receiptViewer.x = 0;
+    receiptViewer.y = 0;
+    applyReceiptViewer();
+}
+
+// Zooms by `factor` around a point on the stage (its centre when
+// none is given), keeping that point under the finger.
+function zoomReceiptViewer(factor, cx = 0, cy = 0) {
+    const next = Math.max(1, Math.min(6, receiptViewer.scale * factor));
+    const ratio = next / receiptViewer.scale;
+    receiptViewer.x = cx - (cx - receiptViewer.x) * ratio;
+    receiptViewer.y = cy - (cy - receiptViewer.y) * ratio;
+    receiptViewer.scale = next;
+    if (next === 1) {
+        receiptViewer.x = 0;
+        receiptViewer.y = 0;
+    }
+    applyReceiptViewer();
+}
+
+function setupReceiptViewerGestures() {
+    const stage = document.getElementById("receiptViewerStage");
+    if (!stage || !stage.addEventListener) return;
+    // A point relative to the stage's centre.
+    const point = event => {
+        const rect = stage.getBoundingClientRect();
+        return { x: event.clientX - rect.left - rect.width / 2, y: event.clientY - rect.top - rect.height / 2 };
+    };
+
+    stage.addEventListener("pointerdown", event => {
+        stage.setPointerCapture?.(event.pointerId);
+        receiptViewer.pointers.set(event.pointerId, point(event));
+        if (receiptViewer.pointers.size === 2) {
+            const [a, b] = [...receiptViewer.pointers.values()];
+            receiptViewer.pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale: receiptViewer.scale };
+        } else if (receiptViewer.pointers.size === 1) {
+            // Double-tap: zoom in to that spot, or back out.
+            const now = Date.now();
+            const p = point(event);
+            if (now - receiptViewer.lastTap < 300) {
+                if (receiptViewer.scale > 1.01) resetReceiptViewer();
+                else zoomReceiptViewer(2.5, p.x, p.y);
+                receiptViewer.lastTap = 0;
+            } else {
+                receiptViewer.lastTap = now;
+            }
+        }
+    });
+
+    stage.addEventListener("pointermove", event => {
+        if (!receiptViewer.pointers.has(event.pointerId)) return;
+        const previous = receiptViewer.pointers.get(event.pointerId);
+        const p = point(event);
+        receiptViewer.pointers.set(event.pointerId, p);
+        if (receiptViewer.pointers.size === 2 && receiptViewer.pinch) {
+            const [a, b] = [...receiptViewer.pointers.values()];
+            const distance = Math.hypot(a.x - b.x, a.y - b.y);
+            const target = receiptViewer.pinch.scale * (distance / Math.max(1, receiptViewer.pinch.distance));
+            zoomReceiptViewer(target / receiptViewer.scale, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        } else if (receiptViewer.pointers.size === 1 && receiptViewer.scale > 1.01) {
+            receiptViewer.x += p.x - previous.x;
+            receiptViewer.y += p.y - previous.y;
+            applyReceiptViewer();
+        }
+    });
+
+    const end = event => {
+        receiptViewer.pointers.delete(event.pointerId);
+        if (receiptViewer.pointers.size < 2) receiptViewer.pinch = null;
+    };
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", end);
+
+    // Mouse wheel or trackpad pinch on a computer.
+    stage.addEventListener("wheel", event => {
+        event.preventDefault();
+        const p = point(event);
+        zoomReceiptViewer(event.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y);
+    }, { passive: false });
 }
 
 // Warns before a receipt is saved twice: the same receipt

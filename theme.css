@@ -2764,6 +2764,83 @@ html.setup-open, html.setup-open body { overflow: hidden; }
 }
 .modal-card .receipt-notice-link:hover { background: transparent; transform: none; box-shadow: none; }
 
+/* Scan Receipt: Take photo / Upload, doubtful fields, zoomable photo */
+.receipt-pick-buttons { display: flex; gap: 10px; width: 100%; max-width: 340px; margin-top: 14px; }
+.modal-card .receipt-pick-btn {
+    flex: 1; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 15px; font-weight: 600; margin: 0;
+}
+.receipt-pick-btn .ico { width: 17px; height: 17px; }
+.receipt-drop > span:nth-child(3) { font-size: 13px; color: var(--text-muted); max-width: 280px; line-height: 1.45; }
+.receipt-card .is-doubtful,
+.receipt-card select.is-doubtful {
+    border-color: var(--wp-attention) !important;
+    box-shadow: 0 0 0 1px var(--wp-attention);
+}
+.modal-card .receipt-thumb-btn {
+    position: relative; flex: none; padding: 0; margin: 0; border: 0; background: transparent;
+    border-radius: var(--radius-md); cursor: zoom-in; box-shadow: none; line-height: 0;
+}
+.modal-card .receipt-thumb-btn:hover { background: transparent; transform: none; box-shadow: none; }
+.receipt-thumb-btn:focus-visible { outline: 2px solid var(--text-main); outline-offset: 2px; }
+.receipt-thumb-zoom {
+    position: absolute; right: 4px; bottom: 4px; width: 22px; height: 22px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--surface); color: var(--text-main);
+    border: 1px solid var(--border); line-height: 0;
+}
+.receipt-thumb-zoom .ico { width: 12px; height: 12px; }
+
+.receipt-viewer {
+    position: fixed; inset: 0; z-index: 1000000; display: flex; flex-direction: column;
+    background: rgba(8, 8, 10, 0.94); color: #f4f1ea;
+}
+.receipt-viewer[hidden] { display: none; }
+.receipt-viewer-bar, .receipt-viewer-tools {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+}
+.receipt-viewer-tools { justify-content: center; padding: 12px 16px max(16px, env(safe-area-inset-bottom)); }
+.receipt-viewer button {
+    min-width: 44px; min-height: 44px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08); color: #f4f1ea; display: inline-flex; align-items: center;
+    justify-content: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 500; padding: 0 14px; cursor: pointer;
+}
+.receipt-viewer button .ico { width: 18px; height: 18px; }
+.receipt-viewer-switch { display: inline-flex; gap: 4px; padding: 3px; border-radius: 24px; background: rgba(255, 255, 255, 0.08); }
+.receipt-viewer-switch button { border-color: transparent; background: transparent; min-height: 38px; }
+.receipt-viewer-switch button.is-on { background: #f4f1ea; color: #16161a; }
+.receipt-viewer-switch button[hidden] { display: none; }
+.receipt-viewer-stage {
+    flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center;
+    touch-action: none; cursor: zoom-in; user-select: none; -webkit-user-select: none;
+}
+.receipt-viewer-stage.is-zoomed { cursor: grab; }
+.receipt-viewer-stage img {
+    max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center center;
+    will-change: transform; pointer-events: none;
+}
+
+/* Manage Categories: add a category right at the top */
+.category-quick-add {
+    display: flex; flex-direction: column; gap: 10px; padding: 14px; margin: 0 0 20px;
+    border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-sunken);
+}
+.category-quick-add label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
+}
+.category-quick-row { display: flex; gap: 8px; }
+.category-quick-row input { flex: 1; min-width: 0; }
+.category-quick-row select { flex: none; width: 120px; }
+.modal-card .category-quick-save { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin: 0; }
+.category-quick-save .ico { width: 16px; height: 16px; }
+.modal-card .category-more-link {
+    align-self: center; padding: 4px 8px; margin: 0; background: transparent; border: 0; box-shadow: none;
+    color: var(--text-soft); font-size: 13px; text-decoration: underline; text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+}
+.modal-card .category-more-link:hover { background: transparent; color: var(--text-main); transform: none; box-shadow: none; }
+.category-empty { color: var(--text-muted); font-size: 14px; }
+
 /* "Not financial advice": one quiet line under Ask the advisor,
    and the full text as a static row in Settings > Help. */
 .ask-notice {

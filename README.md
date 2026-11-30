@@ -51,7 +51,13 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
 - `preferences.js`: display choices kept on this device (light / dark /
   auto appearance, hidden balances, display name)
 - `settings.js`: the Profile & Settings page opened from the initials
-- `receipt.js`: Scan Receipt (reading rules, review step, save)
+- `receipt.js`: Scan Receipt (Take photo / Upload, reading rules for PH card
+  terminal slips, a second closer reading when unsure, review step with only
+  doubtful fields marked, zoomable photo, save)
+- `receiptImage.js`: cleans up a receipt photo on the phone before it is read
+  (crop to the paper, straighten, flatten curl, even out shadows, size, sharpen)
+- `tests/tools/receipt-ocr-check.js`: scorecard on the real sample receipts in
+  `tests/fixtures/receipts/` (optional, needs `tesseract.js` and `sharp`)
 - `debtRates.js`: card and loan interest rates (kept on this device)
 - `accounts.js`, `goals.js`, `transactions.js`, `bills.js`, `dashboard.js`: screens
 - `intelligence.js` and `*Engine.js`: decision engines

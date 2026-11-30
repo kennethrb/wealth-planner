@@ -1,0 +1,11 @@
+{
+  "_about": "Five real BDO / BancNet card terminal slips photographed on a phone. The cardholder's name is covered on every photo. Used by tests/receipt-scanner.test.js and tests/tools/receipt-ocr-check.js.",
+  "today": "2026-11-30",
+  "receipts": {
+    "tongyang.jpg": { "amount": 4704.86, "date": "2026-11-22", "merchant": "Tongyang Venice", "last4": "6475", "kind": "debit", "invoice": "007586", "approval": "246897", "rrn": "000000461814" },
+    "smstore-6383.jpg": { "amount": 6383.34, "date": "2026-11-30", "merchant": "SM Store Bacoor", "last4": "6475", "kind": "debit", "invoice": "018342", "approval": "APPRVD", "rrn": "000000271595" },
+    "smstore-140.jpg": { "amount": 140.00, "date": "2026-11-30", "merchant": "SM Store Bacoor", "last4": "6475", "kind": "debit", "invoice": "001799", "approval": "APPRVD", "rrn": "000000413556" },
+    "classic-savory.jpg": { "amount": 1406.90, "date": "2026-11-30", "merchant": "Classic Savory SM Baco", "last4": "6475", "kind": "debit", "invoice": "002250", "approval": "903743", "rrn": "000000897454" },
+    "executive-optical.jpg": { "amount": 7419.00, "date": "2026-10-25", "merchant": "Executive Optical SM", "last4": "4598", "kind": "credit", "invoice": "004928", "approval": "071430", "rrn": "629840537683" }
+  }
+}
