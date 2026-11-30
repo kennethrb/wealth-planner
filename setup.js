@@ -25,7 +25,7 @@
  * ============================================================
  */
 
-const SETUP_DISMISSED_KEY = "wpSetupDismissed";
+const SETUP_DISMISSED_KEY = "setupDismissed"; // setting name in userSettings.js
 const SETUP_STEPS = 5;
 
 const GOAL_SUGGESTIONS = [
@@ -87,11 +87,11 @@ function setupMonthlyBills() {
 }
 
 function wasSetupDismissed() {
-    try { return localStorage.getItem(SETUP_DISMISSED_KEY) === "true"; } catch (error) { return false; }
+    return readUserSetting(SETUP_DISMISSED_KEY, "false") === "true";
 }
 
 function setSetupDismissed(value) {
-    try { localStorage.setItem(SETUP_DISMISSED_KEY, value ? "true" : "false"); } catch (error) { /* ignore */ }
+    writeUserSetting(SETUP_DISMISSED_KEY, value ? "true" : "false");
 }
 
 // ---------- Opening and closing ----------

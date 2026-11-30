@@ -496,15 +496,10 @@ function suggestReceiptDetails(parsed) {
 // Which account each card (last 4 digits) was saved to, kept on
 // this device, per data mode, so the next receipt from the same
 // card picks the same account.
-const RECEIPT_CARDS_KEY = "wpReceiptCards";
+const RECEIPT_CARDS_KEY = "receiptCards"; // setting name in userSettings.js
 
 function readReceiptCards() {
-    try {
-        const parsed = JSON.parse(localStorage.getItem(RECEIPT_CARDS_KEY) || "{}");
-        return parsed && typeof parsed === "object" ? parsed : {};
-    } catch (error) {
-        return {};
-    }
+    return readUserSettingObject(RECEIPT_CARDS_KEY, {});
 }
 
 function getReceiptCardAccount(last4) {
@@ -517,11 +512,7 @@ function rememberReceiptCard(last4, accountId) {
     const mode = typeof getCurrentMode === "function" ? getCurrentMode() : "PERSONAL";
     const store = readReceiptCards();
     store[mode] = { ...(store[mode] || {}), [last4]: accountId };
-    try {
-        localStorage.setItem(RECEIPT_CARDS_KEY, JSON.stringify(store));
-    } catch (error) {
-        // Storage blocked: it's asked again next time.
-    }
+    writeUserSettingObject(RECEIPT_CARDS_KEY, store);
 }
 
 // ---------- Remembered stores and scanned receipts ----------
@@ -534,8 +525,9 @@ function rememberReceiptCard(last4, accountId) {
 //     (invoice / approval code + amount, scrambled), never the
 //     numbers themselves, so a receipt scanned twice is caught.
 
-const RECEIPT_STORES_KEY = "wpReceiptStores";
-const RECEIPT_SEEN_KEY = "wpReceiptSeen";
+// Setting names in userSettings.js.
+const RECEIPT_STORES_KEY = "receiptStores";
+const RECEIPT_SEEN_KEY = "receiptSeen";
 const RECEIPT_SEEN_LIMIT = 300;
 
 function receiptMode() {
@@ -543,20 +535,11 @@ function receiptMode() {
 }
 
 function readReceiptStore(key) {
-    try {
-        const parsed = JSON.parse(localStorage.getItem(key) || "{}");
-        return parsed && typeof parsed === "object" ? parsed : {};
-    } catch (error) {
-        return {};
-    }
+    return readUserSettingObject(key, {});
 }
 
 function writeReceiptStore(key, value) {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-    } catch (error) {
-        // Storage blocked: lasts until reload.
-    }
+    writeUserSettingObject(key, value);
 }
 
 function getRememberedStore(merchant) {
@@ -637,11 +620,7 @@ function setAccountCardLast4(accountId, last4) {
     Object.keys(cards).forEach(key => { if (cards[key] === accountId) delete cards[key]; });
     if (/^\d{4}$/.test(String(last4 || ""))) cards[last4] = accountId;
     store[mode] = cards;
-    try {
-        localStorage.setItem(RECEIPT_CARDS_KEY, JSON.stringify(store));
-    } catch (error) {
-        // Storage blocked: lasts until reload.
-    }
+    writeUserSettingObject(RECEIPT_CARDS_KEY, store);
 }
 
 // An expense already recorded for the same amount within a day

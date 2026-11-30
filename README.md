@@ -41,6 +41,11 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
   cards, buttons, skeletons, empty states); loaded after `style.css`
 - `icons.js`: the one icon set (Lucide, ISC licence); use `icon("name")`
   in JS or `<span data-icon="name">` in HTML, never emoji
+- `api.js`: the one place the app talks to the backend (today the Apps
+  Script web app); swapping backends means changing this file
+- `userSettings.js`: the one place per-person settings are saved (profile,
+  display choices, card interest rates, receipt helpers); today this
+  device's localStorage, later the subscriber's account
 - `preferences.js`: display choices kept on this device (light / dark /
   auto appearance, hidden balances, display name)
 - `settings.js`: the Profile & Settings page opened from the initials

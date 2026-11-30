@@ -156,9 +156,16 @@ function renderSettings() {
                 text: 'What "Do this next" means and how it is chosen',
                 action: "closeSettings(); showFeatureGuide('wealthAdvisor')"
             })}
+            <div class="settings-row static settings-notice">
+                <span class="settings-icon">${icon("info")}</span>
+                <span class="settings-text">
+                    <span class="settings-title">Not financial advice</span>
+                    <span class="settings-desc">${escapeHtml(ADVICE_NOTICE_FULL)}</span>
+                </span>
+            </div>
         </div>
 
-        <p class="settings-footnote">Your money profile, appearance, hidden balances and your name are saved on this device only.</p>
+        <p class="settings-footnote">Your money profile, display choices, card interest rates and receipt helpers are saved on this device only for now.</p>
     `;
 }
 

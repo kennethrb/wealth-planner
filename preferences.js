@@ -24,31 +24,22 @@
  * ============================================================
  */
 
+// Setting names in userSettings.js.
 const PREF_KEYS = {
-    theme: "wpTheme",
-    hideBalances: "wpHideBalances",
-    hideOnOpen: "wpHideOnOpen",
-    displayName: "wpDisplayName"
+    theme: "theme",
+    hideBalances: "hideBalances",
+    hideOnOpen: "hideOnOpen",
+    displayName: "displayName"
 };
 
 const DEFAULT_DISPLAY_NAME = "Ken";
 
 function readPref(key, fallback = "") {
-    try {
-        const value = localStorage.getItem(key);
-        return value === null ? fallback : value;
-    } catch (error) {
-        return fallback;
-    }
+    return readUserSetting(key, fallback);
 }
 
 function writePref(key, value) {
-    try {
-        localStorage.setItem(key, value);
-    } catch (error) {
-        // Private window or blocked storage: the choice lasts
-        // until the page is reloaded.
-    }
+    writeUserSetting(key, value);
 }
 
 // ---------- Appearance ----------
