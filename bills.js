@@ -553,78 +553,54 @@ function loadRecurringBills() {
 
                 return `
 
-                    <div
-                        class="commitment-card">
+                    <button type="button"
+                        class="commitment-card commitment-card-button"
+                        onclick="openBillDetail('${escapeHtml(bill.billId)}')"
+                        aria-label="${escapeHtml(bill.billName)} details">
 
                         <div class="commitment-top-row">
-                        
+
                             <div
                                 class="
                                     commitment-badge
                                     ${badgeClass}
                                 ">
-                        
+
                                 ${bill.commitmentType
                                     .replaceAll(
                                         "_",
                                         " "
                                     )}
-                        
+
                             </div>
-                        
-                            <button
-                                class="commitment-menu-btn"
-                                onclick="toggleBillMenu('${bill.billId}')">
-                        
-                                ${icon("ellipsis-vertical")}
-                            </button>
-                        
+
+                            <span class="row-chevron">${icon("chevron-right")}</span>
+
                         </div>
-                        
+
                         <div class="commitment-main-row">
-                        
+
                             <div class="commitment-name">
-                                ${bill.billName}
+                                ${escapeHtml(bill.billName)}
                             </div>
-                        
+
                             <div class="commitment-amount">
                                 ${formatCurrency(
                                     bill.defaultAmount
                                 )}
                             </div>
-                        
+
                         </div>
-                        
+
                         <div class="commitment-footer-row">
-                        
+
                             <div class="commitment-due">
                                 ${formatDueDay(bill.dueDay)}
                             </div>
-                        
-                        </div>
-                        
-                        <div
-                            id="bill-menu-${bill.billId}"
-                            class="bill-menu hidden">
-                        
-                            <button
-                                onclick="editRecurringBill('${bill.billId}')">
-                        
-                                ${icon("pencil")} Edit Bill
-                        
-                            </button>
-                        
-                            <button
-                                onclick="deleteRecurringBill('${bill.billId}')">
-                        
-                                ${icon("trash-2")} Delete Bill
-                        
-                            </button>
-                        
+
                         </div>
 
-
-                    </div>
+                    </button>
 
                 `;
 
@@ -681,28 +657,50 @@ function loadRecurringBills() {
     `;
 }
 
-function toggleBillMenu(billId) {
+// One bill as label and value rows, with Edit and Delete in
+// place of the old ⋮ menu.
+function openBillDetail(billId) {
+    const bill = (appData.recurringBills || []).find(b => b.billId === billId);
+    if (!bill) return;
 
-    document
-        .querySelectorAll(".bill-menu")
-        .forEach(menu => {
+    const id = escapeHtml(billId);
+    const today = new Date();
+    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const dueDate = getNextDueDate(Number(bill.dueDay) || 1);
+    const daysToDue = Math.round((dueDate - startOfToday) / 86400000);
+    const account = (appData.accounts || []).find(a => a.accountId === bill.accountId);
+    const paid = isBillPaidThisCycle(bill);
 
-            if (
-                menu.id ===
-                `bill-menu-${billId}`
-            ) {
+    const payments = (appData.transactions || [])
+        .filter(tx => String(tx.recurringBillId || tx["Recurring Bill ID"] || "").trim() === String(bill.billId).trim())
+        .sort((a, b) => getActivityTime(b) - getActivityTime(a));
+    const lastPaid = payments[0];
 
-                menu.classList.toggle(
-                    "hidden"
-                );
+    const typeLabel = String(bill.commitmentType || "BILL").replaceAll("_", " ").toLowerCase();
 
-            } else {
-
-                menu.classList.add(
-                    "hidden"
-                );
-            }
-        });
+    openDetailSheet(bill.billName || "Bill", `
+        <div class="sheet-hero">
+            <div class="sheet-hero-label">${escapeHtml(typeLabel)}</div>
+            <div class="sheet-hero-value">${formatCurrency(bill.defaultAmount)}</div>
+            <div class="sheet-hero-note">${escapeHtml(formatDueDay(bill.dueDay).replace("Due on", "Monthly on"))} · ${escapeHtml(formatDueIn(daysToDue))}</div>
+        </div>
+        ${renderDetailRows([
+            { label: "This pay cycle", value: paid ? "Paid" : "Not paid yet", tone: paid ? "" : (daysToDue <= 3 ? "attention" : "") },
+            { label: "Paid from", value: account ? (account.accountName || account.name) : (bill.account || "No account set") },
+            bill.budgetPosition ? { label: "Category", value: bill.budgetPosition, note: bill.budgetType || "" } : null,
+            { label: "Amount", value: bill.amountType === "Variable" ? "Varies" : "Fixed", note: bill.amountType === "Variable" ? "Planned at the amount above" : "" },
+            lastPaid ? {
+                label: "Last paid",
+                value: formatShortDate(new Date(getActivityTime(lastPaid))),
+                note: `${formatCurrency(lastPaid.Amount || lastPaid.amount)} from ${lastPaid.Account || lastPaid.account || "account"}`
+            } : { label: "Last paid", value: "Not recorded yet" }
+        ])}
+        <div class="sheet-actions">
+            <button class="btn-secondary" onclick="closeDetailSheet(); editRecurringBill('${id}')">${icon("pencil")} Edit bill</button>
+            ${paid ? "" : `<button class="btn-secondary" onclick="closeDetailSheet(); quickPayBill()">${icon("calendar-check")} Pay bill</button>`}
+        </div>
+        <button class="sheet-link-danger" onclick="closeDetailSheet(); deleteRecurringBill('${id}')">${icon("trash-2")} Delete bill</button>
+    `);
 }
 
 function showMoreBills() {

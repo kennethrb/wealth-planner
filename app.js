@@ -228,101 +228,109 @@ async function deleteCategoryById(
     );
 }
 
-function recalculateAccountBalances() {
+// Money moving into (+) or out of (-) each account for one
+// transaction. Transfer, Savings and Debt payments move money
+// from one account to another.
+function getTransactionFlows(tx) {
+    const accountId =
+        tx.accountId ||
+        tx["Account ID"];
+    const transferToId =
+        tx.transferToAccountId ||
+        tx["Transfer To Account ID"];
+    const amount = Number(
+        tx.Amount ||
+        tx.amount ||
+        0
+    );
+    const budgetType =
+        tx.budgetType ||
+        tx["Budget Type"] ||
+        "";
+
+    if (
+        budgetType === "Transfer" ||
+        budgetType === "Savings" ||
+        budgetType === "Debt"
+    ) {
+        return [[accountId, -amount], [transferToId, amount]];
+    }
+    if (budgetType === "Expense") {
+        return [[accountId, -amount]];
+    }
+    if (budgetType === "Income") {
+        return [[accountId, amount]];
+    }
+    return [];
+}
+
+// Replays every transaction from each account's opening
+// balance. With onEach, also reports the balances right after
+// each transaction (the running balance shown in Activity):
+// onEach(tx, balanceAfter), where balanceAfter(accountId)
+// gives { accountId, balance, isLiability } or null.
+function replayAccountBalances(transactions, onEach) {
 
     const balances = {};
     const isLiability = {};
 
     appData.accounts.forEach(account => {
-
         balances[account.accountId] =
             Number(account.openingBalance || 0);
-
         isLiability[account.accountId] =
             account.netWorthType === "Liability";
-
     });
 
-    // Money moving into (+) or out of (-) an account. An asset's
-    // balance is money you have, so money in raises it. A
-    // liability's balance is money you owe, so it works the other
-    // way: spending on a credit card (money out) raises what you
-    // owe, and a payment into it (money in) lowers it.
+    // An asset's balance is money you have, so money in raises
+    // it. A liability's balance is money you owe, so it works
+    // the other way: spending on a credit card (money out)
+    // raises what you owe, and a payment into it (money in)
+    // lowers it.
     function applyFlow(accountId, amount) {
-
         if (!accountId || balances[accountId] === undefined) {
             return;
         }
-
         balances[accountId] +=
             isLiability[accountId]
                 ? -amount
                 : amount;
     }
 
-    appData.transactions.forEach(tx => {
-
-        const accountId =
-            tx.accountId ||
-            tx["Account ID"];
-
-        const transferToId =
-            tx.transferToAccountId ||
-            tx["Transfer To Account ID"];
-
-        const amount = Number(
-            tx.Amount ||
-            tx.amount ||
-            0
+    transactions.forEach(tx => {
+        getTransactionFlows(tx).forEach(([accountId, amount]) =>
+            applyFlow(accountId, amount)
         );
-
-        const budgetType =
-            tx.budgetType ||
-            tx["Budget Type"] ||
-            "";
-
-        // Transfer, Savings and Debt payments move money from
-        // one account to another.
-        if (
-            budgetType === "Transfer" ||
-            budgetType === "Savings" ||
-            budgetType === "Debt"
-        ) {
-
-            applyFlow(accountId, -amount);
-            applyFlow(transferToId, amount);
-
-            return;
+        if (onEach) {
+            onEach(tx, accountId =>
+                accountId && balances[accountId] !== undefined
+                    ? {
+                        accountId,
+                        balance: Math.round(balances[accountId] * 100) / 100,
+                        isLiability: isLiability[accountId]
+                    }
+                    : null
+            );
         }
-
-        if (budgetType === "Expense") {
-
-            applyFlow(accountId, -amount);
-
-            return;
-        }
-
-        if (budgetType === "Income") {
-
-            applyFlow(accountId, amount);
-        }
-
     });
 
-    appData.accounts.forEach(account => {
+    return balances;
+}
 
+function recalculateAccountBalances() {
+
+    const balances =
+        replayAccountBalances(appData.transactions);
+
+    appData.accounts.forEach(account => {
         // Round to centavos: adding many decimal amounts leaves
         // tiny binary leftovers (639437.5300000004).
         account.currentBalance =
             Math.round(
                 (balances[account.accountId] || 0) * 100
             ) / 100;
-
         account.balance =
             account.currentBalance;
-
     });
-
 }
 
 // Single aggregated API call to prevent fetch bottlenecks
@@ -403,10 +411,12 @@ async function setAppMode(mode) {
     updateEnvironmentBanner();
 }
 
+// The TEST / PERSONAL switch now lives in Profile & Settings.
 function updateEnvironmentButton() {
-    const btn = document.getElementById("environmentToggle");
-    if (!btn) return;
-    btn.innerHTML = icon(appMode === APP_MODE.TEST ? "flask-conical" : "user");
+    if (document.getElementById("settingsSheet")?.classList.contains("show") &&
+        typeof renderSettings === "function") {
+        renderSettings();
+    }
 }
 
 function updateEnvironmentBanner() {
@@ -646,7 +656,8 @@ function renderHeroGreeting() {
     if (greetingEl) {
         const hour = now.getHours();
         const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-        greetingEl.textContent = `Good ${part}, Ken`;
+        const name = typeof getDisplayName === "function" ? getDisplayName() : "Ken";
+        greetingEl.textContent = `Good ${part}, ${name}`;
     }
 }
 
@@ -726,13 +737,6 @@ async function initializeApp() {
 }
 initializeApp();
 
-const environmentToggle = document.getElementById("environmentToggle");
-if (environmentToggle) {
-    environmentToggle.addEventListener("click", async () => {
-        const nextMode = appMode === APP_MODE.TEST ? APP_MODE.PERSONAL : APP_MODE.TEST;
-        await setAppMode(nextMode);
-    });
-}
 
 // ScrollSpy Navigation
 function setupScrollSpy() {
@@ -864,10 +868,10 @@ function loadCategoryManager() {
                             <div>
                                 ${
                                     dependencyCount > 0
-                                    ? `<span style="color:#fbbf24;">
+                                    ? `<span style="color:var(--wp-attention);">
                                            ${icon("triangle-alert")}${dependencyCount}
                                        </span>`
-                                    : `<span style="color:#34d399;">
+                                    : `<span style="color:var(--wp-opportunity);">
                                            ${icon("circle-check")} Unused
                                        </span>`
                                 }

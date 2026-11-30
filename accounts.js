@@ -105,7 +105,8 @@ function loadAccounts() {
                 const type = account.netWorthType || "Asset";
 
                 return `
-                    <div class="goal-item account-row" id="account-card-${id}">
+                    <button type="button" class="goal-item account-row" id="account-card-${id}"
+                        onclick="openAccountDetail('${id}')" aria-label="${escapeHtml(name)} details">
                         <div class="account-row-main">
                             <span class="account-icon">${getAccountIcon(account)}</span>
                             <div class="account-text">
@@ -117,37 +118,101 @@ function loadAccounts() {
                             <span class="item-value">
                                 ${typeof formatCurrency === "function" ? formatCurrency(balance) : balance}
                             </span>
-                            <button
-                                class="commitment-menu-btn"
-                                onclick="toggleAccountMenu('${id}')"
-                                aria-label="Account options"
-                                title="Account options"
-                            >${icon("ellipsis-vertical")}</button>
+                            <span class="row-chevron">${icon("chevron-right")}</span>
                         </div>
-
-                        <div id="account-menu-${id}" class="bill-menu account-menu hidden">
-                            <button onclick="editAccount('${id}')">
-                                ${icon("pencil")} Edit Account
-                            </button>
-                            <button onclick="deleteAccount('${id}')">
-                                ${icon("trash-2")} Delete Account
-                            </button>
-                        </div>
-                    </div>
+                    </button>
                 `;
             }).join("")}
         </div>
     `;
 }
 
-// The same ⋮ menu as bills, goals and activity: one open at a time.
-function toggleAccountMenu(accountId) {
-    const target = document.getElementById(`account-menu-${accountId}`);
-    if (!target) return;
-    document.querySelectorAll(".account-menu").forEach(menu => {
-        if (menu !== target) menu.classList.add("hidden");
+// Money into and out of one account in the current calendar
+// month. For a card or loan, "in" is payments and "out" is new
+// charges.
+function getAccountMonthFlows(accountId) {
+    const now = new Date();
+    let moneyIn = 0;
+    let moneyOut = 0;
+    (appData.transactions || []).forEach(tx => {
+        const parsed = parseTransactionDate(tx.Date || tx.date);
+        if (!parsed || parsed.year !== now.getFullYear() || parsed.monthIndex !== now.getMonth()) return;
+        getTransactionFlows(tx).forEach(([id, amount]) => {
+            if (id !== accountId) return;
+            if (amount > 0) moneyIn += amount;
+            else moneyOut += -amount;
+        });
     });
-    target.classList.toggle("hidden");
+    return { moneyIn, moneyOut };
+}
+
+// One account as label and value rows (Metrobank style), with
+// Edit, View activity and Delete in place of the old ⋮ menu.
+function openAccountDetail(accountId) {
+    const account = (appData.accounts || []).find(a => (a.accountId || a.id) === accountId);
+    if (!account) return;
+
+    const id = escapeHtml(accountId);
+    const isLiability = account.netWorthType === "Liability";
+    const balance = Number(account.currentBalance !== undefined ? account.currentBalance : (account.openingBalance || 0));
+    const kind = account.type || account.assetClass || "";
+    const { moneyIn, moneyOut } = getAccountMonthFlows(accountId);
+
+    const { newestFirst } = getActivityLedger();
+    const last = newestFirst.find(tx =>
+        (tx.accountId || tx["Account ID"]) === accountId ||
+        (tx.transferToAccountId || tx["Transfer To Account ID"]) === accountId
+    );
+
+    const today = new Date();
+    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+    const bills = (appData.recurringBills || [])
+        .filter(bill => bill.active !== false && bill.accountId === accountId)
+        .map(bill => ({ bill, due: getNextDueDate(Number(bill.dueDay) || 1) }))
+        .sort((a, b) => a.due - b.due);
+
+    const goals = (appData.goals || [])
+        .filter(goal => goal.goalAccountId === accountId && String(goal.status || "ACTIVE").toUpperCase() === "ACTIVE");
+
+    openDetailSheet(account.accountName || account.name || "Account", `
+        <div class="sheet-hero">
+            <div class="sheet-hero-label">${isLiability ? "Amount owed" : "Balance"}</div>
+            <div class="sheet-hero-value${balance < 0 && !isLiability ? " tone-risk" : ""}">${formatCurrency(balance)}</div>
+            <div class="sheet-hero-note">${escapeHtml(kind)}${kind ? " · " : ""}${isLiability ? "Liability" : "Asset"}</div>
+        </div>
+        ${renderDetailRows([
+            { label: "Counts as", value: isLiability ? "Liability" : "Asset", note: isLiability ? "Subtracted from net worth" : "Added to net worth" },
+            !isLiability ? { label: "Protected", value: account.protected === true ? "Yes" : "No", note: account.protected === true ? "Kept out of safe to spend" : "" } : null,
+            Number(account.minimumBalance) > 0 ? { label: "Minimum balance", value: formatCurrency(account.minimumBalance) } : null,
+            { label: isLiability ? "Paid this month" : "In this month", value: `+${formatCurrency(moneyIn)}` },
+            { label: isLiability ? "Charged this month" : "Out this month", value: `−${formatCurrency(moneyOut)}` },
+            last ? {
+                label: "Last activity",
+                value: last.Details || last.details || "Activity",
+                note: `${formatShortDate(new Date(getActivityTime(last)))} · ${formatActivityAmount(last.budgetType || last["Budget Type"] || "", last.Amount || last.amount)}`
+            } : { label: "Last activity", value: "None yet" },
+            goals.length ? { label: goals.length === 1 ? "Linked goal" : "Linked goals", value: goals.map(goal => goal.goal).join(", ") } : null
+        ])}
+        ${bills.length ? `
+            <div class="sheet-section-label">Bills paid from this account</div>
+            ${renderDetailRows(bills.map(({ bill, due }) => ({
+                label: bill.billName,
+                value: formatCurrency(bill.defaultAmount),
+                note: `${formatShortDate(due)} · ${formatDueIn(Math.round((due - startOfToday) / 86400000))}`
+            })))}` : ""}
+        <div class="sheet-actions">
+            <button class="btn-secondary" onclick="closeDetailSheet(); editAccount('${id}')">${icon("pencil")} Edit account</button>
+            <button class="btn-secondary" onclick="viewAccountActivity('${id}')">${icon("arrow-left-right")} View activity</button>
+        </div>
+        <button class="sheet-link-danger" onclick="closeDetailSheet(); deleteAccount('${id}')">${icon("trash-2")} Delete account</button>
+    `);
+}
+
+function viewAccountActivity(accountId) {
+    closeDetailSheet();
+    setTransactionAccountFilter(accountId);
+    requestAnimationFrame(() => scrollToCardStart("execution", 24));
 }
 
 // One icon per kind of account, so a housing loan doesn't show

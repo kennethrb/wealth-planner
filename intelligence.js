@@ -2355,7 +2355,7 @@ function loadSafeToSpendCard() {
 
             <div class="metric-row">
                 <span>Safe-To-Spend</span>
-                <strong style="color:#60a5fa;">
+                <strong style="color:var(--wp-info);">
                     ${formatCurrencyWhole(
                         result.safeToSpend
                     )}
@@ -3517,15 +3517,15 @@ async function loadWealthProjectionAccelerator() {
 
             <div class="metric-row">
                 <span>5-Year Projection</span>
-                <strong style="color:#60a5fa;">${formatCurrencyWhole(fv5)}</strong>
+                <strong style="color:var(--wp-info);">${formatCurrencyWhole(fv5)}</strong>
             </div>
             <div class="metric-row">
                 <span>10-Year Projection</span>
-                <strong style="color:#60a5fa;">${formatCurrencyWhole(fv10)}</strong>
+                <strong style="color:var(--wp-info);">${formatCurrencyWhole(fv10)}</strong>
             </div>
             <div class="metric-row">
                 <span>20-Year Projection</span>
-                <strong style="color:#60a5fa;">${formatCurrencyWhole(fv20)}</strong>
+                <strong style="color:var(--wp-info);">${formatCurrencyWhole(fv20)}</strong>
             </div>
         </div>
     `;
@@ -5247,7 +5247,7 @@ async function loadGoalFundingOptimizer() {
 
                 <div class="metric-row">
                     <span>Available Capital</span>
-                    <strong style="color:#10b981;">
+                    <strong style="color:var(--wp-opportunity);">
                         ${formatCurrencyWhole(opportunity)}
                     </strong>
                 </div>
@@ -5272,7 +5272,7 @@ async function loadGoalFundingOptimizer() {
 
                 <div class="metric-row">
                     <span>Remaining Opportunity</span>
-                    <strong style="color:#10b981;">
+                    <strong style="color:var(--wp-opportunity);">
                         ${formatCurrencyWhole(remainingOpportunity)}
                     </strong>
                 </div>
