@@ -389,18 +389,26 @@ function getWindfallTransactions(options = {}) {
 // debt / investing / for you. A share with nowhere to go moves
 // to investing. Rounded to the centavo; investing takes the
 // remainder so the parts always add up to the total.
-function getWindfallSplit(amount) {
+// With { alreadyInCash: false } (a "what if I get a bonus?"
+// question) the money isn't in your cash yet, so the gap it must
+// fill is today's gap.
+function getWindfallSplit(amount, options = {}) {
     const policy = CONFIG.windfall;
     const total = roundMoney(Math.max(0, Number(amount || 0)));
+    const alreadyInCash = options.alreadyInCash !== false;
 
-    // The windfall already sits in your cash and counts toward
-    // the reserve, so the gap it must fill is the gap without it.
+    // A received windfall already sits in your cash and counts
+    // toward the reserve, so the gap it must fill is the gap
+    // without it.
     let reserve = 0;
     if (policy.fillReserveFirst) {
         const position = getCapitalPosition();
+        const reserveWithout = alreadyInCash
+            ? Math.max(0, position.reserveTotal - total)
+            : position.reserveTotal;
         const gapWithout = Math.max(
             0,
-            position.bufferTarget - Math.max(0, position.reserveTotal - total)
+            position.bufferTarget - reserveWithout
         );
         reserve = roundMoney(Math.min(total, gapWithout));
     }

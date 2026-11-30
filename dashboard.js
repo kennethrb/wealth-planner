@@ -352,11 +352,7 @@ function loadAdvisorDashboard() {
             renderAdvisorDetails(advisor, executiveBrief)
         )}
 
-        <div class="advisor-chat">
-            <input type="text" id="advisorQuestion" placeholder="Ask the advisor…" class="advisor-input">
-            <button onclick="askAdvisorQuestion()" class="advisor-button"> Ask </button>
-        </div>
-        <div id="advisorResponse"></div>
+        ${renderAskAdvisorBox()}
     </div>`;
 
     renderAdvisorDetailHints(executiveBrief, cycle, third);
@@ -392,20 +388,5 @@ function quickAskAdvisor() {
     setTimeout(() => input.focus({ preventScroll: true }), 300);
 }
 
-function askAdvisorQuestion() {
-    const question = document.getElementById("advisorQuestion")?.value || "";
-    if (!question) return;
-    const response = askWealthAdvisor(question);
-    document.getElementById("advisorResponse").innerHTML = ` <div class="advisor-action priority">
-    <div class="action-title"> ${response.answer} </div>
-    <div class="allocation-row">
-        <span> Confidence </span>
-        <strong> ${response.confidence}% </strong>
-    </div>
-    <div class="allocation-row">
-        <span> Source </span>
-        <strong> ${response.source} </strong>
-    </div>
-</div> 
-`;
-}
+// askAdvisorQuestion() and the answers live in askAdvisor.js.
+
