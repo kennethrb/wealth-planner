@@ -50,6 +50,18 @@ function storeAccessKey(key) {
     }
 }
 
+// The copy of the Sheet kept for an instant start (app.js). Gone
+// with the key, so a refused browser doesn't keep showing it.
+function clearSavedAppData() {
+    try {
+        Object.keys(localStorage)
+            .filter(name => name.indexOf("wpDataCache:") === 0)
+            .forEach(name => localStorage.removeItem(name));
+    } catch (error) {
+        // Storage blocked: nothing was saved either.
+    }
+}
+
 function isAccessDenied(text) {
     try {
         return JSON.parse(text).accessDenied === true;
@@ -134,6 +146,7 @@ async function apiPost(action, params = {}) {
 
         if (isAccessDenied(text)) {
             storeAccessKey("");
+            clearSavedAppData();
             if (typeof showStatus === "function") {
                 showStatus(
                     "Access key missing or wrong. Reload the page to try again.",

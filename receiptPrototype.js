@@ -3,6 +3,32 @@
 // OCR Prototype V0.1
 // ====================
 
+// The receipt reader (Tesseract, about 60 KB plus its language
+// data) is only fetched the first time a receipt is scanned, so
+// it never slows down opening the app.
+const RECEIPT_READER_URL =
+    "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+
+let receiptReaderLoading = null;
+
+function loadReceiptReader() {
+    if (typeof Tesseract !== "undefined") return Promise.resolve();
+    if (!receiptReaderLoading) {
+        receiptReaderLoading = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = RECEIPT_READER_URL;
+            script.async = true;
+            script.onload = () => resolve();
+            script.onerror = () => {
+                receiptReaderLoading = null;
+                reject(new Error("Couldn't load the receipt reader"));
+            };
+            document.head.appendChild(script);
+        });
+    }
+    return receiptReaderLoading;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
 
     document
@@ -155,6 +181,8 @@ async function simulateOCR() {
     `;
 
     try {
+
+        await loadReceiptReader();
 
         const result =
             await Tesseract.recognize(

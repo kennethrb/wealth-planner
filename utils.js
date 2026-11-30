@@ -96,6 +96,14 @@ function formatDueIn(days) {
   return `Due in ${n} days`;
 }
 
+// "Overdue · was due Nov 25" for a bill whose date in this pay
+// cycle has passed unpaid; otherwise formatDueIn for the next one.
+function formatBillDue(dueDate, today = new Date()) {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (dueDate < start) return `Overdue · was due ${formatShortDate(dueDate)}`;
+  return formatDueIn(Math.ceil((dueDate - start) / 86400000));
+}
+
 // "Due on the 20th" for a bill's day of the month.
 function formatDueDay(day) {
   const n = Number(day) || 0;

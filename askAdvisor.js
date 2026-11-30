@@ -1448,13 +1448,18 @@ function renderAskAdvisorBox() {
         console.warn("Ask suggestions unavailable", error);
     }
     askState.suggestions = chips;
+    // Keep a half-typed question when the dashboard redraws.
+    const typed = document.getElementById("advisorQuestion")?.value || "";
+    const newChat = askState.entries.length
+        ? `<button type="button" class="ask-new" onclick="startNewAskChat()" aria-label="Start a new chat">${icon("square-pen")}<span>New chat</span></button>`
+        : "";
     return `<div class="ask-advisor">
-        <div class="ask-head">${icon("sparkles")} Ask the advisor</div>
+        <div class="ask-head">${icon("sparkles")}<span>Ask the advisor</span>${newChat}</div>
         <div id="advisorResponse" class="ask-conversation" aria-live="polite">${askState.entries.slice(-ASK_MAX_SHOWN).map(renderAskAnswer).join("")}</div>
         ${chips.length ? `<div class="ask-suggestions">${chips.map((text, i) => `
             <button type="button" class="ask-chip" onclick="runAskSuggestion(${i})">${escapeHtml(text)}</button>`).join("")}</div>` : ""}
         <form class="ask-box" onsubmit="event.preventDefault(); askAdvisorQuestion();">
-            <input type="text" id="advisorQuestion" placeholder="Ask about your money…" autocomplete="off" aria-label="Ask the advisor">
+            <input type="text" id="advisorQuestion" placeholder="Ask about your money…" autocomplete="off" aria-label="Ask the advisor" value="${escapeHtml(typed)}">
             <button type="submit" class="ask-send" aria-label="Ask">${icon("send")}</button>
         </form>
     </div>`;
@@ -1468,15 +1473,52 @@ function askAdvisorQuestion(text) {
     const answer = answerAdvisorQuestion(question);
     if (!answer) return null;
     askState.seq += 1;
+    askState.undo = null;
     const entry = { id: `ask${askState.seq}`, question, answer };
     askState.entries.push(entry);
     if (askState.entries.length > 20) askState.entries.shift();
     if (answer.context) askState.context = answer.context;
     if (input) input.value = "";
     document.querySelectorAll(".ask-suggestions").forEach(el => el.remove());
-    renderAskConversation();
+    if (askState.entries.length === 1) redrawAskAdvisorBox();
+    else renderAskConversation();
     window.qaAskAdvisor = entry;
     return entry;
+}
+
+// Redraws the whole ask box in place (header, suggestions, chat).
+function redrawAskAdvisorBox() {
+    const box = document.querySelector(".ask-advisor");
+    if (!box) return;
+    const holder = document.createElement("div");
+    holder.innerHTML = renderAskAdvisorBox();
+    box.replaceWith(holder.firstElementChild);
+}
+
+// "New chat": clears the conversation and brings the starter
+// questions back. The chat only lives for this visit anyway;
+// anything saved with "Add to my plan" is in Advisor Memory and
+// stays in Your Recommendations. Undo puts the chat back.
+function startNewAskChat() {
+    if (!askState.entries.length) return;
+    askState.undo = { entries: askState.entries, context: askState.context };
+    askState.entries = [];
+    askState.context = {};
+    redrawAskAdvisorBox();
+    if (typeof showStatus === "function") {
+        showStatus(`New chat started <button type="button" class="status-action" onclick="undoNewAskChat()">Undo</button>`, "success");
+    }
+}
+
+function undoNewAskChat() {
+    const saved = askState.undo;
+    if (!saved) return;
+    askState.undo = null;
+    askState.entries = saved.entries;
+    askState.context = saved.context;
+    redrawAskAdvisorBox();
+    const status = document.getElementById("globalStatus");
+    if (status) status.style.display = "none";
 }
 
 function findAskEntry(id) {

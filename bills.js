@@ -260,6 +260,11 @@ const activeBills =
   }
 
   const today = new Date();
+  // Unpaid bills whose date in this pay cycle has already passed.
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const overdueIds = new Set(getOutstandingCycleBills()
+      .filter(b => getCycleDueDate(b) < startOfToday)
+      .map(b => b.billId));
   const currentDay = today.getDate();
   const currentMonth = today.getMonth();
   const currentYear = today.getFullYear();
@@ -427,9 +432,16 @@ const activeBills =
         let status = "";
         let statusClass = "";
 
+        const overdueDate = !isPaid && overdueIds.has(bill.billId)
+            ? getCycleDueDate(bill)
+            : null;
+
         if (isPaid) {
             status = "Paid";
             statusClass = "text-success";
+        } else if (overdueDate) {
+            status = `${icon("triangle-alert")}${formatBillDue(overdueDate)}`;
+            statusClass = "bill-overdue";
         } else if (daysRemaining <= 0) {
             status = "Due today";
             statusClass = "bill-overdue";
@@ -900,13 +912,13 @@ function loadBillExecutionQueue() {
             </div>
         
             <div class="payment-action-subtitle">
-                Required This Cycle
+                Due this pay cycle
             </div>
         
             <div class="payment-action-count">
                 ${count}
-                Commitment${count > 1 ? "s" : ""}
-                Need Funding
+                ${count > 1 ? "commitments" : "commitment"}
+                to pay
             </div>
         
         </div>
@@ -948,19 +960,10 @@ function loadBillExecutionQueue() {
                         
                         ${(() => {
                         
-                            const dueDate =
-                                getNextDueDate(
-                                    Number(bill.dueDay)
-                                );
-                        
-                            const days =
-                                Math.ceil(
-                                    (dueDate - new Date())
-                                    /
-                                    (1000 * 60 * 60 * 24)
-                                );
-                        
-                            return formatDueIn(days);
+                            // Every bill here is unpaid in this pay
+                            // cycle, so use its date in the cycle: one
+                            // that has passed is overdue, not next month's.
+                            return formatBillDue(getCycleDueDate(bill));
                         
                         })()}
                         
@@ -983,7 +986,7 @@ function loadBillExecutionQueue() {
                 onclick="
                     generateSelectedBills()
                 ">
-                ${icon("hand-coins")} Record Selected Payments
+                ${icon("hand-coins")} Record selected payments
             </button>
 
         </div>

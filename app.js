@@ -338,7 +338,82 @@ function recalculateAccountBalances() {
 // account list is not mistaken for a brand-new subscriber.
 let lastLoadSucceeded = false;
 
+// True while the screen shows the saved copy and the Sheet hasn't
+// answered yet. Automatic saves (new recommendations, measured
+// results, the new month's plan) wait for the fresh numbers so
+// they never act on an old copy.
+let showingSavedData = false;
+
+// ---------- Saved copy for an instant start ----------
+// The Sheet takes a few seconds to answer. The last good answer
+// is kept on this device, so the app opens with it straight away
+// and swaps in the fresh numbers once the Sheet replies. Stored
+// per data mode (TEST / PERSONAL); cleared when the access key is
+// refused (see clearSavedAppData in api.js).
+const DATA_CACHE_PREFIX = "wpDataCache:";
+
+function getDataCacheKey() {
+    return DATA_CACHE_PREFIX + appMode;
+}
+
+function readSavedAppData() {
+    try {
+        const raw = localStorage.getItem(getDataCacheKey());
+        if (!raw) return null;
+        const saved = JSON.parse(raw);
+        return saved && typeof saved.text === "string" ? saved : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function writeSavedAppData(text) {
+    try {
+        localStorage.setItem(getDataCacheKey(), JSON.stringify({
+            savedAt: Date.now(),
+            text
+        }));
+    } catch (error) {
+        // Storage full or blocked: the app still works, it just
+        // waits for the Sheet next time.
+    }
+}
+
+function applyAppData(result) {
+    appData.accounts = result.accounts || [];
+    appData.categories = result.categories || [];
+    appData.goals = result.goals || [];
+    appData.transactions = result.transactions || [];
+    appData.recurringBills = result.recurringBills || [];
+    appData.advisorMemory = result.advisorMemory || [];
+    appData.monthlyPlans = result.monthlyPlans || [];
+    recalculateAccountBalances();
+}
+
+// Fills appData from the saved copy. True when there was one.
+function loadSavedAppData() {
+    const saved = readSavedAppData();
+    if (!saved) return false;
+    try {
+        const result = JSON.parse(saved.text);
+        if (!result || result.success === false || result.error) return false;
+        applyAppData(result);
+        lastLoadSucceeded = true;
+        showingSavedData = true;
+        return true;
+    } catch (error) {
+        return false;
+    }
+}
+
+// Only the newest request may change appData, so a slow
+// background refresh can't overwrite what a save just loaded.
+let loadDataSeq = 0;
+
+// Resolves to "changed", "same" (the Sheet matches what is on
+// screen), "stale" (a newer load replaced this one) or "failed".
 async function loadData() {
+    const seq = ++loadDataSeq;
     try {
 
         console.time("loadData");
@@ -351,57 +426,31 @@ async function loadData() {
         const text =
             await response.text();
 
-        console.log(
-            "Payload Size:",
-            (text.length / 1024).toFixed(2),
-            "KB"
-        );
+        console.timeEnd("loadData");
 
-        console.time("jsonParse");
+        if (seq !== loadDataSeq) return "stale";
 
         const result =
             JSON.parse(text);
-
-        console.timeEnd("jsonParse");
 
         if (!result || result.success === false || result.error) {
             throw new Error((result && result.error) || "getAllData failed");
         }
 
-        appData.accounts =
-            result.accounts || [];
+        const saved = readSavedAppData();
+        const same = lastLoadSucceeded && saved && saved.text === text;
 
-        appData.categories =
-            result.categories || [];
-
-        appData.goals =
-            result.goals || [];
-
-        appData.transactions =
-            result.transactions || [];
-
-        appData.recurringBills =
-            result.recurringBills || [];
-
-        appData.advisorMemory =
-            result.advisorMemory || [];
-
-        appData.monthlyPlans =
-            result.monthlyPlans || [];
-
-        console.time("recalculateAccountBalances");
-
-        recalculateAccountBalances();
-
-        console.timeEnd(
-            "recalculateAccountBalances"
-        );
-
-        console.timeEnd("loadData");
+        applyAppData(result);
+        writeSavedAppData(text);
 
         lastLoadSucceeded = true;
+        showingSavedData = false;
+
+        return same ? "same" : "changed";
 
     } catch (error) {
+
+        if (seq !== loadDataSeq) return "stale";
 
         lastLoadSucceeded = false;
 
@@ -410,15 +459,55 @@ async function loadData() {
             error
         );
 
+        return "failed";
     }
 }
 
+// True while the person is in the middle of something a redraw
+// would disturb: a form or sheet is open, or a field has focus.
+function isUserBusy() {
+    if (document.querySelector(".modal-overlay.show, .setup-overlay.show")) return true;
+    const active = document.activeElement;
+    return !!active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && active.id !== "advisorQuestion";
+}
+
+// After the saved copy was shown: bring in the Sheet's answer.
+async function finishFreshLoad(fresh) {
+    const outcome = await fresh;
+    if (outcome === "changed") {
+        await whenUserIdle();
+        await refreshUI();
+    } else if (outcome === "same") {
+        // Nothing to redraw; just run the saves that waited.
+        if (typeof syncAdvisorMemory === "function") syncAdvisorMemory();
+        if (typeof loadMonthlyWealthPlanCard === "function") loadMonthlyWealthPlanCard();
+    } else if (outcome === "failed") {
+        // Keep the saved numbers on screen rather than blanks.
+        loadSavedAppData();
+        showStatus("Showing your last saved numbers. Couldn't reach your sheet just now.", "warning");
+    }
+    return outcome;
+}
+
+function whenUserIdle() {
+    return new Promise(resolve => {
+        const check = () => (isUserBusy() ? setTimeout(check, 800) : resolve());
+        check();
+    });
+}
 
 // THIS IS FOR SWITCHING FROM PERSONAL TO TEST DATA //
 async function setAppMode(mode) {
     appMode = mode;
     localStorage.setItem("appMode", mode);
-    await loadData();
+    const fresh = loadData();
+    if (loadSavedAppData()) {
+        await refreshUI();
+        updateEnvironmentBanner();
+        await finishFreshLoad(fresh);
+        return;
+    }
+    await fresh;
     await refreshUI();
     updateEnvironmentBanner();
 }
@@ -677,7 +766,12 @@ function renderHeroGreeting() {
 
 async function initializeApp() {
     renderHeroGreeting();
-    await loadData();
+
+    // Open with the copy saved on this device, if there is one,
+    // and fetch the fresh numbers at the same time.
+    const fresh = loadData();
+    const fromSaved = loadSavedAppData();
+    if (!fromSaved) await fresh;
     
     // THIS IS FOR SWITCHING FROM PERSONAL TO TEST DATA //
     
@@ -744,6 +838,8 @@ async function initializeApp() {
     
     await refreshUI();
     showIntelTab('cash');
+
+    if (fromSaved) await finishFreshLoad(fresh);
 
     if (typeof maybeStartSetup === "function") maybeStartSetup();
 

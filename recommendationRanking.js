@@ -65,7 +65,7 @@ function getRankedRecommendations()
             priority: priorities.PROTECT_LIQUIDITY,
             title: "Increase Protection Reserve",
             reason:
-                "Protection Gap detected. Available cash doesn't cover bills due before payday and protection requirements.",
+                "Protection gap detected. Available cash doesn't cover bills due before payday and protection requirements.",
             state: AdvisorStates.PROTECTION_GAP
         });
     }
