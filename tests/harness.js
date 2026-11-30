@@ -53,6 +53,7 @@ const SCRIPTS = [
     "advisorMemory.js",
     "askAdvisor.js",
     "accounts.js",
+    "accountIcons.js",
     "goals.js",
     "transactions.js",
     "bills.js",

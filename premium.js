@@ -619,7 +619,8 @@ const BANK_BADGES = [
     [/\bcol\b|col financial/i, "COL", "#0f766e"],
     [/\btonik\b/i, "T", "#7c3aed"],
     [/gotyme/i, "GT", "#0e7490"],
-    [/seabank/i, "SB", "#ea580c"],
+    [/seabank|maribank/i, "Mari", "#ea580c"],
+    [/gotrade/i, "GTr", "#0f766e"],
     [/\bhsbc\b/i, "HS", "#b91c1c"],
     [/\bciti/i, "C", "#1d4ed8"]
 ];
@@ -633,9 +634,30 @@ function getBankBadge(account) {
     return { text: text.toUpperCase(), color: "" };
 }
 
+// Badges are plain outlines in our own colours (no bank brand
+// colours). A person can pick their own initials or line icon
+// per account in Edit account (accountIcons.js).
 function renderBankBadge(account) {
-    const badge = getBankBadge(account);
-    return `<span class="bank-badge${badge.color ? "" : " bank-badge-plain"}"${badge.color ? ` style="background:${badge.color}"` : ""} aria-hidden="true">${escapeHtml(badge.text)}</span>`;
+    const choice = typeof getAccountIconChoice === "function"
+        ? getAccountIconChoice(account)
+        : { kind: "auto" };
+    const tone = choice.color && typeof getAccountIconColorStyle === "function"
+        ? getAccountIconColorStyle(choice)
+        : "";
+    const toned = tone ? " bank-badge-toned" : "";
+    if (choice.kind === "icon") {
+        return `<span class="bank-badge bank-badge-plain bank-badge-icon${toned}"${tone} aria-hidden="true">${icon(choice.value)}</span>`;
+    }
+    if (choice.kind === "plain") {
+        return `<span class="bank-badge bank-badge-plain bank-badge-icon${toned}"${tone} aria-hidden="true">${getAccountIcon(account)}</span>`;
+    }
+    // Cards and loans keep their bank's initials, with a small
+    // card or house mark in the corner.
+    const text = choice.kind === "initials" ? choice.value : getBankBadge(account).text;
+    const tag = account.netWorthType === "Liability"
+        ? `<span class="bank-badge-tag">${getAccountIcon(account)}</span>`
+        : "";
+    return `<span class="bank-badge bank-badge-plain${text.length > 3 ? " bank-badge-long" : ""}${toned}"${tone} aria-hidden="true">${escapeHtml(text)}${tag}</span>`;
 }
 
 function getAccountGroup(account) {

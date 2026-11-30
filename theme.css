@@ -4480,3 +4480,85 @@ button.card.review-card {
 @media (max-width: 768px) {
     .hero-header p.tab-heading { display: none !important; }
 }
+
+/* ---------- Account icons: round outline badges, own choice ---------- */
+.bank-badge,
+.bank-badge-plain {
+    position: relative;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-soft);
+    font-weight: 600;
+}
+.bank-badge-long { font-size: 9.5px; letter-spacing: 0; }
+.bank-badge-icon .ico { width: 17px; height: 17px; }
+.bank-badge-tag {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-soft);
+    display: grid;
+    place-items: center;
+}
+.bank-badge-tag .ico { width: 10px; height: 10px; stroke-width: 2.2; }
+.account-icon-preview {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-sunken);
+    margin-bottom: var(--space-4);
+}
+.account-icon-preview .bank-badge { width: 44px; height: 44px; font-size: 12.5px; }
+.account-icon-preview .bank-badge-long { font-size: 10.5px; }
+.account-icon-preview-text { display: flex; flex-direction: column; min-width: 0; }
+.account-icon-preview-text .item-title { font-size: 15px; font-weight: 500; }
+.account-icon-preview-text .account-meta { font-size: 12px; color: var(--text-muted); }
+.account-icon-kinds { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+#accountIconInitials { margin-top: var(--space-3); }
+.account-icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-2); margin-top: var(--space-3); }
+.account-icon-grid button,
+.account-icon-grid button:hover {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-soft);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    min-height: 0;
+}
+.account-icon-grid button .ico { width: 18px; height: 18px; }
+.account-icon-grid button.on { border: 1.5px solid var(--text-main); color: var(--text-main); }
+.bank-badge-toned {
+    background: color-mix(in srgb, var(--badge-tone) 16%, transparent);
+    border-color: color-mix(in srgb, var(--badge-tone) 55%, transparent);
+    color: color-mix(in srgb, var(--badge-tone) 80%, var(--text-main));
+}
+.account-icon-colors { display: grid; grid-template-columns: repeat(9, minmax(0, 32px)); justify-content: space-between; gap: 6px; margin: var(--space-3) 0 var(--space-2); }
+.account-icon-colors button,
+.account-icon-colors button:hover {
+    width: 100%;
+    aspect-ratio: 1;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--badge-tone) 60%, transparent);
+    background: color-mix(in srgb, var(--badge-tone) 45%, transparent);
+}
+.account-icon-colors button.none,
+.account-icon-colors button.none:hover {
+    border: 1px solid var(--border-strong);
+    background: linear-gradient(135deg, transparent 46%, var(--border-strong) 46%, var(--border-strong) 54%, transparent 54%);
+}
+.account-icon-colors button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-main); }
+.account-icon-color-label { display: block; margin-top: var(--space-4); }
