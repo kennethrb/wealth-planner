@@ -117,13 +117,15 @@ function getCapitalPosition() {
 
     // Money in protected cash accounts (an emergency fund kept
     // apart) can't be spent or invested, but it does count toward
-    // the 6-month emergency target.
+    // the safety cushion. An account set aside for something else
+    // (loan payments) is still protected but is not the cushion.
     const protectedReserve =
         (appData.accounts || [])
             .filter(account =>
                 account.netWorthType === "Asset" &&
                 isLiquidAccount(account) &&
-                account.protected
+                account.protected &&
+                (typeof countsTowardReserve !== "function" || countsTowardReserve(account))
             )
             .reduce(
                 (sum, account) =>
@@ -1691,23 +1693,42 @@ function getTotalLiquidAssets(accounts = []) {
 /**
  * WPOS-001
  * Calculate current pay cycle boundaries.
+ *
+ * Paydays come from CONFIG.protection.payCycle: `paydays` (one or
+ * two days, from the money profile) or the single `paydayDay`.
+ * A payday past the end of a short month falls on its last day
+ * (the 30th in February is the 28th or 29th). The cycle starts on
+ * the latest payday up to today and ends the day before the next.
  */
+function getPaydayDays() {
+    const payCycle = CONFIG.protection.payCycle;
+    const days = (Array.isArray(payCycle.paydays) && payCycle.paydays.length
+        ? payCycle.paydays
+        : [payCycle.paydayDay])
+        .map(day => Math.floor(Number(day)))
+        .filter(day => day >= 1 && day <= 31);
+    const unique = [...new Set(days)].sort((a, b) => a - b);
+    return unique.length ? unique : [15];
+}
+
+function getPaydayInMonth(year, month, day) {
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return new Date(year, month, Math.min(day, lastDay));
+}
+
 function getCurrentPayCycle() {
-    const paydayDay =
-        CONFIG.protection.payCycle.paydayDay;
     const today = new Date();
-    const currentDay = today.getDate();
-    let cycleStart;
-    let cycleEnd;
-    let nextPayday;
-    if (currentDay >= paydayDay) {
-        cycleStart = new Date(today.getFullYear(), today.getMonth(), paydayDay);
-        nextPayday = new Date(today.getFullYear(), today.getMonth() + 1, paydayDay);
-    } else {
-        cycleStart = new Date(today.getFullYear(), today.getMonth() - 1, paydayDay);
-        nextPayday = new Date(today.getFullYear(), today.getMonth(), paydayDay);
-    }
-    cycleEnd = new Date(nextPayday);
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const candidates = [];
+    [-1, 0, 1].forEach(offset => {
+        getPaydayDays().forEach(day => {
+            candidates.push(getPaydayInMonth(today.getFullYear(), today.getMonth() + offset, day));
+        });
+    });
+    candidates.sort((a, b) => a - b);
+    const cycleStart = candidates.filter(date => date <= todayStart).pop();
+    const nextPayday = candidates.find(date => date > todayStart);
+    const cycleEnd = new Date(nextPayday);
     cycleEnd.setDate(cycleEnd.getDate() - 1);
     const daysRemaining = Math.ceil(
         (nextPayday - today) / (1000 * 60 * 60 * 24));

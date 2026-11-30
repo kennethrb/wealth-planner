@@ -85,6 +85,12 @@ function renderSettings() {
         <div class="settings-group-label">Money setup</div>
         <div class="settings-group">
             ${renderSettingsRow({
+                iconName: "sparkles",
+                title: "Your money profile",
+                text: getProfileSummary(),
+                action: "openProfileSetup()"
+            })}
+            ${renderSettingsRow({
                 iconName: "landmark",
                 title: "Accounts",
                 text: `${accounts} ${accounts === 1 ? "account" : "accounts"} · banks, e-wallets, cards and loans`,
@@ -152,8 +158,20 @@ function renderSettings() {
             })}
         </div>
 
-        <p class="settings-footnote">Appearance, hidden balances and your name are saved on this device only.</p>
+        <p class="settings-footnote">Your money profile, appearance, hidden balances and your name are saved on this device only.</p>
     `;
+}
+
+// One line under "Your money profile": what the advisor uses now.
+function getProfileSummary() {
+    const profile = getSavedProfile();
+    if (!profile) return "Not set up yet · the advisor uses standard rules";
+    const targets = getProfileTargets(profile);
+    const paydays = targets.paydays.map(day => {
+        const suffix = day % 100 >= 11 && day % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[day % 10] || "th");
+        return `${day}${suffix}`;
+    }).join(" & ");
+    return `${targets.riskLabel} · ${targets.reserveMonths}-month cushion · paid ${paydays}`;
 }
 
 async function editDisplayName() {
