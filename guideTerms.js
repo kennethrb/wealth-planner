@@ -162,16 +162,16 @@ const GUIDE_TERMS = [
         title: "Money modes",
         group: "advisor",
         icon: "gauge",
-        short: "Protection, Caution, Stable, Acceleration, Optimization",
+        short: "Protect first, Play it safe, On track, Ready to grow, Growing well",
         what: "The badge at the top of the advisor card. It tells you where your money stands this month and what the advisor focuses on.",
-        why: "It changes what you see: in Protection Mode growth tips pause; in Optimization Mode they lead.",
+        why: "It changes what you see: in Protect first, growth tips pause; in Growing well, they lead.",
         example: {
             rows: [
-                ["Protection: ₱2,000 cash, ₱43,000 bills before payday", "Keep cash"],
-                ["Caution: bills covered, under 1 month of bills in cash", "Build a buffer"],
-                ["Stable: nothing urgent", "Keep going"],
-                ["Acceleration: a goal is ₱5,000 from done", "Finish it"],
-                ["Optimization: cushion full, ₱689,000 idle", "Put it to work"]
+                ["Protect first: ₱2,000 cash, ₱43,000 bills before payday", "Keep cash"],
+                ["Play it safe: bills covered, under 1 month of bills in cash", "Build a buffer"],
+                ["On track: nothing urgent", "Keep going"],
+                ["Ready to grow: a goal is ₱5,000 from done", "Finish it"],
+                ["Growing well: cushion full, ₱689,000 idle", "Put it to work"]
             ]
         },
         related: ["doThisNext", "reserveGap"],
@@ -723,13 +723,13 @@ const GUIDE_TERMS = [
     },
     {
         key: "goalType",
-        title: "Virtual or Protected goal",
+        title: "Tracked or Separate-account goal",
         group: "records",
         icon: "target",
         short: "Tracked on paper, or held in its own account",
-        what: "A Virtual goal is tracked on paper; the money stays mixed with your other cash. A Protected goal has its own linked account, so its money is held back from Spare Cash.",
-        why: "Protected goals can't be accidentally spent or invested.",
-        example: "Japan Trip linked to a separate Travel Fund account = Protected."
+        what: "A Tracked goal is followed on paper; the money stays mixed with your other cash. A Separate-account goal has its own linked account, so its money is held back from Spare Cash.",
+        why: "Separate-account goals can't be accidentally spent or invested.",
+        example: "Japan Trip linked to its own Travel Fund account = Separate account."
     },
     {
         key: "goalPurpose",
@@ -824,17 +824,41 @@ const PLAIN_WORDING = {
     "Monthly surplus is available for future capital deployment.": "You have money left over each month to put to work.",
     "Preserve surplus for advisor-directed deployment": "Keep the leftover money until the advisor suggests where it goes",
     "No significant financial health risk detected.": "Nothing worrying in your income and spending.",
-    "Deploy Released Capital": "Use the money a finished goal or debt freed up"
+    "Deploy Released Capital": "Use the money a finished goal or debt freed up",
+    // Card and row names (the review asked for everyday words).
+    "Cash Flow Command Center": "Cash Flow",
+    "Released Capital": "Money Freed Up",
+    "Cash Requirement Planner": "Cash to Withdraw",
+    "Monthly Wealth Action Plan": "All Actions This Month",
+    "Goal Funding Optimizer": "Goal Funding",
+    "Scenario Workbench": "What If",
+    "Purchase Evaluator": "Can I Afford It?",
+    "Protection Capacity": "Emergency Cushion",
+    "Payment Actions": "Due This Pay Cycle",
+    "Investment Deployment": "Investing",
+    "PRIMARY DECISION": "What to do",
+    "Coverage Ratio": "Cash covers bills",
+    "Protected Obligations": "Bills and cushion set aside",
+    "Recommended Deployment Plan": "Where your spare cash goes",
+    "Liquidity Protection Mode": "Protect your cash first",
+    "Liquidity protection is currently required.": "Keep your cash until bills and your cushion are covered.",
+    "Available cash is currently insufficient to satisfy protection requirements.": "Your cash doesn't yet cover the bills before payday plus your emergency cushion.",
+    "Deploying capital before closing the protection gap may create future cash flow stress.": "Spending or investing now could leave a bill unpaid.",
+    "Maintaining commitments protects cash flow stability and prevents avoidable financial friction.": "Paying bills on time keeps your cash steady and avoids late fees.",
+    "Capital has been released and is available for redeployment.": "A finished goal or debt freed up money you can use again.",
+    "Maintain liquidity and avoid major purchases until obligations are covered.": "Hold off on big purchases until your bills are covered.",
+    "Tight Cash Flow": "Cash is tight",
+    "Healthy Position": "Bills and cushion covered"
 };
 
 // Mode names keep their badge (Protection Mode...), objectives
 // read plainly.
 const PLAIN_MODE_NAMES = {
-    "PROTECTION MODE": "Protection Mode",
-    "CAUTION MODE": "Caution Mode",
-    "STABLE MODE": "Stable Mode",
-    "ACCELERATION MODE": "Acceleration Mode",
-    "OPTIMIZATION MODE": "Optimization Mode"
+    "PROTECTION MODE": "Protect first",
+    "CAUTION MODE": "Play it safe",
+    "STABLE MODE": "On track",
+    "ACCELERATION MODE": "Ready to grow",
+    "OPTIMIZATION MODE": "Growing well"
 };
 
 function plainText(text) {

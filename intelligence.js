@@ -347,6 +347,16 @@ function getSpareCashSplit(amount) {
     return { total: roundMoney(base), goals, debtReduction, investments, weights };
 }
 
+// These are shares of spare cash, not single payments: the debt
+// share can be more than one card's balance (the Debt Reduction
+// card pays that card off, the rest goes to the next debt). Say
+// so, so the two figures don't look like they disagree.
+function renderSpareCashShareNote(split) {
+    const w = split.weights || {};
+    const pct = value => `${Math.round(Number(value || 0) * 100)}%`;
+    return `<div class="opp-note">${icon("info", "ico-sm")}<span>Shares of your spare cash from your money profile: goals ${pct(w.goals)}, debt ${pct(w.debtReduction)}, investing ${pct(w.investments)}. Each opportunity card shows the exact amount for one goal or debt.</span></div>`;
+}
+
 // The split rows, rendered the same way on every card.
 function renderSpareCashSplit(split, options = {}) {
     const rows = [
@@ -369,6 +379,7 @@ function renderSpareCashSplit(split, options = {}) {
                 <span>Spare Cash</span>
                 <strong>${formatCurrencyWhole(split.total)}</strong>
             </div>
+            ${renderSpareCashShareNote(split)}
         </div>
     `;
 }
@@ -4575,6 +4586,10 @@ async function loadCashFlowCommandCenter() {
             "Protect liquidity before deploying capital.";
 
     } else if (
+        // Spare cash is what is left after bills and the reserve,
+        // so with spare cash the position is not tight, whatever
+        // the coverage ratio says. One story on every card.
+        opportunity <= 0 &&
         coverage <
         CONFIG.cashFlowDomain.cashFlow.healthyCoverage
     ) {
@@ -4647,7 +4662,7 @@ async function loadCashFlowCommandCenter() {
 
             </div>
 
-            <div class="advisor-status info">
+            <div class="advisor-status ${status === "Tight Cash Flow" ? "warning" : "info"}">
                 ${status}
             </div>
 
@@ -4836,7 +4851,7 @@ async function loadCashFlowCommandCenter() {
 
         </div>
 
-        <div class="advisor-status info">
+        <div class="advisor-status ${status === "Tight Cash Flow" ? "warning" : "info"}">
             ${status}
         </div>
 
@@ -4856,7 +4871,7 @@ async function loadCashFlowCommandCenter() {
             </div>
         
             <p>
-                ${status}
+                Your bills before payday and your emergency cushion are covered, so this cash is free to use.
             </p>
         </div>
         

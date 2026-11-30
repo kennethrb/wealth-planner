@@ -147,12 +147,13 @@ test("engine jargon is shown in plain words, stored text is not changed", async 
     const card = text(sb, "wealthAdvisor");
     assert.match(card, /Put your spare cash to work/);
     assert.doesNotMatch(card, /Deploy Available Capital|wealth acceleration/);
-    assert.match(card, /Optimization Mode · Put your spare cash to work/);
+    assert.match(card, /Growing well · Put your spare cash to work/);
 
     assert.equal(sb.get("plainText('Prioritize highest ROI goal')"), "Start with the goal that helps you most");
     assert.equal(sb.get("plainText('  Allocate deployable capital ')"), "Split your spare cash between goals, debt and investing");
     assert.equal(sb.get("plainText('Pay ₱15,000 to Visa')"), "Pay ₱15,000 to Visa");
-    assert.equal(sb.get("plainMode('PROTECTION MODE')"), "Protection Mode");
+    assert.equal(sb.get("plainMode('PROTECTION MODE')"), "Protect first");
+    assert.equal(sb.get("plainText(' Cash Flow Command Center ')"), "Cash Flow");
 });
 
 test("advisor numbers, opportunities and results each carry a ?", async () => {

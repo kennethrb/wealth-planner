@@ -3213,3 +3213,13 @@ body:not([data-tab="home"]) .hero-header .tab-heading { display: block; }
     /* Details: two columns of cards. */
     #intelligence .intel-panel.active { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
+
+/* Bill type tags are classifications, so grey (UI_DNA colour
+   governance): colour is kept for meaning (due, risk, advice). */
+.commitment-bill,
+.commitment-debt,
+.commitment-cash,
+.commitment-lifestyle {
+    background: transparent;
+    color: var(--text-muted);
+}

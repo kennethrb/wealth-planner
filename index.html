@@ -240,7 +240,7 @@
     
         <div class="card-header">
     
-            <h2 data-guide="commitmentType"><span class="ico-wrap" data-icon="repeat"></span> Recurring Bills</h2>
+            <h2 data-guide="commitmentType"><span class="ico-wrap" data-icon="repeat"></span> Bills</h2>
     
             <button
                 id="openBillModal"
@@ -254,9 +254,10 @@
     
         <hr class="divider">
     
-        <div id="recurringBillsList"></div>
-    
+        <!-- What to pay before payday first, then every monthly bill -->
         <div id="billExecutionQueue"></div>
+    
+        <div id="recurringBillsList"></div>
     
     </section>
 
@@ -544,11 +545,11 @@
               <label data-guide="goalType">Goal Type</label>
               <select id="goalMode">
                   <option value="VIRTUAL">
-                      Virtual Goal
+                      Tracked goal
                   </option>
               
                   <option value="PROTECTED">
-                      Protected Goal
+                      Separate account
                   </option>
               </select>
             </div>
@@ -761,7 +762,7 @@
         </div>
   
         <div class="form-group">
-          <label>Budget Position</label>
+          <label>Category</label>
           <select id="txBudgetPosition" onchange="renderWindfallPicker()"></select>
           <!-- Income only: one tap marks a bonus, 13th month pay or tax refund -->
           <div id="txWindfallPicker"></div>

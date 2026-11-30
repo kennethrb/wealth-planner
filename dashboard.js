@@ -321,7 +321,7 @@ function loadAdvisorDashboard() {
             ${helpButton("moneyModes")}
         </div>
         <div class="advisor-hero-label"> Do this next </div>
-        <div class="advisor-hero-title"> ${escapeHtml(plainText(advisor.headline))} </div>
+        <div class="advisor-hero-title"> ${escapeHtml(wholePesoText(plainText(advisor.headline)))} </div>
         <div class="advisor-hero-why"> ${plainText(narrative.reason || advisor.advisorReason || "")} </div>
 
         <div class="advisor-kpis">
