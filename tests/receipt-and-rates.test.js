@@ -163,8 +163,9 @@ test("an unknown store leaves the category for you to choose", async () => {
     assert.equal(s.categoryName, "");
     assert.equal(s.source.category, "");
     sb.run(`showReceiptReview(parseReceiptText("TITA'S CARINDERIA\\nTOTAL 150.00\\n11/20/2026"))`);
-    assert.equal(sb.elements.ocrCategoryTag.textContent, "Check");
-    assert.equal(sb.elements.ocrAmountTag.textContent, "From receipt");
+    assert.equal(sb.elements.ocrCategoryTag.textContent, "Choose");
+    // Read clearly: no tag. Only doubtful fields are marked.
+    assert.equal(sb.elements.ocrAmountTag.textContent, "");
     assert.equal(sb.elements.ocrAmount.value, "150.00");
     // Only expense categories are offered.
     assert.match(sb.elements.ocrCategory.innerHTML, /Dining Out/);
@@ -329,7 +330,7 @@ TID: 22013692          MID: 000000001118892
 BATCH: 001101
 INVOICE: 004928
 **** **** **** 4598
-BALANA/KENNETH RAZ
+DELA CRUZ/JUAN
 SALE
 OCT 25, 26 19:15:37          C
 CARD TYPE: MASTERCARD
@@ -349,7 +350,7 @@ TID: 70076863       MID: 000000000000000
 BATCH: 001453
 INVOICE: 007586
 **** **** **** 6475
-KENNETH RAZ/BALANA
+JUAN DELA CRUZ
 DEBIT
 NOV 22, 26 19:09:25          C
 CARD TYPE: DEBIT
@@ -446,7 +447,7 @@ TID: 22013692 MID: 0G0E00001118892 :
 BATCH: 001101
 INVOICE: 004928 :
 XEAK OkkAx kkkk 4598
-BALANA/KENNETH RAZ |
+DELA CRUZ/JUAN |
 ~~ OCT 25, 26 19:15:37 Gj
 CARD TYPE: MASTERCARD :
 APP CODE: 071430 :
@@ -465,7 +466,7 @@ TID: 70076863 MID: 000000000000000
 BATCH: 001453
 INVOICE: 007586
 FKAK FARK kkk 6475
-KENNETH RAZ/BALANA
+JUAN DELA CRUZ
 NOV 22, 26 19:09:25 C
 CARD TYPE: DEBIT
 APP CODE: 246897
@@ -477,7 +478,7 @@ Pe --- CUSTOMER COPY ---`;
 test("real phone reading of the sample receipts", async () => {
     const sb = await openOn("2026-11-30T10:00:00", cardHousehold());
     let r = parse(sb, OCR_SALE);
-    assert.equal(r.merchant, "Ellutive Optical SM", "logo marks skipped; the typo is fixed on the review screen");
+    assert.equal(r.merchant, "Executive Optical SM", "logo marks skipped; the misread name is put right");
     assert.equal(r.amount, 7419);
     assert.equal(r.date, "2026-10-25");
     assert.deepEqual({ ...r.card }, { last4: "4598", kind: "credit" });

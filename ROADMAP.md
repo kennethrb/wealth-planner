@@ -22,7 +22,10 @@ Recommendation First, One Fact → One Owner → One Source of Truth.
 - Ask the advisor (askAdvisor.js): smart rules, no AI. Reads affordability,
   spending, goal and reserve timing, debt payoff, what-if, cash and payday,
   and next-step questions and answers from the same engines as the cards
-- Scan Receipt with a check-before-saving step (receipt.js)
+- Scan Receipt with a check-before-saving step (receipt.js): free and on the
+  phone, photo clean-up (receiptImage.js), PH card terminal rules, doubtful
+  fields marked, zoomable photo
+- Add a category straight from Manage Categories
 - Real card and loan interest rates (debtRates.js), typical rate only when blank
 
 ---

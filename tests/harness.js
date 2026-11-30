@@ -60,6 +60,7 @@ const SCRIPTS = [
     "opportunityCards.js",
     "setup.js",
     "guideTour.js",
+    "receiptImage.js",
     "receipt.js",
     "qa-utils.js",
     "app.js"

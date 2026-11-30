@@ -885,12 +885,22 @@
 
         <!-- 1. Photo -->
         <section id="receiptStep-pick" class="receipt-step">
-            <label class="receipt-drop" for="receiptImage">
+            <div class="receipt-drop">
                 <span class="receipt-drop-icon"><span class="ico-wrap" data-icon="scan-line"></span></span>
-                <strong>Take a photo or choose one</strong>
-                <span>Lay the receipt flat in good light, with the total and date in view.</span>
-            </label>
-            <input type="file" id="receiptImage" accept="image/*" class="receipt-file" />
+                <strong>Scan a receipt</strong>
+                <span>Lay it flat in good light, with the total and date in view. We'll crop and straighten it for you.</span>
+                <div class="receipt-pick-buttons">
+                    <button type="button" class="btn-primary receipt-pick-btn" id="receiptTakePhoto" onclick="chooseReceiptPhoto('camera')">
+                        <span class="ico-wrap" data-icon="camera"></span> Take photo
+                    </button>
+                    <button type="button" class="btn-secondary receipt-pick-btn" id="receiptUploadPhoto" onclick="chooseReceiptPhoto('upload')">
+                        <span class="ico-wrap" data-icon="image"></span> Upload
+                    </button>
+                </div>
+            </div>
+            <!-- Take photo opens the phone's own camera app (full quality); Upload opens the gallery or files. -->
+            <input type="file" id="receiptCamera" accept="image/*" capture="environment" class="receipt-file" tabindex="-1" aria-hidden="true" />
+            <input type="file" id="receiptImage" accept="image/*" class="receipt-file" tabindex="-1" aria-hidden="true" />
             <p class="receipt-privacy">
                 <span class="ico-wrap" data-icon="lock"></span>
                 Read on your phone. The photo isn't uploaded or saved.
@@ -901,7 +911,10 @@
         <!-- 1b. Reading -->
         <section id="receiptStep-read" class="receipt-step" hidden>
             <div class="receipt-reading">
-                <img class="receipt-thumb" alt="Your receipt" hidden />
+                <button type="button" class="receipt-thumb-btn" onclick="openReceiptPhotoViewer()" aria-label="View the full photo" hidden>
+                    <img class="receipt-thumb" alt="Your receipt" hidden />
+                    <span class="receipt-thumb-zoom"><span class="ico-wrap" data-icon="maximize-2"></span></span>
+                </button>
                 <div class="receipt-reading-text">
                     <strong>Reading your receipt</strong>
                     <span id="receiptProgressText">Getting the reader ready…</span>
@@ -915,7 +928,10 @@
         <!-- 2. Check and save -->
         <section id="receiptStep-review" class="receipt-step" hidden>
             <div class="receipt-review-head">
-                <img class="receipt-thumb" alt="Your receipt" hidden />
+                <button type="button" class="receipt-thumb-btn" onclick="openReceiptPhotoViewer()" aria-label="View the full photo" hidden>
+                    <img class="receipt-thumb" alt="Your receipt" hidden />
+                    <span class="receipt-thumb-zoom"><span class="ico-wrap" data-icon="maximize-2"></span></span>
+                </button>
                 <div>
                     <div class="action-label">Check before saving</div>
                     <p id="receiptSummary">Here's what we read. Check each line, then save.</p>
@@ -961,6 +977,27 @@
 
     </div>
 
+</div>
+
+<!-- Full photo of a scanned receipt, to check the details against. Pinch or double-tap to zoom. -->
+<div id="receiptViewer" class="receipt-viewer" role="dialog" aria-modal="true" aria-label="Receipt photo" hidden>
+    <div class="receipt-viewer-bar">
+        <div class="receipt-viewer-switch" role="group" aria-label="Which photo">
+            <button type="button" id="receiptViewOriginal" class="is-on" onclick="setReceiptViewerSource('original')">Photo</button>
+            <button type="button" id="receiptViewCleaned" onclick="setReceiptViewerSource('cleaned')">As read</button>
+        </div>
+        <button type="button" class="receipt-viewer-close" aria-label="Close photo" onclick="closeReceiptPhotoViewer()">
+            <span class="ico-wrap" data-icon="x"></span>
+        </button>
+    </div>
+    <div class="receipt-viewer-stage" id="receiptViewerStage">
+        <img id="receiptViewerImg" alt="Your receipt" draggable="false" />
+    </div>
+    <div class="receipt-viewer-tools">
+        <button type="button" aria-label="Zoom out" onclick="zoomReceiptViewer(1 / 1.5)"><span class="ico-wrap" data-icon="zoom-out"></span></button>
+        <button type="button" class="receipt-viewer-fit" onclick="resetReceiptViewer()">Fit</button>
+        <button type="button" aria-label="Zoom in" onclick="zoomReceiptViewer(1.5)"><span class="ico-wrap" data-icon="zoom-in"></span></button>
+    </div>
 </div>
 
 <div id="activityMethodModal" class="modal-overlay">
@@ -1163,6 +1200,7 @@
   <script src="qa-utils.js"></script>
   <script src="qa.js"></script>
   <!-- UI: -->  
+  <script src="receiptImage.js"></script>
   <script src="receipt.js"></script>
   <!-- Application Bootstrap: -->  
   <script src="app.js"></script>
