@@ -513,7 +513,17 @@ document.addEventListener(
     }
 );
 
-function openActivityMethodModal(){
+// The activity type a quick action asked for ("Expense"), used
+// when Manual Entry is picked. "+ Record Activity" opens the
+// choice with no type, exactly as before.
+let pendingActivityType = null;
+
+function openActivityMethodModal(budgetType){
+
+    pendingActivityType =
+        typeof budgetType === "string"
+            ? budgetType
+            : null;
 
     document
         .getElementById(
@@ -535,7 +545,14 @@ function closeActivityMethodModal(){
 
 function openManualTransactionFlow(){
 
+    const budgetType = pendingActivityType;
+
     closeActivityMethodModal();
+
+    if (budgetType) {
+        quickAddActivity(budgetType);
+        return;
+    }
 
     openTransactionModal();
 }
