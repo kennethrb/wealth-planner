@@ -940,6 +940,9 @@ let editingCategoryId = null;
 
 function openCategoryModal() {
 
+    document.getElementById("categoryModal")
+        ?.classList.toggle("is-over-receipt", getCategoryFormContext() === "receipt");
+
     const budgetType =
         document.getElementById(
             "txBudgetType"
@@ -1133,6 +1136,15 @@ async function saveCategoryFromModal() {
             billCategory.value = categoryName;
         }
 
+        // Opened from Scan Receipt: pick it there too.
+        if (
+            budgetType === "Expense" &&
+            document.getElementById("receiptModal")?.classList.contains("show") &&
+            typeof pickReceiptCategory === "function"
+        ) {
+            pickReceiptCategory(categoryName);
+        }
+
     }, 10);
 
     showStatus(
@@ -1293,16 +1305,23 @@ function injectCategoryDeleteButton(category){
     );
 }
 
-// Which form opened Manage Categories ("transaction" or "bill"),
-// so a new category is picked there straight away.
+// Which form opened Manage Categories ("transaction", "bill" or
+// "receipt" for Scan Receipt), so a new category is picked there
+// straight away.
 let categoryManagerContext = "transaction";
+
+function getCategoryFormContext()
+{
+    if (document.getElementById("receiptModal")?.classList.contains("show")) return "receipt";
+    if (document.getElementById("billModal")?.classList.contains("show")) return "bill";
+    return "transaction";
+}
 
 function openCategoryManagerModal()
 {
-    categoryManagerContext =
-        document.getElementById("billModal")?.classList.contains("show")
-            ? "bill"
-            : "transaction";
+    categoryManagerContext = getCategoryFormContext();
+    document.getElementById("categoryManagerModal")
+        ?.classList.toggle("is-over-receipt", categoryManagerContext === "receipt");
     renderCategoryManager();
 
     document
@@ -1516,10 +1535,13 @@ const QUICK_CATEGORY_TYPES = ["Expense", "Income", "Savings", "Debt"];
 
 function renderQuickCategoryForm()
 {
+    // A scanned receipt is always an expense.
     const formType =
-        categoryManagerContext === "bill"
-            ? document.getElementById("billBudgetType")?.value
-            : document.getElementById("txBudgetType")?.value;
+        categoryManagerContext === "receipt"
+            ? "Expense"
+            : categoryManagerContext === "bill"
+                ? document.getElementById("billBudgetType")?.value
+                : document.getElementById("txBudgetType")?.value;
     const type = QUICK_CATEGORY_TYPES.includes(formType) ? formType : "Expense";
 
     return `
@@ -1560,6 +1582,19 @@ function validateNewCategoryName(rawName, budgetType)
 // Picks a category in the form Manage Categories was opened from.
 function pickCategoryInForm(name, budgetType)
 {
+    if (categoryManagerContext === "receipt")
+    {
+        // Scan Receipt lists expense categories only.
+        if (budgetType === "Expense" && typeof pickReceiptCategory === "function")
+        {
+            pickReceiptCategory(name);
+        }
+        else if (typeof refreshReceiptCategories === "function")
+        {
+            refreshReceiptCategories();
+        }
+        return;
+    }
     const ids = categoryManagerContext === "bill"
         ? { type: "billBudgetType", list: "billBudgetPosition", reload: loadRecurringBillPositions }
         : { type: "txBudgetType", list: "txBudgetPosition", reload: loadTransactionPositions };
@@ -1599,15 +1634,18 @@ async function createQuickCategory()
     try
     {
         // Paid from the account chosen in the form, if any.
-        const fundingId = categoryManagerContext === "bill"
-            ? document.getElementById("billAccount")?.value
-            : document.getElementById("txAccount")?.value;
+        const fundingId = {
+            bill: "billAccount",
+            receipt: "ocrAccount",
+            transaction: "txAccount"
+        }[categoryManagerContext];
+        const fundingValue = document.getElementById(fundingId)?.value;
         const response = await apiPost("addCategory", {
             mode: appMode,
             categoryName: check.name,
             budgetType,
             group: "Other",
-            preferredFundingSource: fundingId || ""
+            preferredFundingSource: fundingValue || ""
         });
         const result = response && typeof response.json === "function"
             ? await response.json().catch(() => ({}))

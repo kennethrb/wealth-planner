@@ -2820,6 +2820,13 @@ html.setup-open, html.setup-open body { overflow: hidden; }
     will-change: transform; pointer-events: none;
 }
 
+/* Manage Categories and Create Category opened from Scan Receipt
+   sit on top of it (it comes later in the page); a confirm dialog
+   stays on top of both. */
+.modal-overlay.is-over-receipt { z-index: 1000000; }
+.confirm-modal { z-index: 1000001; }
+.receipt-card .category-action-bar { margin-top: 8px; }
+
 /* Manage Categories: add a category right at the top */
 .category-quick-add {
     display: flex; flex-direction: column; gap: 10px; padding: 14px; margin: 0 0 20px;
