@@ -21,6 +21,7 @@ function closeAccountModal() {
 
     if (formTitle) formTitle.textContent = "Add Account";
     if (submitBtn) submitBtn.textContent = "Add Account";
+    if (typeof setAccountIconForm === "function") setAccountIconForm(null);
 
     loadAccountTypes();
     document
@@ -354,6 +355,7 @@ function editAccount(accountId) {
     if (elRate) elRate.value = savedRate ? String(savedRate.rate) : "";
     if (elRatePer && savedRate) elRatePer.value = savedRate.per;
     updateDebtRateField();
+    if (typeof setAccountIconForm === "function") setAccountIconForm(account);
 
     // 2. Update Form Action Controls
     const formTitle = document.getElementById("accountFormTitle");
@@ -395,6 +397,7 @@ async function handleAccountFormSubmit(event) {
         return;
     }
 
+    const accountIcon = typeof getAccountIconFormValue === "function" ? getAccountIconFormValue() : "";
     const mode = getCurrentMode();
 
     if (editingAccountId) {
@@ -412,7 +415,8 @@ async function handleAccountFormSubmit(event) {
                 currentBalance: balance,
                 openingBalance: balance,
                 protected: isProtected,
-                minimumBalance: minimumBalance
+                minimumBalance: minimumBalance,
+                icon: accountIcon
             });
 
             const response = await apiPostSearchParams(params);
@@ -421,6 +425,7 @@ async function handleAccountFormSubmit(event) {
             if (result.success) {
                 saveDebtRate(editingAccountId, rateField.entry);
                 setAccountCardLast4(editingAccountId, cardLast4);
+                if (typeof setAccountIconLocal === "function") setAccountIconLocal(editingAccountId, accountIcon);
                 showStatus("Account updated successfully", "success");
                 cancelAccountEdit();
                 closeAccountModal();
@@ -447,7 +452,8 @@ async function handleAccountFormSubmit(event) {
                 openingBalance: balance,
                 currentBalance: balance,
                 protected: isProtected,
-                minimumBalance: minimumBalance
+                minimumBalance: minimumBalance,
+                icon: accountIcon
             });
 
             const response = await apiPostSearchParams(params);
@@ -457,6 +463,7 @@ async function handleAccountFormSubmit(event) {
                 if (result.accountId) {
                     saveDebtRate(result.accountId, rateField.entry);
                     setAccountCardLast4(result.accountId, cardLast4);
+                    if (typeof setAccountIconLocal === "function") setAccountIconLocal(result.accountId, accountIcon);
                 }
                 showStatus("Account added successfully", "success");
                 cancelAccountEdit();

@@ -956,6 +956,7 @@ function getAccounts(mode) {
             Number(
                 row["Minimum Balance"] || 0
             ),
+        icon: row["Icon"] !== undefined ? String(row["Icon"] || "") : null,
         reconciled: false
       };
     })
@@ -981,7 +982,9 @@ function addAccount(data) {
       );
 
   const accountId = generatePrefixedId("ACC");
+  const iconCol = data.icon ? ensureAccountIconColumn(sheet) : 0;
   const row = new Array(sheet.getLastColumn()).fill("");
+  if (iconCol) row[iconCol - 1] = cleanAccountIcon(data.icon);
 
   if (cols["Account ID"]) row[cols["Account ID"] - 1] = accountId;
   if (cols["Account Name"]) row[cols["Account Name"] - 1] = data.name || data.accountName || "";
@@ -1065,7 +1068,31 @@ function updateAccount(data) {
     );
   }
 
+  if (data.icon !== undefined) {
+    sheet.getRange(rowIndex, ensureAccountIconColumn(sheet)).setValue(cleanAccountIcon(data.icon));
+  }
+
   return createJsonResponse({ success: true, accountId: accountId });
+}
+
+/* ACCOUNT ICON: the badge each account shows ("", "plain",
+   "icon:<name>" or "initials:<up to 4>"). The Icon column is
+   added to the Accounts sheet the first time it is needed. */
+function ensureAccountIconColumn(sheet) {
+  const lastCol = sheet.getLastColumn();
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  const found = headers.indexOf("Icon");
+  if (found >= 0) return found + 1;
+  sheet.getRange(1, lastCol + 1).setValue("Icon");
+  return lastCol + 1;
+}
+
+function cleanAccountIcon(value) {
+  const text = String(value || "").trim();
+  if (text === "plain") return text;
+  if (/^icon:[a-z-]{1,30}$/.test(text)) return text;
+  if (/^initials:.{1,4}$/.test(text)) return text;
+  return "";
 }
 
 /**
