@@ -137,6 +137,23 @@ function renderGuideExample(example) {
     </div>`;
 }
 
+// A dropdown's choices: what each one means, when to pick it and
+// a peso example. One standard layout for every dropdown.
+function renderGuideOptions(term) {
+    const options = term.options || [];
+    if (!options.length) return "";
+    const rows = options.map(option => `<div class="guide-option">
+            <div class="guide-option-name">${escapeHtml(option.label)}</div>
+            <p class="guide-option-what">${escapeHtml(option.what)}</p>
+            ${option.when ? `<p class="guide-option-when"><span>Pick it when</span> ${escapeHtml(option.when)}</p>` : ""}
+            ${option.example ? `<p class="guide-option-eg">${escapeHtml(option.example)}</p>` : ""}
+        </div>`).join("");
+    return `<div class="guide-block">
+            <div class="guide-label">${icon("list-checks", "ico-sm")} Your choices</div>
+            <div class="guide-options">${rows}</div>
+        </div>`;
+}
+
 function getGuideLive(term) {
     if (typeof term.live !== "function") return null;
     try {
@@ -181,6 +198,7 @@ function renderGuideTerm(term) {
     return `${renderGuideHeader(`Money guide · ${group ? group.label : ""}`, term.title)}
         <p class="guide-lead">${escapeHtml(term.what)}</p>
         ${renderGuideLive(term)}
+        ${renderGuideOptions(term)}
         <div class="guide-block">
             <div class="guide-label">${icon("star", "ico-sm")} Why it matters</div>
             <p class="guide-text">${escapeHtml(term.why)}</p>
@@ -204,7 +222,8 @@ function renderGuideTerm(term) {
 
 function guideTermMatches(term, query) {
     if (!query) return true;
-    const haystack = `${term.title} ${term.short} ${term.what}`.toLowerCase();
+    const choices = (term.options || []).map(option => option.label).join(" ");
+    const haystack = `${term.title} ${term.short} ${term.what} ${choices}`.toLowerCase();
     return query.toLowerCase().split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
 }
 

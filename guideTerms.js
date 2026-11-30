@@ -18,6 +18,8 @@
 //   formula   optional, shown folded as "How it's worked out"
 //   related   optional, terms people mix it up with ("Not the same as")
 //   live      optional, () => { label, value, note } read from your numbers
+//   options   optional, for a dropdown or choice: one entry per choice,
+//             { label, what, when, example }, shown as "Your choices"
 //
 // Display only: nothing here changes what the engines decide.
 
@@ -305,7 +307,11 @@ const GUIDE_TERMS = [
         short: "How interest saved is estimated",
         what: "If you haven't entered a card or loan's real rate, the app assumes a typical 3% a month for cards and 9% a year for loans.",
         why: "Add the rate from your statement in Accounts for an exact figure.",
-        example: "₱206,700 extra on a 9% car loan saves about ₱18,600 a year in interest."
+        example: "₱206,700 extra on a 9% car loan saves about ₱18,600 a year in interest.",
+        options: [
+            { label: "a month", what: "The rate is charged every month.", when: "Credit cards. Statements usually say \"3% per month\".", example: "3% a month on ₱25,000 = about ₱750 interest a month." },
+            { label: "a year", what: "The rate is charged over a year.", when: "Housing, car, personal and student loans. Statements usually say \"per annum\".", example: "9% a year on ₱300,000 = about ₱27,000 interest a year." }
+        ]
     },
     {
         key: "investmentDeployment",
@@ -396,6 +402,16 @@ const GUIDE_TERMS = [
         what: "This month's top priority broken into small steps you can tick off. It shows Active, In progress or Completed.",
         why: "Big goals happen one step at a time, and you can see past months too.",
         example: "\"Nov 2026 Plan: 1 of 3 steps done\" shows In progress."
+    },
+    {
+        key: "planMonth",
+        title: "Which month's plan",
+        group: "plan",
+        icon: "calendar-days",
+        short: "This month, or look back at a past plan",
+        what: "Pick this month to work on your plan, or a past month to see what that plan was and how it went.",
+        why: "Looking back shows what worked. Past plans are read only, so nothing changes by looking.",
+        example: "Pick Oct 2026 to see that you moved ₱20,000 to your emergency fund."
     },
     {
         key: "recommendations",
@@ -642,6 +658,8 @@ const GUIDE_TERMS = [
     },
 
     // ---------- Accounts, bills and goals ----------
+    // Terms with "options" explain each choice in a dropdown: what
+    // it means, when to pick it, and a peso example.
     {
         key: "assetLiability",
         title: "Asset or liability",
@@ -649,8 +667,37 @@ const GUIDE_TERMS = [
         icon: "landmark",
         short: "Something you own, or something you owe",
         what: "An asset is something you own, like a bank balance or investment. A liability is something you owe, like a credit card or loan.",
-        why: "Net worth is assets minus liabilities.",
-        example: "Savings account = asset. Visa card = liability."
+        why: "Net worth is assets minus liabilities, so picking the right one keeps your net worth correct.",
+        example: "Savings account = asset. Visa card = liability.",
+        options: [
+            { label: "Asset", what: "Money or things you own.", when: "Bank and e-wallet accounts, cash, investments, a house or a car.", example: "BPI Savings with ₱50,000 adds ₱50,000 to your net worth." },
+            { label: "Liability", what: "Money you owe someone.", when: "Credit cards and any loan. Enter the amount you still owe as a positive number.", example: "Housing loan with ₱639,000 still owed takes ₱639,000 off your net worth." }
+        ]
+    },
+    {
+        key: "accountCategory",
+        title: "Account category",
+        group: "records",
+        icon: "wallet",
+        short: "What kind of account it is",
+        what: "The kind of account. The list follows Net Worth Type: assets show things you own, liabilities show what you owe.",
+        why: "Only Cash, Checking and Savings count as money you can spend. For cards and loans it sets the typical interest rate.",
+        example: "GCash wallet = Cash. Payroll account = Checking. Car loan = Car Loan.",
+        related: ["assetLiability", "protectedAccount"],
+        options: [
+            { label: "Cash", what: "Physical cash or an e-wallet.", when: "Your wallet, a cash envelope, GCash or Maya.", example: "₱3,000 in your wallet. Counts as spendable." },
+            { label: "Checking", what: "The everyday bank account where pay lands and bills leave.", when: "Your payroll or current account.", example: "Payroll account with ₱45,000. Counts as spendable." },
+            { label: "Savings", what: "A bank or digital bank savings account.", when: "Money you keep in the bank but don't spend every day.", example: "Savings with ₱120,000. Counts as spendable unless you mark it Protected." },
+            { label: "Investment", what: "Money invested to grow: UITF, mutual fund, stocks, MP2, time deposit.", when: "Money you can't use for this month's bills.", example: "₱80,000 UITF. Counts toward net worth, never as spendable." },
+            { label: "Property", what: "The value of a house, condo or lot you own.", when: "You want your net worth to include real estate.", example: "Condo worth ₱3,500,000." },
+            { label: "Vehicle", what: "What your car or motorcycle could sell for today.", when: "You want your net worth to include a vehicle.", example: "Car worth ₱600,000." },
+            { label: "Credit Card", what: "What you owe on a credit card.", when: "Any credit card. Card rates are usually quoted a month.", example: "Visa with ₱25,000 owed at 3% a month." },
+            { label: "Housing Loan", what: "A home loan from a bank or Pag-IBIG.", when: "You are paying off a house or condo.", example: "₱639,000 still owed at 6.5% a year." },
+            { label: "Car Loan", what: "A loan used to buy a vehicle.", when: "You are paying off a car or motorcycle.", example: "₱300,000 still owed at 9% a year." },
+            { label: "Personal Loan", what: "A cash loan: bank, SSS, Pag-IBIG salary loan or a lending app.", when: "You borrowed cash for any purpose.", example: "₱50,000 salary loan." },
+            { label: "Student Loan", what: "A loan used to pay for school.", when: "You are paying off tuition.", example: "₱80,000 study loan." },
+            { label: "Other Debt", what: "Anything else you owe.", when: "Money borrowed from family or friends, or debt that fits nowhere else.", example: "₱20,000 borrowed from a relative." }
+        ]
     },
     {
         key: "accountRoles",
@@ -668,7 +715,14 @@ const GUIDE_TERMS = [
                 ["Investing: UITF, MP2, index fund", "Grows, not spendable"],
                 ["Card or loan", "Money owed"]
             ]
-        }
+        },
+        options: [
+            { label: "Everyday", what: "Money you use to live: pay comes in, bills and spending go out.", when: "Your payroll account, e-wallet or cash.", example: "Payroll account with ₱45,000: the advisor can count it as spendable." },
+            { label: "Emergency fund", what: "Rainy-day money for job loss or a hospital bill.", when: "A savings account you keep only for emergencies.", example: "₱150,000 in a separate savings: protected and counted toward your cushion." },
+            { label: "Set aside", what: "Money saved for one known cost.", when: "Money already promised to something, like tuition or a trip.", example: "₱40,000 for June tuition: protected, never suggested for anything else." },
+            { label: "Investing", what: "Money meant to grow over years.", when: "UITF, mutual funds, stocks, MP2.", example: "₱80,000 UITF: counts in net worth, never as spendable." },
+            { label: "Card or loan", what: "Money you owe.", when: "Credit cards and loans.", example: "Car loan with ₱300,000 owed." }
+        ]
     },
     {
         key: "protectedAccount",
@@ -676,9 +730,13 @@ const GUIDE_TERMS = [
         group: "records",
         icon: "lock",
         short: "Money the advisor leaves alone",
-        what: "Yes tells the advisor to leave this account's money alone: it is never counted as spendable or suggested for investing.",
+        what: "Tells the advisor whether it may count this account's money as spendable or suggest using it.",
         why: "Keeps an emergency fund or earmarked money safe from your own plans.",
-        example: "Emergency fund with ₱150,000: Protected = Yes."
+        example: "Emergency fund with ₱150,000: Protected = Yes.",
+        options: [
+            { label: "No", what: "The advisor may count this money as spendable and suggest moving it.", when: "Everyday accounts: payroll, e-wallet, cash.", example: "Payroll account with ₱45,000: part of Safe to Spend." },
+            { label: "Yes", what: "The advisor leaves this money alone. It is never spendable and never suggested for goals or investing.", when: "An emergency fund, or money already promised to something.", example: "₱150,000 emergency fund: not in Safe to Spend." }
+        ]
     },
     {
         key: "minimumBalance",
@@ -696,9 +754,15 @@ const GUIDE_TERMS = [
         group: "records",
         icon: "repeat",
         short: "Bill, Debt, Cash Requirement or Lifestyle",
-        what: "What kind of regular payment this is: Bill (rent, utilities), Debt (loan or card payment), Cash Requirement (paid in physical cash) or Lifestyle (planned spending like groceries).",
-        why: "Each type is planned a little differently, for example cash bills go into the Cash Requirement Planner.",
-        example: "Rent = Bill. Helper's salary paid in cash = Cash Requirement."
+        what: "What kind of regular payment this is.",
+        why: "Bills and debt payments due before payday are held back from Safe to Spend, so the money is there on the due date.",
+        example: "Rent = Bill. Helper's salary paid in cash = Cash Requirement.",
+        options: [
+            { label: "Bill", what: "A fixed must-pay that is not a loan.", when: "Rent, electricity, water, internet, phone, insurance, tuition.", example: "Rent ₱15,000 due the 5th: held back before payday." },
+            { label: "Debt", what: "A regular payment on something you owe.", when: "Loan amortization or your monthly card payment.", example: "Car loan ₱12,500 due the 20th: held back before payday." },
+            { label: "Cash Requirement", what: "A regular payment you make in physical cash. It is not held back before payday like a Bill.", when: "Anything you withdraw first: helper's salary, tricycle, palengke. To add it to Cash to Withdraw, give its category a cash account as Funding source.", example: "Helper's salary ₱8,000, paid in cash." },
+            { label: "Lifestyle", what: "Planned everyday spending, not a must-pay. It counts in your monthly commitments but is not held back before payday.", when: "Groceries, gas, eating out, subscriptions you could pause.", example: "Groceries ₱10,000 a month." }
+        ]
     },
     {
         key: "budgetType",
@@ -706,10 +770,62 @@ const GUIDE_TERMS = [
         group: "records",
         icon: "tag",
         short: "Income, Expense, Savings, Debt or Transfer",
-        what: "What a transaction does: Income (money in), Expense (money spent), Savings (put aside), Debt (paying what you owe) or Transfer (between your own accounts).",
+        what: "What a transaction does with your money. The same five words also filter your activity list.",
         why: "Transfers aren't spending, so they don't count against you.",
         example: "Moving ₱5,000 from your bank to your e-wallet = Transfer.",
-        related: ["runningBalance"]
+        related: ["runningBalance", "category"],
+        options: [
+            { label: "Income", what: "Money coming in.", when: "Salary, bonus, 13th month pay, sideline earnings, refunds.", example: "Salary ₱45,000 into your payroll account." },
+            { label: "Expense", what: "Money spent and gone.", when: "Food, bills, shopping, transport.", example: "Groceries ₱3,200 from your e-wallet." },
+            { label: "Savings", what: "Money put aside for later.", when: "Money into savings, MP2 or a goal. It does not move a goal by itself: update the goal too.", example: "₱5,000 into your Travel Fund." },
+            { label: "Debt", what: "A payment on something you owe.", when: "Card payment or loan amortization.", example: "₱12,500 car loan payment." },
+            { label: "Transfer", what: "Money moved between two of your own accounts. It is not spending.", when: "Bank to e-wallet, or payroll to savings. Pick both accounts.", example: "₱5,000 from BPI to GCash." }
+        ]
+    },
+    {
+        key: "category",
+        title: "Category",
+        group: "records",
+        icon: "tag",
+        short: "The label that groups your spending",
+        what: "A label like Groceries, Rent or Salary. The list follows the Budget type you picked. Add or rename your own with Manage Categories.",
+        why: "Categories show where your money goes and power What If and Can I Afford It.",
+        example: "₱3,200 at the supermarket = Expense, category Groceries.",
+        related: ["budgetType", "fundingSource"]
+    },
+    {
+        key: "fundingSource",
+        title: "Funding source",
+        group: "records",
+        icon: "wallet",
+        short: "The account that usually pays this category",
+        what: "When you create a category, the account that usually pays for it.",
+        why: "It shows which account each kind of spending comes out of. Pick a cash account and bills in this category are added to Cash to Withdraw.",
+        example: "Category Helper's Salary, funding source Cash Wallet: its ₱8,000 is added to Cash to Withdraw."
+    },
+    {
+        key: "amountType",
+        title: "Amount type",
+        group: "records",
+        icon: "repeat",
+        short: "Fixed or Variable",
+        what: "Whether the bill is the same every month.",
+        why: "For a Variable bill the app plans with the amount you enter, so use a typical month.",
+        example: "Rent = Fixed. Electricity = Variable.",
+        options: [
+            { label: "Fixed", what: "Same amount every month.", when: "Rent, loan payments, internet plan, insurance.", example: "Internet ₱1,699 every month." },
+            { label: "Variable", what: "Changes month to month.", when: "Electricity, water, credit card bill.", example: "Electricity between ₱2,500 and ₱4,000: enter ₱3,500." }
+        ]
+    },
+    {
+        key: "whichAccount",
+        title: "Account, Paid from, Transfer to",
+        group: "records",
+        icon: "wallet",
+        short: "Which of your accounts the money moves through",
+        what: "The account the money leaves or lands in. For a Transfer, pick both: where it leaves (Account) and where it lands (Transfer to).",
+        why: "Each account's balance updates from these, so picking the right one keeps your balances matching the bank.",
+        example: "₱1,500 Meralco bill paid from GCash: Account = GCash."
     },
     {
         key: "runningBalance",
@@ -726,10 +842,42 @@ const GUIDE_TERMS = [
         title: "Tracked or Separate-account goal",
         group: "records",
         icon: "target",
-        short: "Tracked on paper, or held in its own account",
-        what: "A Tracked goal is followed on paper; the money stays mixed with your other cash. A Separate-account goal has its own linked account, so its money is held back from Spare Cash.",
-        why: "Separate-account goals can't be accidentally spent or invested.",
-        example: "Japan Trip linked to its own Travel Fund account = Separate account."
+        short: "Saved amount you update, or an account's balance",
+        what: "How the app knows how far a goal has come. Neither kind moves on its own when you record activity.",
+        why: "Pick the one that matches where the money really is, so progress is right.",
+        example: "Japan Trip with its own Travel Fund account = Separate account.",
+        related: ["goalLinkedAccount", "goalSavedSoFar"],
+        options: [
+            { label: "Tracked goal", what: "Progress is the Saved so far amount you type in. The money stays mixed with your other cash.", when: "You save in your everyday account and don't have a separate account for it. Update Saved so far when you add money.", example: "₱60,000 phone fund, ₱15,000 saved: 25%." },
+            { label: "Separate account", what: "Progress follows a linked account's balance. Linked to a savings account, the goal grows as the balance grows. Linked to a loan or card, it becomes a payoff goal: progress is what you've paid off.", when: "The money sits in its own account, or the goal is to pay off a loan.", example: "Housing loan of ₱787,000 with ₱639,438 still owed: ₱147,562 paid, ₱639,438 left to pay." }
+        ]
+    },
+    {
+        key: "goalSavedSoFar",
+        title: "Saved so far",
+        group: "records",
+        icon: "piggy-bank",
+        short: "What a Tracked goal already has",
+        what: "How much you have put toward a Tracked goal. Recording a Savings activity doesn't change it: edit the goal and update this number.",
+        why: "It sets the goal's progress bar and how much is left.",
+        example: "₱60,000 target, ₱15,000 saved so far: ₱45,000 remaining.",
+        related: ["goalType"]
+    },
+    {
+        key: "goalLinkedAccount",
+        title: "Linked account",
+        group: "records",
+        icon: "landmark",
+        short: "The account a Separate-account goal follows",
+        what: "The account whose balance shows a Separate-account goal's progress. It updates when that account's balance changes.",
+        why: "Linking the right account means you never type progress in by hand.",
+        example: "Japan Trip linked to Travel Fund with ₱40,000: ₱40,000 saved.",
+        related: ["goalType"],
+        options: [
+            { label: "A savings account", what: "Progress = the account's balance.", when: "The money for this goal sits in its own account.", example: "₱100,000 target, Travel Fund has ₱40,000: 40%, ₱60,000 remaining." },
+            { label: "A loan or card", what: "A payoff goal. Progress = Target minus what you still owe. Set the Target to the full amount you borrowed.", when: "Your goal is to clear a debt.", example: "Target ₱787,000, still owed ₱639,438: 19% paid off, ₱639,438 left to pay." },
+            { label: "No linked account", what: "Nothing to follow yet, so the goal shows what was saved before.", when: "Only for a moment: pick an account, or switch Goal Type to Tracked goal.", example: "" }
+        ]
     },
     {
         key: "goalPurpose",
@@ -737,9 +885,16 @@ const GUIDE_TERMS = [
         group: "records",
         icon: "target",
         short: "Optional, Reserve, Committed or Growth",
-        what: "Why the goal exists: Optional (nice to have), Emergency or Safety Reserve (rainy-day money), Committed (must happen) or Growth Capital (money meant to grow).",
-        why: "It sets how carefully the advisor treats the goal.",
-        example: "Next year's tuition = Committed."
+        what: "Why the goal exists. It decides whether the advisor keeps the goal's money off-limits.",
+        why: "Money for an emergency or a must-happen cost should never be suggested for spending or investing.",
+        example: "Next year's tuition = Committed Goal.",
+        options: [
+            { label: "Optional", what: "Nice to have. The advisor doesn't hold its money back.", when: "A trip, a new phone, a hobby.", example: "₱60,000 Japan trip." },
+            { label: "Emergency Reserve", what: "Your rainy-day fund. Its money counts toward your emergency cushion and is kept off-limits.", when: "Savings for job loss, a hospital bill or an urgent repair.", example: "₱150,000 emergency fund." },
+            { label: "Safety Reserve", what: "Extra safety money, kept off-limits, but not counted toward your emergency cushion.", when: "A buffer for a known risk, like car repairs or a family member's needs.", example: "₱30,000 car repair buffer." },
+            { label: "Committed Goal", what: "It must happen. Its money is kept off-limits.", when: "Tuition, a wedding date, a down payment you've promised.", example: "₱80,000 tuition due in June." },
+            { label: "Growth Capital", what: "Money you plan to invest later. Treated like Optional for now.", when: "Building up money to start investing.", example: "₱50,000 to open a UITF." }
+        ]
     },
     {
         key: "monthlyContribution",
@@ -772,7 +927,69 @@ const GUIDE_TERMS = [
         what: "How much ups and downs you accept, which sets the yearly growth the app assumes.",
         why: "Higher growth means bigger swings along the way.",
         example: "Balanced: ₱100,000 grows to about ₱106,000 after a year.",
-        related: ["assumedReturn"]
+        related: ["assumedReturn"],
+        options: [
+            { label: "Cautious", what: "Protect what you have. The app assumes 4% a year.", when: "You'd lose sleep if your investments dropped, or you need the money within a few years.", example: "₱100,000 grows to about ₱104,000 in a year." },
+            { label: "Balanced", what: "Some ups and downs are fine. The app assumes 6% a year.", when: "You're investing for 3 to 10 years. Most people start here.", example: "₱100,000 grows to about ₱106,000 in a year." },
+            { label: "Growth", what: "Long term, you can wait out drops. The app assumes 8% a year.", when: "You won't need the money for 10 years or more.", example: "₱100,000 grows to about ₱108,000 in a year." }
+        ]
+    },
+    {
+        key: "payFrequency",
+        title: "How often you're paid",
+        group: "profile",
+        icon: "calendar-days",
+        short: "Once or twice a month, and on which days",
+        what: "How often your pay arrives, and on which day of the month.",
+        why: "Bills due before your next payday are held back from Safe to Spend, so the payday decides which bills count now.",
+        example: "Paid the 15th and 30th: on the 20th, only bills due by the 29th are held back.",
+        related: ["payCycle"],
+        options: [
+            { label: "Once a month", what: "One payday a month.", when: "Your whole salary arrives on one day.", example: "₱45,000 every 30th." },
+            { label: "Twice a month", what: "Two paydays a month (kinsenas).", when: "You're paid on the 15th and the 30th, or two other days.", example: "₱22,500 on the 15th and ₱22,500 on the 30th." }
+        ]
+    },
+    {
+        key: "incomeStability",
+        title: "How steady your income is",
+        group: "profile",
+        icon: "gauge",
+        short: "Sets how big your emergency cushion should be",
+        what: "How much your income changes month to month. Less steady income needs a bigger cushion.",
+        why: "It sets the suggested cushion: 3, 6 or 9 months of expenses, plus 1 month for each person who relies on you (up to 3).",
+        example: "₱40,000 of monthly expenses and Varies a little: a ₱240,000 cushion.",
+        related: ["emergencyCushion", "dependents"],
+        options: [
+            { label: "Fixed salary", what: "The same pay every month. Suggests 3 months of expenses.", when: "You're employed with a regular salary.", example: "₱40,000 expenses: ₱120,000 cushion." },
+            { label: "Varies a little", what: "Pay changes a bit: overtime, commissions, a small sideline. Suggests 6 months.", when: "Base pay plus some extras.", example: "₱40,000 expenses: ₱240,000 cushion." },
+            { label: "Varies a lot", what: "Some months are big, some are small. Suggests 9 months.", when: "Freelance, business owner, seafarer between contracts, pure commission.", example: "₱40,000 expenses: ₱360,000 cushion." }
+        ]
+    },
+    {
+        key: "dependents",
+        title: "People who rely on you",
+        group: "profile",
+        icon: "users",
+        short: "Adds to your suggested cushion",
+        what: "How many people depend on your income: children, parents, siblings you support.",
+        why: "Each person adds 1 month to the suggested cushion, up to 3 extra months.",
+        example: "Fixed salary with 2 children: 3 + 2 = 5 months of expenses.",
+        related: ["incomeStability", "emergencyCushion"]
+    },
+    {
+        key: "appearance",
+        title: "Appearance",
+        group: "profile",
+        icon: "sun-moon",
+        short: "Auto, Light or Dark",
+        what: "How the app looks. It changes colours only, never your numbers.",
+        why: "Dark is easier on the eyes at night. Light is easier to read in sunlight.",
+        example: "Auto on a phone set to dark at 7 PM: the app turns dark too.",
+        options: [
+            { label: "Auto", what: "Follows your phone or computer setting.", when: "You want it to switch with your device.", example: "" },
+            { label: "Light", what: "Always light.", when: "You prefer a white background.", example: "" },
+            { label: "Dark", what: "Always dark.", when: "You prefer a dark background.", example: "" }
+        ]
     }
 ];
 

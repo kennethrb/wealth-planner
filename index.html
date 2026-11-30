@@ -422,7 +422,7 @@
               </div>
       
               <div class="form-group">
-                <label for="accountType">Account Category</label>
+                <label for="accountType" data-guide="accountCategory">Account Category</label>
                 <select id="accountType"></select>
               </div>
 
@@ -543,48 +543,38 @@
   
             <div class="form-group">
               <label for="goalMode" data-guide="goalType">Goal Type</label>
-              <select id="goalMode">
-                  <option value="VIRTUAL">
-                      Tracked goal
-                  </option>
-              
-                  <option value="PROTECTED">
-                      Separate account
-                  </option>
+              <select id="goalMode" onchange="updateGoalFormFields()">
+                  <option value="VIRTUAL">Tracked goal</option>
+                  <option value="PROTECTED">Separate account</option>
               </select>
             </div>
-  
+
+            <div class="form-group" id="goalCurrentGroup">
+              <label for="goalCurrent" data-guide="goalSavedSoFar">Saved So Far</label>
+              <input type="number" inputmode="decimal"
+                     id="goalCurrent"
+                     placeholder="0"
+                     step="0.01"
+                     min="0">
+              <p class="form-help">Recorded activity doesn't change this. When you put money toward the goal, edit the goal and update this amount.</p>
+            </div>
+
+            <div class="form-group" id="goalAccountGroup" hidden>
+              <label for="goalAccountId" data-guide="goalLinkedAccount">Linked Account</label>
+              <select id="goalAccountId" onchange="updateGoalFormFields()">
+                  <option value="">No Linked Account</option>
+              </select>
+              <p class="form-help" id="goalAccountHelp"></p>
+            </div>
+
             <div class="form-group">
               <label for="goalProtectionRole" data-guide="goalPurpose">Purpose</label>
               <select id="goalProtectionRole">
-                  <option value="OPTIONAL">
-                      Optional
-                  </option>
-              
-                  <option value="EMERGENCY">
-                      Emergency Reserve
-                  </option>
-              
-                  <option value="SAFETY">
-                      Safety Reserve
-                  </option>
-              
-                  <option value="COMMITTED">
-                      Committed Goal
-                  </option>
-              
-                  <option value="GROWTH">
-                      Growth Capital
-                  </option>
-              </select>
-            </div>
-  
-            <div class="form-group">
-              <label for="goalAccountId">Linked Account</label>
-              <select id="goalAccountId">
-                  <option value="">
-                      No Linked Account
-                  </option>
+                  <option value="OPTIONAL">Optional</option>
+                  <option value="EMERGENCY">Emergency Reserve</option>
+                  <option value="SAFETY">Safety Reserve</option>
+                  <option value="COMMITTED">Committed Goal</option>
+                  <option value="GROWTH">Growth Capital</option>
               </select>
             </div>
             
@@ -645,7 +635,7 @@
             </div>
 
             <div class="form-group">
-                <label for="billBudgetPosition">Category</label>
+                <label for="billBudgetPosition" data-guide="category">Category</label>
             
                 <select id="billBudgetPosition"></select>
             
@@ -663,7 +653,7 @@
             </div>
 
             <div class="form-group">
-              <label for="billAmountType">Amount Type</label>
+              <label for="billAmountType" data-guide="amountType">Amount Type</label>
               <select id="billAmountType">
                   <option value="Fixed">Fixed</option>
                   <option value="Variable">Variable</option>
@@ -689,7 +679,7 @@
             </div>
 
             <div class="form-group">
-              <label for="billAccount">Paid From</label>
+              <label for="billAccount" data-guide="whichAccount">Paid From</label>
               <select id="billAccount"></select>
             </div>
 
@@ -745,7 +735,7 @@
         </div>
   
         <div class="form-group">
-          <label for="txAccount">Account</label>
+          <label for="txAccount" data-guide="whichAccount">Account</label>
           <select id="txAccount"></select>
         </div>
   
@@ -762,7 +752,7 @@
         </div>
   
         <div class="form-group">
-          <label for="txBudgetPosition">Category</label>
+          <label for="txBudgetPosition" data-guide="category">Category</label>
           <select id="txBudgetPosition" onchange="renderWindfallPicker()"></select>
           <!-- Income only: one tap marks a bonus, 13th month pay or tax refund -->
           <div id="txWindfallPicker"></div>
@@ -781,7 +771,7 @@
              id="txTransferContainer"
              style="display:none;">
   
-          <label for="txToAccount">Transfer To</label>
+          <label for="txToAccount" data-guide="whichAccount">Transfer To</label>
   
           <select id="txToAccount"></select>
         </div>
@@ -839,7 +829,7 @@
               </div>
   
               <div class="form-group">
-                  <label for="modalFundingSource">Funding Source</label>
+                  <label for="modalFundingSource" data-guide="fundingSource">Funding Source</label>
                   <select id="modalFundingSource"></select>
               </div>
   
@@ -951,12 +941,12 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="ocrCategory">Category <span class="receipt-tag" id="ocrCategoryTag"></span></label>
+                    <label for="ocrCategory"><span data-guide="category">Category</span> <span class="receipt-tag" id="ocrCategoryTag"></span></label>
                     <select id="ocrCategory"></select>
                 </div>
 
                 <div class="form-group">
-                    <label for="ocrAccount">Paid from <span class="receipt-tag" id="ocrAccountTag"></span></label>
+                    <label for="ocrAccount"><span data-guide="whichAccount">Paid from</span> <span class="receipt-tag" id="ocrAccountTag"></span></label>
                     <select id="ocrAccount"></select>
                 </div>
 

@@ -42,10 +42,66 @@ function toggleGoalMenu(goalId) {
 
 function openGoalModal() {
 
+    updateGoalFormFields();
+
     document
         .getElementById("goalModal")
         ?.classList.add("show");
 
+}
+
+// Tracked goals show "Saved so far"; Separate-account goals show
+// the linked account and say what will count as progress.
+function updateGoalFormFields() {
+
+    if (typeof document === "undefined") return;
+
+    const mode =
+        document.getElementById("goalMode")?.value || "VIRTUAL";
+
+    const isSeparate =
+        mode === "PROTECTED";
+
+    const currentGroup =
+        document.getElementById("goalCurrentGroup");
+
+    const accountGroup =
+        document.getElementById("goalAccountGroup");
+
+    if (currentGroup) currentGroup.hidden = isSeparate;
+    if (accountGroup) accountGroup.hidden = !isSeparate;
+
+    const help =
+        document.getElementById("goalAccountHelp");
+
+    if (!help) return;
+
+    help.textContent =
+        isSeparate
+        ? getGoalAccountHelpText(
+            document.getElementById("goalAccountId")?.value || ""
+        )
+        : "";
+}
+
+function getGoalAccountHelpText(accountId) {
+
+    const account =
+        (appData.accounts || [])
+            .find(a => a.accountId === accountId);
+
+    if (!account) {
+        return "Pick the account that holds this goal's money, or the loan or card you want to pay off.";
+    }
+
+    const balance =
+        Math.abs(Number(account.currentBalance || 0));
+
+    if (account.netWorthType === "Liability") {
+        return `Payoff goal: progress is your Target minus what you still owe (${formatCurrencyWhole(balance)} now). Set the Target to the full loan amount. It moves when this account's balance goes down.`;
+    }
+
+    return `Progress is this account's balance (${formatCurrencyWhole(balance)} now). It moves when money goes into or out of this account.`;
 }
 
 function closeGoalModal() {
@@ -91,6 +147,16 @@ function closeGoalModal() {
     document
         .getElementById("goalModal")
         ?.classList.remove("show");
+}
+
+// "Saved so far" is used for Tracked goals. A Separate-account
+// goal follows its account, so its stored amount is kept as is.
+function getGoalFormCurrent(goalMode, existingGoal) {
+    if (goalMode !== "PROTECTED") {
+        const typed = parseFloat(document.getElementById("goalCurrent")?.value);
+        return Number.isFinite(typed) && typed > 0 ? typed : 0;
+    }
+    return existingGoal ? Number(existingGoal.current || 0) : 0;
 }
 
 function cancelGoalEdit() {
@@ -289,6 +355,9 @@ function loadGoals() {
                         goal
                     );
 
+                const isDebtGoal =
+                    isGoalLinkedToDebt(goal);
+
                 let forecast =
                     "";
 
@@ -312,7 +381,9 @@ function loadGoals() {
                 else {
 
                     forecast =
-                        `${progress}% Complete`;
+                        isDebtGoal
+                        ? `${progress}% paid off`
+                        : `${progress}% Complete`;
 
                 }
 
@@ -325,13 +396,19 @@ function loadGoals() {
                 ) {
 
                     subtitle =
-                        "Protected";
+                        isDebtGoal
+                        ? "Paid off"
+                        : "Protected";
 
                 }
                 else {
 
                     subtitle =
-                        `${formatCurrencyWhole(
+                        isDebtGoal
+                        ? `${formatCurrencyWhole(
+                            remaining
+                        )} left to pay`
+                        : `${formatCurrencyWhole(
                             remaining
                         )} Remaining`;
 
@@ -528,6 +605,8 @@ function editGoal(goalId) {
         elGoalMode.value =
             goal.goalMode || "VIRTUAL";
     }
+    const elCurrent = document.getElementById("goalCurrent");
+    if (elCurrent) elCurrent.value = Number(goal.current || 0) || "";
 
     // 2. Update Form Action Controls
     const formTitle = document.getElementById("goalFormTitle");
@@ -579,7 +658,7 @@ async function handleGoalFormSubmit(event) {
         try {
             const goals = (typeof appData !== "undefined" && appData.goals) ? appData.goals : [];
             const existingGoal = goals.find(g => (g.goalId || g.id) === editingGoalId);
-            const currentAmount = existingGoal ? Number(existingGoal.current || 0) : 0;
+            const currentAmount = getGoalFormCurrent(goalMode, existingGoal);
 
             const params = new URLSearchParams({
                 action: "updateGoal",
@@ -618,7 +697,7 @@ async function handleGoalFormSubmit(event) {
                 mode: mode,
                 goal: goalName,
                 target: target,
-                current: 0,
+                current: getGoalFormCurrent(goalMode, null),
                 monthlyContribution: monthlyContribution,
                 goalMode: goalMode,
                 protectionRole: goalProtectionRole,
@@ -742,7 +821,8 @@ function populateGoalAccounts() {
 
 }
 
-function getGoalCurrent(goal) {
+// The account a Separate-account goal is linked to, or null.
+function getGoalLinkedAccount(goal) {
 
     const mode =
         String(
@@ -750,23 +830,66 @@ function getGoalCurrent(goal) {
         ).toUpperCase();
 
     if (
-        mode === "PROTECTED" &&
-        goal.goalAccountId
+        mode !== "PROTECTED" ||
+        !goal.goalAccountId
     ) {
+        return null;
+    }
 
-        const account =
-            (appData.accounts || [])
-                .find(
-                    a =>
-                    a.accountId ===
-                    goal.goalAccountId
-                );
+    return (appData.accounts || [])
+        .find(
+            a =>
+            a.accountId ===
+            goal.goalAccountId
+        ) || null;
+}
 
-        if (account) {
-            return Number(
+// A Separate-account goal linked to a card or loan is a payoff
+// goal: its target is the full amount to pay, and the balance
+// is what is still owed.
+function isGoalLinkedToDebt(goal) {
+
+    const account =
+        getGoalLinkedAccount(goal);
+
+    return Boolean(
+        account &&
+        account.netWorthType === "Liability"
+    );
+}
+
+// How far a goal has come, in pesos.
+//   Tracked goal: the amount saved so far, as entered.
+//   Separate account (savings): that account's balance.
+//   Separate account (card or loan): the part already paid off,
+//     target minus what is still owed (never below 0).
+// Neither kind moves on its own from recorded activity: a
+// Tracked goal changes when you edit it, a Separate-account goal
+// follows its account's balance.
+function getGoalCurrent(goal) {
+
+    const account =
+        getGoalLinkedAccount(goal);
+
+    if (account) {
+
+        const balance =
+            Number(
                 account.currentBalance || 0
             );
+
+        if (account.netWorthType === "Liability") {
+
+            const owed =
+                Math.abs(balance);
+
+            return Math.max(
+                0,
+                Number(goal.target || 0) - owed
+            );
         }
+
+        return balance;
     }
 
     return Number(goal.current || 0);

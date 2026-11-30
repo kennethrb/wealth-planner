@@ -2857,6 +2857,26 @@ html.setup-open, html.setup-open body { overflow: hidden; }
 }
 #featureGuideModal .guide-chip:hover { background: var(--primary-light); }
 .guide-chip .ico { width: 13px; height: 13px; }
+/* A dropdown's choices: name, meaning, when to pick it, example */
+.guide-options { display: grid; gap: 8px; }
+.guide-option {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    background: var(--surface);
+}
+.guide-option-name { font-size: 15px; font-weight: 600; color: var(--text-main); margin-bottom: 2px; }
+.guide-option p { margin: 0; font-size: 14px; line-height: 1.5; }
+.guide-option-what { color: var(--text-main); }
+.guide-option-when { color: var(--text-soft); margin-top: 6px !important; }
+.guide-option-when span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-right: 4px; }
+.guide-option-eg {
+    margin-top: 8px !important;
+    padding: 8px 10px;
+    border-radius: var(--radius-md, 8px);
+    background: var(--surface-sunken);
+    color: var(--text-soft);
+}
 .guide-formula { padding-bottom: 4px; }
 .guide-formula .fold { margin: 0; border: 0; }
 .guide-foot { display: flex; gap: 10px; margin-top: 14px; }
@@ -3451,3 +3471,8 @@ body { font-variant-numeric: normal; }
     margin-top: calc(-1 * var(--space-5));
     border-top: 0;
 }
+
+/* A form field hidden by code stays hidden, whatever display the
+   form layout gives it (goal Saved so far / Linked account,
+   Interest Rate for assets). */
+.form-group[hidden] { display: none !important; }
