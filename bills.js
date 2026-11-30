@@ -510,7 +510,7 @@ function loadRecurringBills() {
             0
         );
 
-    container.innerHTML = `
+    const allBillsHtml = `
 
         <div
             class="commitment-summary">
@@ -525,7 +525,7 @@ function loadRecurringBills() {
             <div
                 class="commitment-total">
 
-                ${formatCurrency(
+                ${formatCurrencyWhole(
                     totalCommitments
                 )}
 
@@ -667,6 +667,22 @@ function loadRecurringBills() {
         }
 
     `;
+
+    // With bills due before payday listed above (Bills to pay),
+    // the full list folds away so each bill shows once on Plan.
+    const hasDueBills =
+        typeof getOutstandingCycleBills === "function" &&
+        getOutstandingCycleBills().length > 0;
+
+    container.innerHTML = hasDueBills
+        ? renderFold(
+            "allMonthlyBills",
+            `<span class="bills-fold-label">All monthly bills</span>
+             <span class="bills-fold-meta">${allBills.length} ${allBills.length === 1 ? "bill" : "bills"} · ${formatCurrencyWhole(totalCommitments)} a month</span>`,
+            allBillsHtml,
+            "fold bills-fold"
+        )
+        : allBillsHtml;
 }
 
 // One bill as label and value rows, with Edit and Delete in
@@ -903,7 +919,7 @@ function loadBillExecutionQueue() {
             </div>
         
             <div class="payment-action-total">
-                ${formatCurrency(totalRequired)}
+                ${formatCurrencyWhole(totalRequired)}
             </div>
         
             <div class="payment-action-count">

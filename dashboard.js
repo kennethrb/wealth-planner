@@ -117,17 +117,17 @@ async function loadNetWorth() {
     document.getElementById("networth").innerHTML = `
     <div class="networth-strip ${isNegative ? 'negative' : 'positive'}">
       <div class="networth-strip-top">
-        <span class="networth-strip-label">Net Worth${helpButton("netWorth", { inline: true })}</span>
+        <span class="networth-strip-label">${tapLabel("Net Worth", "netWorth")}</span>
         <span class="networth-strip-tools">
           <button type="button" class="balance-toggle" data-balance-toggle onclick="toggleBalances()" aria-pressed="false" aria-label="Hide balances">
             <span class="balance-toggle-icon">${icon("eye")}</span><span class="balance-toggle-label">Hide</span>
           </button>
         </span>
       </div>
-      <div class="networth-strip-value">${formatCurrency(netWorth)}</div>
+      <div class="networth-strip-value">${formatCurrencyWhole(netWorth)}</div>
       <div class="networth-details">
-        <span>Assets <strong>${formatCurrency(assets)}</strong></span>
-        <span>Owed <strong>${formatCurrency(liabilities)}</strong></span>
+        <span>Assets <strong>${formatCurrencyWhole(assets)}</strong></span>
+        <span>Owed <strong>${formatCurrencyWhole(liabilities)}</strong></span>
       </div>
     </div>
   `;
@@ -208,12 +208,134 @@ function renderAdvisorDecisionNote(headline) {
     </div>`;
 }
 
+// ---------- Do it now ----------
+// The advice gets a button that does it: the transfer is filled
+// in (amount, from, to) and only needs a tap on Save. Saving it
+// marks the advice Done. Advice with nothing to fill in (save
+// more, wait) has no button.
+
+// The account most Savings moves came from in the last 90 days,
+// else the biggest everyday account (not protected, not owed).
+function getUsualFundingAccountId() {
+    const accounts = (appData.accounts || []).filter(a => a.active !== false);
+    const since = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    const counts = {};
+    (appData.transactions || []).forEach(tx => {
+        const type = tx.budgetType || tx["Budget Type"];
+        if (type !== "Savings") return;
+        const time = typeof getActivityTime === "function" ? getActivityTime(tx) : Date.parse(tx.Date);
+        if (time < since) return;
+        const id = tx.accountId || tx["Account ID"];
+        if (id) counts[id] = (counts[id] || 0) + 1;
+    });
+    const usual = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    if (usual && accounts.some(a => a.accountId === usual)) return usual;
+    const everyday = accounts
+        .filter(a => a.netWorthType !== "Liability" && a.protected !== true)
+        .sort((a, b) => Number(b.currentBalance || 0) - Number(a.currentBalance || 0))[0];
+    return everyday ? everyday.accountId : "";
+}
+
+// What the button does for this headline, or null.
+function getAdviceAction(headline) {
+    const title = String(headline || "").trim();
+    const goalPlan = window.qaGoalFundingOptimizer;
+
+    // "Fund Japan Trip with ₱15,500": move the money to the goal.
+    if (goalPlan && goalPlan.priorityAction === title && goalPlan.suggestedFunding > 0) {
+        const goal = (appData.goals || []).find(g => g.goal === goalPlan.goal);
+        if (!goal) return null;
+        const amount = Math.round(Number(goalPlan.suggestedFunding) * 100) / 100;
+        const account = typeof getGoalLinkedAccount === "function" ? getGoalLinkedAccount(goal) : null;
+        if (account && account.netWorthType !== "Liability") {
+            return {
+                kind: "move",
+                label: `Move ${formatCurrencyWhole(amount)} now`,
+                budgetType: "Savings",
+                amount,
+                details: `${goal.goal} goal`,
+                fromAccountId: getUsualFundingAccountId(),
+                toAccountId: account.accountId
+            };
+        }
+        if (account) {
+            return {
+                kind: "move",
+                label: `Pay ${formatCurrencyWhole(amount)} now`,
+                budgetType: "Debt",
+                amount,
+                details: `${goal.goal} payment`,
+                fromAccountId: getUsualFundingAccountId(),
+                toAccountId: account.accountId
+            };
+        }
+        // A Tracked goal has no account: update what's saved.
+        return { kind: "goal", label: `Update ${goal.goal}`, goalId: goal.goalId };
+    }
+
+    // Below the emergency target: top up the emergency account.
+    if (title === "Build Emergency Reserve") {
+        const reserveGoal = (appData.goals || []).find(g =>
+            String(g.protectionRole || "").toUpperCase() === "EMERGENCY" && g.goalAccountId);
+        const toAccountId = reserveGoal?.goalAccountId ||
+            (appData.accounts || []).find(a => a.protected === true && a.netWorthType !== "Liability")?.accountId;
+        if (!toAccountId) return null;
+        return {
+            kind: "move",
+            label: "Add to your emergency fund",
+            budgetType: "Savings",
+            amount: 0,
+            details: "Emergency fund top-up",
+            fromAccountId: getUsualFundingAccountId(),
+            toAccountId
+        };
+    }
+
+    // Spare cash to put to work: show where it can go.
+    if (title === "Deploy Available Capital" && document.getElementById("advisorOpportunities")?.children.length) {
+        return { kind: "scroll", label: "See where it can go", target: "advisorOpportunities" };
+    }
+
+    return null;
+}
+
+// The advice record that saving the filled-in transfer marks Done.
+let pendingAdviceRecordId = null;
+
+function runAdviceAction(recordId) {
+    const advisor = window.qaWealthBrief;
+    const action = advisor ? getAdviceAction(advisor.headline) : null;
+    if (!action) return;
+    if (action.kind === "scroll") {
+        scrollToCardStart(action.target, 24);
+        return;
+    }
+    if (action.kind === "goal") {
+        if (typeof openGoalModal === "function") openGoalModal();
+        if (typeof editGoal === "function") editGoal(action.goalId);
+        return;
+    }
+    openPrefilledActivity(action);
+    pendingAdviceRecordId = recordId || null;
+}
+
+function renderAdviceActionButton(record, headline) {
+    const action = getAdviceAction(headline);
+    if (!action) return "";
+    const id = record ? escapeHtml(record.recommendationId) : "";
+    return `<button type="button" class="btn-primary advice-do-it" onclick="runAdviceAction('${id}')">
+        ${icon(action.kind === "scroll" ? "arrow-down" : "arrow-right")}<span>${escapeHtml(action.label)}</span>
+    </button>`;
+}
+
 function renderAdvisorDecisionButtons(record, headline) {
     if (!record) return renderAdvisorDecisionNote(headline);
     const id = escapeHtml(record.recommendationId);
-    return `<div class="advisor-decision-buttons">
-        <button class="advisor-decision primary"
-            onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">${icon("check")} Done</button>
+    const hasAction = !!getAdviceAction(headline);
+    // With a Do-it button above, Done is a quiet "I already did it".
+    return `<div class="advisor-decision-buttons${hasAction ? " has-action" : ""}">
+        <button class="advisor-decision${hasAction ? "" : " primary"}"
+            onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">${icon("check")} ${hasAction ? "Already done" : "Done"}</button>
         <button class="advisor-decision"
             onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">Later</button>
         <button class="advisor-decision"
@@ -339,17 +461,17 @@ function loadAdvisorDashboard() {
 
         <div class="advisor-kpis">
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label">${labelWithHelp("Safe to Spend", "safeToSpend")}</div>
+                <div class="advisor-kpi-label">${tapLabel("Safe to Spend", "safeToSpend")}</div>
                 <div class="advisor-kpi-value tone-info"> ${formatCurrencyWhole(executiveBrief.safeToSpend)} </div>
                 <div class="advisor-kpi-note"> until payday </div>
             </div>
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label">${labelWithHelp("Payday", "payCycle")}</div>
+                <div class="advisor-kpi-label">${tapLabel("Payday", "payCycle")}</div>
                 <div class="advisor-kpi-value tone-info"> ${formatPayday(cycle.nextPayday)} </div>
                 <div class="advisor-kpi-note"> ${cycle.daysRemaining} days left </div>
             </div>
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label">${labelWithHelp(third.label, third.label === "Reserve Gap" ? "reserveGap" : "spareCash")}</div>
+                <div class="advisor-kpi-label">${tapLabel(third.label, third.label === "Reserve Gap" ? "reserveGap" : "spareCash")}</div>
                 <div class="advisor-kpi-value tone-${third.tone}"> ${third.value} </div>
                 <div class="advisor-kpi-note"> ${third.note} </div>
             </div>
@@ -357,11 +479,12 @@ function loadAdvisorDashboard() {
 
         ${typeof renderHeadlineReserveProgress === "function" ? renderHeadlineReserveProgress() : ""}
 
+        ${record || !renderAdvisorDecisionNote(advisor.headline) ? renderAdviceActionButton(record, advisor.headline) : ""}
         ${renderAdvisorDecisionButtons(record, advisor.headline)}
 
         ${renderFold(
             "advisorWhy",
-            `<span>${labelWithHelp(`Why, impact and risk · confidence ${executiveBrief.confidence}%`, "confidence")}</span>`,
+            `<span>Why this · ${tapLabel(`${executiveBrief.confidence}% sure`, "confidence")}</span>`,
             renderAdvisorDetails(advisor, executiveBrief)
         )}
     </div>`;

@@ -410,7 +410,7 @@ function loadGoals() {
                         )} left to pay`
                         : `${formatCurrencyWhole(
                             remaining
-                        )} Remaining`;
+                        )} to go`;
 
                 }
 

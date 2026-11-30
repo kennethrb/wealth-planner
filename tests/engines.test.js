@@ -39,13 +39,13 @@ test("balances: income, expenses and loan payments move the right accounts", asy
 test("net worth is assets minus liabilities", async () => {
     const sb = await open("idleCash");
     // 650,000 + 400,000 + 100,000 - 285,000
-    assert.match(text(sb, "networth"), /₱865,000\.00/);
+    assert.match(text(sb, "networth"), /₱865,000(?!\.)/);
 });
 
 test("credit card: spending on the card raises what you owe", async () => {
     const sb = await open("creditCard");
     assert.equal(balance(sb, "Visa"), 15000);
-    assert.match(text(sb, "networth"), /₱85,000\.00/);
+    assert.match(text(sb, "networth"), /₱85,000(?!\.)/);
 });
 
 test("credit card: paying it by transfer lowers what you owe and your cash", async () => {
@@ -410,11 +410,11 @@ test("advisor card leads with one action and its three key numbers", async () =>
     // The mode badge reads plainly (Money guide wording).
     assert.match(card, /Play it safe · Build a cash buffer/);
     // Each key number carries a ? that explains it.
-    assert.match(card, /Safe to Spend \? ₱16,276/);
-    assert.match(card, /Payday \? Dec 15 25 days left/);
+    assert.match(card, /Safe to Spend ₱16,276/);
+    assert.match(card, /Payday Dec 15 25 days left/);
     // The engine's own 6-month reserve shortfall, in whole pesos.
     const gap = Math.round(sb.get("getCapitalPosition().bufferShortfall"));
-    assert.match(card, new RegExp(`Reserve Gap \\? ₱${gap.toLocaleString("en-US")}`));
+    assert.match(card, new RegExp(`Reserve Gap ₱${gap.toLocaleString("en-US")}`));
     // Why / impact / risk are still there, folded.
     assert.match(card, /Wealth Impact .*Risk If Ignored .*Confidence Drivers/);
     assert.doesNotMatch(card, /NaN|undefined|Infinity/);

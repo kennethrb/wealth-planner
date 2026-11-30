@@ -293,7 +293,9 @@ test("reserve: one card, one set of buttons when the advisor's top action is the
         createdDate: "2026-11-20T01:00:00.000Z"
     }]); loadAdvisorDashboard();`);
     const page = sb.elements.wealthAdvisor.innerHTML + sb.elements.advisorOpportunities.innerHTML;
-    assert.equal((page.match(/advisor-decision primary/g) || []).length, 1);
+    assert.equal((page.match(/AdvisorMemoryStatus\.COMPLETED/g) || []).length, 1);
+    // The advice has its own Do-it button: top up the emergency fund.
+    assert.match(page, /advice-do-it[\s\S]*Add to your emergency fund/);
 });
 
 test("reserve: an old open Protection Gap record isn't listed again under Open", async () => {

@@ -527,7 +527,7 @@ function updateEnvironmentBanner() {
     const banner = document.getElementById("environmentBanner");
     if (!banner) return;
     if (appMode === APP_MODE.TEST) {
-        banner.innerHTML = "TEST DATA MODE";
+        banner.innerHTML = "Test data";
         banner.className = "environment-banner test";
     } else {
         // Your own data is the normal state: nothing to flag.
@@ -746,6 +746,7 @@ async function refreshUI() {
         loadBillExecutionQueue()
     ]);
 
+    if (typeof renderBalanceCheckCard === "function") renderBalanceCheckCard();
     if (typeof loadSetupPrompt === "function") loadSetupPrompt();
     if (typeof maybeStartGuideTour === "function") maybeStartGuideTour();
 }

@@ -120,6 +120,8 @@ function toggleTransactionFields() {
             "txBudgetType"
         )?.value;
 
+    renderRecentPlaces();
+
     const positionContainer =
         document.getElementById(
             "txBudgetPosition"
@@ -257,6 +259,11 @@ async function addTransaction() {
     await ensureWindfallCategory(budgetType, budgetPosition);
 
     await apiPost(action, payload);
+
+    // Saved from the advice's Do-it button: the advice is done.
+    const adviceRecordId =
+        typeof pendingAdviceRecordId !== "undefined" ? pendingAdviceRecordId : null;
+    if (typeof pendingAdviceRecordId !== "undefined") pendingAdviceRecordId = null;
     
     // Reset state
     editingTransactionId = null;
@@ -270,9 +277,13 @@ async function addTransaction() {
     }
     
     await loadData();
+
+    if (adviceRecordId && typeof updateAdvisorStatus === "function") {
+        await updateAdvisorStatus(adviceRecordId, AdvisorMemoryStatus.COMPLETED);
+    }
     
     await refreshUI();
-    showStatus("Transaction recorded", "success");
+    showStatus(adviceRecordId ? "Done. The advisor will measure the result." : "Transaction recorded", "success");
     closeTransactionModal();
 }
 
@@ -795,12 +806,94 @@ function quickAddActivity(budgetType) {
     setTimeout(() => document.getElementById("txAmount")?.focus(), 50);
 }
 
+// ---------- Recent places ----------
+// The last places you paid, as one-tap chips over Details. A tap
+// fills in the name, category and account you used last time,
+// so a repeat expense (Grab, the grocery, the toll) is amount +
+// Save.
+const RECENT_PLACES_LIMIT = 6;
+
+function getRecentPlaces(limit = RECENT_PLACES_LIMIT) {
+    const seen = new Set();
+    const places = [];
+    (appData.transactions || [])
+        .filter(tx => (tx.budgetType || tx["Budget Type"]) === "Expense")
+        .map(tx => ({ tx, time: getActivityTime(tx) }))
+        .sort((a, b) => b.time - a.time)
+        .forEach(({ tx }) => {
+            const name = String(tx.Details || tx.details || "").trim();
+            const key = name.toLowerCase();
+            if (!name || seen.has(key) || places.length >= limit) return;
+            seen.add(key);
+            places.push({
+                name,
+                category: String(tx.budgetPosition || tx["Budget Position"] || ""),
+                accountId: tx.accountId || tx["Account ID"] || ""
+            });
+        });
+    return places;
+}
+
+function renderRecentPlaces() {
+    const box = document.getElementById("txRecentPlaces");
+    if (!box) return;
+    const type = document.getElementById("txBudgetType")?.value;
+    const places = type === "Expense" && !editingTransactionId ? getRecentPlaces() : [];
+    box.hidden = !places.length;
+    box.innerHTML = places.length
+        ? `<span class="recent-places-label">Recent</span>` + places.map((place, i) =>
+            `<button type="button" class="recent-place" onclick="pickRecentPlace(${i})">${escapeHtml(place.name)}</button>`
+        ).join("")
+        : "";
+}
+
+function pickRecentPlace(index) {
+    const place = getRecentPlaces()[index];
+    if (!place) return;
+    const details = document.getElementById("txDetails");
+    if (details) details.value = place.name;
+    const account = document.getElementById("txAccount");
+    if (account && [...account.options].some(o => o.value === place.accountId)) account.value = place.accountId;
+    const category = document.getElementById("txBudgetPosition");
+    if (category && [...category.options].some(o => o.value === place.category)) category.value = place.category;
+    document.querySelectorAll("#txRecentPlaces .recent-place").forEach((chip, i) =>
+        chip.classList.toggle("is-on", i === index));
+    const amount = document.getElementById("txAmount");
+    if (amount && !amount.value) amount.focus();
+}
+
+// Opens Record Activity filled in: type, amount, from and to
+// account, details. Used by the advice's "Move ₱15,500 now"
+// button (dashboard.js), so saving is the only step left.
+function openPrefilledActivity({ budgetType, amount, details, fromAccountId, toAccountId }) {
+    quickAddActivity(budgetType);
+    const set = (id, value) => {
+        const el = document.getElementById(id);
+        if (el && value !== undefined && value !== null && value !== "") el.value = value;
+    };
+    set("txAmount", amount ? Number(amount).toFixed(2) : "");
+    set("txDetails", details);
+    if (fromAccountId) set("txAccount", fromAccountId);
+    if (budgetType === "Savings" && toAccountId) {
+        // A Savings category is named after its account.
+        const account = (appData.accounts || []).find(a => a.accountId === toAccountId);
+        const position = document.getElementById("txBudgetPosition");
+        if (account && position && [...position.options].some(o => o.value === account.accountName)) {
+            position.value = account.accountName;
+        }
+    }
+    if (toAccountId) set("txToAccount", toAccountId);
+    renderRecentPlaces();
+    if (amount) setTimeout(() => document.querySelector('#transactionModal button[onclick="addTransaction()"]')?.focus(), 60);
+}
+
 // Fix potential date timezone offsets when editing transactions
 // Replace editTransaction in script.js
 let editingTransactionId = null;
 
 function resetTransactionForm() {
     editingTransactionId = null;
+    if (typeof pendingAdviceRecordId !== "undefined") pendingAdviceRecordId = null;
     document.getElementById("txDate").value = "";
     document.getElementById("txAmount").value = "";
     document.getElementById("txDetails").value = "";

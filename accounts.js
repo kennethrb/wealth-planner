@@ -169,7 +169,7 @@ function loadAccounts() {
                                 </div>
                             </div>
                             <span class="item-value">
-                                ${typeof formatCurrency === "function" ? formatCurrency(balance) : balance}
+                                ${formatCurrencyWhole(balance)}
                             </span>
                             <span class="row-chevron">${icon("chevron-right")}</span>
                         </div>
