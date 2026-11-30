@@ -334,6 +334,10 @@ function recalculateAccountBalances() {
 }
 
 // Single aggregated API call to prevent fetch bottlenecks
+// False when the last getAllData call failed, so an empty
+// account list is not mistaken for a brand-new subscriber.
+let lastLoadSucceeded = false;
+
 async function loadData() {
     try {
 
@@ -359,6 +363,10 @@ async function loadData() {
             JSON.parse(text);
 
         console.timeEnd("jsonParse");
+
+        if (!result || result.success === false || result.error) {
+            throw new Error((result && result.error) || "getAllData failed");
+        }
 
         appData.accounts =
             result.accounts || [];
@@ -391,7 +399,11 @@ async function loadData() {
 
         console.timeEnd("loadData");
 
+        lastLoadSucceeded = true;
+
     } catch (error) {
+
+        lastLoadSucceeded = false;
 
         console.error(
             "Failed to load application data:",
@@ -640,6 +652,8 @@ async function refreshUI() {
         loadReleasedCapitalCard(),
         loadBillExecutionQueue()
     ]);
+
+    if (typeof loadSetupPrompt === "function") loadSetupPrompt();
 }
 // Header: today's date and a greeting for the time of day.
 function renderHeroGreeting() {
@@ -730,6 +744,8 @@ async function initializeApp() {
     
     await refreshUI();
     showIntelTab('cash');
+
+    if (typeof maybeStartSetup === "function") maybeStartSetup();
 
   
     setupScrollSpy();
