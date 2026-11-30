@@ -19,7 +19,9 @@ Recommendation First, One Fact → One Owner → One Source of Truth.
 - Opportunity engine: Goal Completion, Capital Release, Idle Cash
 - Monthly Wealth Plan (generated each load, no saved progress yet)
 - Advisor Memory with PENDING / COMPLETED / DEFERRED / IGNORED
-- Rule-based Ask Advisor
+- Ask the advisor (askAdvisor.js): smart rules, no AI. Reads affordability,
+  spending, goal and reserve timing, debt payoff, what-if, cash and payday,
+  and next-step questions and answers from the same engines as the cards
 - Receipt OCR prototype (not part of this roadmap)
 
 ---

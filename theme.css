@@ -2538,3 +2538,117 @@ html.setup-open, html.setup-open body { overflow: hidden; }
 .advisor-reserve-head { font-size: 12px; color: var(--text-soft); }
 .advisor-reserve-progress .opp-meter { margin-top: 6px; }
 .advisor-reserve-pace { font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.45; }
+
+/* ---------- Ask the advisor (askAdvisor.js) ----------
+   A question bubble, a "Read as" line, then an answer card in
+   the same style as the opportunity cards: kind label, one serif
+   line, the figures behind it and at most two buttons. */
+.ask-advisor button { min-height: 0; width: auto; letter-spacing: normal; box-shadow: none; transform: none; white-space: normal; }
+.ask-advisor { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.ask-head {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 10.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted);
+}
+.ask-head .ico { width: 14px; height: 14px; }
+.ask-conversation:empty { display: none; }
+.ask-entry { margin-top: var(--space-4); }
+.ask-q {
+    margin: 0 0 6px auto; max-width: 85%; width: fit-content;
+    background: var(--surface-hover); border: 1px solid var(--border);
+    border-radius: 14px 14px 4px 14px; padding: 9px 13px;
+    font-size: 13.5px; line-height: 1.4; color: var(--text-main); overflow-wrap: anywhere;
+}
+.ask-read {
+    display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px;
+    font-size: 11px; color: var(--text-muted); margin: 0 0 8px; text-align: right;
+}
+.ask-read .ico { width: 11px; height: 11px; }
+.ask-read b { font-weight: 500; color: var(--text-soft); }
+.ask-advisor .ask-card {
+    background: var(--surface); border: 1px solid var(--border); border-left: 2px solid var(--opp-tone, var(--border-strong));
+    border-radius: var(--radius-sm); padding: var(--space-4); margin: 0 0 var(--space-2); box-shadow: none;
+}
+.opp-card.tone-border-risk { --opp-tone: var(--wp-risk); }
+.opp-card.tone-border-neutral { --opp-tone: var(--border-strong); }
+.ask-kind-opportunity { color: var(--wp-opportunity); }
+.ask-kind-info { color: var(--wp-info); }
+.ask-kind-attention { color: var(--wp-attention); }
+.ask-kind-risk { color: var(--wp-risk); }
+.ask-kind-neutral { color: var(--text-muted); }
+.ask-kind-neutral .opp-priority, .opp-kind .opp-priority { color: var(--text-muted); }
+.opp-title.ask-title-sm { font-size: 18px; }
+.ask-tone-opportunity { color: var(--wp-opportunity) !important; }
+.ask-tone-attention { color: var(--wp-attention) !important; }
+.ask-tone-info { color: var(--wp-info) !important; }
+.ask-tone-risk { color: var(--wp-risk) !important; }
+.ask-meter { margin-top: var(--space-3); }
+.ask-meter.attention i, .opp-meter.attention i { background: var(--wp-attention); }
+.ask-meter:not(.attention) i { background: var(--wp-opportunity); }
+.ask-bars { display: flex; align-items: flex-end; gap: 8px; height: 86px; margin: var(--space-3) 0 4px; }
+.ask-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
+.ask-bar i { display: block; width: 100%; background: var(--border-strong); border-radius: 3px 3px 0 0; }
+.ask-bar.now i { background: var(--wp-info); }
+.ask-bar span { font-size: 10px; color: var(--text-muted); }
+.ask-bar.now span { color: var(--text-main); font-weight: 500; }
+.ask-rows { margin: var(--space-3) 0 0; }
+.ask-dot-0 { background: var(--wp-info); }
+.ask-dot-1 { background: var(--text-muted); }
+.ask-dot-2, .ask-dot-3, .ask-dot-4 { background: var(--border-strong); }
+.ask-cmp {
+    display: flex; align-items: center; gap: 8px; margin: var(--space-3) 0;
+    border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px;
+}
+.ask-cmp-side { flex: 1; min-width: 0; }
+.ask-cmp-side:last-child .ask-cmp-sub { color: var(--wp-opportunity); }
+.ask-cmp-arrow { color: var(--text-muted); display: flex; }
+.ask-cmp-arrow .ico { width: 16px; height: 16px; }
+.ask-cmp-value { font-size: 14px; font-weight: 500; margin-top: 3px; color: var(--text-main); }
+.ask-cmp-sub { font-size: 12.5px; color: var(--text-soft); margin-top: 2px; }
+.ask-table {
+    border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden;
+    margin: var(--space-3) 0 0; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.ask-table-row { display: grid; grid-template-columns: 1fr 1.1fr 1fr; padding: 8px 11px; border-top: 1px solid var(--border); color: var(--text-main); }
+.ask-table-row:first-child { border-top: 0; }
+.ask-table-row.head { font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-muted); }
+.ask-table-row.best { background: var(--surface-hover); font-weight: 500; }
+.ask-chips, .ask-followups, .ask-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-chips { margin-top: var(--space-3); }
+.ask-followups { justify-content: flex-end; margin-bottom: var(--space-2); }
+.ask-suggestions { margin-top: var(--space-3); }
+.ask-advisor .ask-chip {
+    display: inline-block; line-height: 1.35; font: inherit; font-size: 12px;
+    padding: 6px 11px; border: 1px solid var(--border-strong); border-radius: 99px;
+    background: transparent; color: var(--text-soft); cursor: pointer; text-align: left;
+}
+.ask-advisor .ask-chip:hover { border-color: var(--text-muted); color: var(--text-main); }
+.ask-chip .ico { width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; }
+.ask-actions { display: flex; gap: 6px; margin-top: var(--space-3); }
+.ask-advisor .ask-action {
+    flex: 1; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font: inherit; font-size: 12.5px; padding: 0 10px; cursor: pointer;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: transparent; color: var(--text-soft);
+}
+.ask-action .ico { width: 14px; height: 14px; }
+.ask-advisor .ask-action:hover { border-color: var(--text-muted); color: var(--text-main); }
+.ask-advisor .ask-action.primary { flex: 1.25; background: var(--primary); border-color: var(--primary); color: var(--primary-ink); font-weight: 600; }
+.ask-advisor .ask-action.primary:hover { background: var(--primary-hover); color: var(--primary-ink); }
+.ask-done { display: flex; align-items: center; gap: 6px; margin-top: var(--space-3); font-size: 12.5px; color: var(--wp-opportunity); }
+.ask-done .ico { width: 14px; height: 14px; }
+.ask-box {
+    display: flex; align-items: center; gap: 8px; margin-top: var(--space-3);
+    height: 46px; padding: 0 5px 0 16px; border: 1px solid var(--border-strong); border-radius: 23px; background: var(--surface);
+}
+.ask-box:focus-within { border-color: var(--text-muted); }
+.ask-box input[type="text"] {
+    flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; margin: 0; height: 100%;
+    font: inherit; font-size: 14px; color: var(--text-main); box-shadow: none; outline: none;
+}
+.ask-box input[type="text"]::placeholder { color: var(--text-muted); font-style: normal; }
+.ask-advisor .ask-send {
+    width: 36px; height: 36px; flex: none; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; padding: 0;
+}
+.ask-send .ico { width: 15px; height: 15px; }
+.ask-advisor .ask-send:hover { background: var(--primary-hover); }

@@ -44,6 +44,7 @@ const SCRIPTS = [
     "monthlyWealthPlanEngine.js",
     "intelligence.js",
     "advisorMemory.js",
+    "askAdvisor.js",
     "accounts.js",
     "goals.js",
     "transactions.js",
