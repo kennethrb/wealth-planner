@@ -61,6 +61,7 @@ test("every ? in the app opens a term that exists", () => {
         const source = fs.readFileSync(path.join(ROOT, file), "utf8").replace(/^\s*\/\/.*$/gm, "");
         for (const m of source.matchAll(/helpButton\("([^"$]+)"/g)) used.push([file, m[1]]);
         for (const m of source.matchAll(/showFeatureGuide\('([^'$]+)'\)/g)) used.push([file, m[1]]);
+        for (const m of source.matchAll(/tapLabel\([^,]+, "([^"$]+)"\)/g)) used.push([file, m[1]]);
     });
     assert.ok(used.length >= 15, `dynamic ? count ${used.length}`);
     used.forEach(([file, key]) =>
@@ -156,7 +157,7 @@ test("engine jargon is shown in plain words, stored text is not changed", async 
     assert.equal(sb.get("plainText(' Cash Flow Command Center ')"), "Cash Flow");
 });
 
-test("advisor numbers, opportunities and results each carry a ?", async () => {
+test("advisor numbers, opportunities and results each open their explanation", async () => {
     const sb = await open("idleCash");
     const hero = sb.elements.wealthAdvisor.innerHTML;
     ["moneyModes", "safeToSpend", "payCycle", "spareCash", "confidence"].forEach(key =>

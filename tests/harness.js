@@ -58,10 +58,13 @@ const SCRIPTS = [
     "bills.js",
     "dashboard.js",
     "opportunityCards.js",
+    "premium.js", "quickEntry.js",
     "setup.js",
     "guideTour.js",
     "receiptImage.js",
     "receipt.js",
+    "bankText.js",
+    "balanceCheck.js",
     "qa-utils.js",
     "app.js"
 ];

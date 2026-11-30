@@ -65,7 +65,7 @@ test("goal linked to a loan: remaining is what is still owed", async () => {
     const card = text(sb, "financialGoals");
     assert.match(card, /₱639,438 left to pay/);
     assert.match(card, /19% paid off/);
-    assert.doesNotMatch(card, /147,562 Remaining|81%/);
+    assert.doesNotMatch(card, /147,562 to go|81%/);
     // Goal portfolio total is what is left on the loan.
     assert.match(card, /GOAL PORTFOLIO ₱639,438/);
 });
@@ -101,9 +101,9 @@ test("savings and Tracked goals are unchanged", async () => {
     assert.equal(sb.get("getGoalCurrent(appData.goals[3])"), 20000);
     sb.run("loadGoals()");
     const card = text(sb, "financialGoals");
-    assert.match(card, /₱60,000 Remaining/);
+    assert.match(card, /₱60,000 to go/);
     assert.match(card, /40% Complete/);
-    assert.match(card, /₱45,000 Remaining/);
+    assert.match(card, /₱45,000 to go/);
     assert.match(card, /25% Complete/);
 });
 

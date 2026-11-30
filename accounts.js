@@ -145,36 +145,60 @@ function loadAccounts() {
         return;
     }
 
-    container.innerHTML = `
-        <div class="goals-container">
-            ${activeAccounts.map(account => {
-                const id = account.accountId || account.id;
-                const name = account.accountName || account.name || "Unnamed Account";
-                const balance = Number(
-                    account.currentBalance !== undefined ? account.currentBalance : (account.openingBalance || account.balance || 0)
-                );
-                const type = account.netWorthType || "Asset";
-                const rate = type === "Liability" ? getDebtRate(account) : null;
-                const rateText = rate && !rate.estimated ? ` · ${rate.label}` : "";
+    const renderRow = account => {
+        const id = account.accountId || account.id;
+        const name = account.accountName || account.name || "Unnamed Account";
+        const balance = Number(
+            account.currentBalance !== undefined ? account.currentBalance : (account.openingBalance || account.balance || 0)
+        );
+        const type = account.netWorthType || "Asset";
+        const rate = type === "Liability" ? getDebtRate(account) : null;
+        const rateText = rate && !rate.estimated ? ` · ${rate.label}` : "";
+        const owed = type === "Liability";
+        const badge = typeof renderBankBadge === "function"
+            ? renderBankBadge(account)
+            : `<span class="account-icon">${getAccountIcon(account)}</span>`;
 
-                return `
+        return `
                     <button type="button" class="goal-item account-row" id="account-card-${id}"
                         onclick="openAccountDetail('${id}')" aria-label="${escapeHtml(name)} details">
                         <div class="account-row-main">
-                            <span class="account-icon">${getAccountIcon(account)}</span>
+                            ${badge}
                             <div class="account-text">
                                 <div class="item-title">${escapeHtml(name)}</div>
                                 <div class="account-meta">
-                                    ${escapeHtml(account.type || account.assetClass || "")}${(account.type || account.assetClass) ? " · " : ""}${type}${escapeHtml(rateText)}
+                                    ${escapeHtml(account.type || account.assetClass || "")}${escapeHtml(rateText)}
                                 </div>
                             </div>
                             <span class="item-value">
-                                ${typeof formatCurrency === "function" ? formatCurrency(balance) : balance}
+                                ${owed && balance > 0 ? "−" : ""}${formatCurrencyWhole(balance)}
                             </span>
                             <span class="row-chevron">${icon("chevron-right")}</span>
                         </div>
                     </button>
                 `;
+    };
+
+    // Grouped like a bank app: Cash & bank, Savings &
+    // investments, Owed, each with its subtotal (premium.js).
+    const groups = typeof ACCOUNT_GROUPS !== "undefined" && typeof getAccountGroup === "function"
+        ? ACCOUNT_GROUPS
+            .map(group => ({ ...group, accounts: activeAccounts.filter(a => getAccountGroup(a) === group.key) }))
+            .filter(group => group.accounts.length)
+        : [{ key: "all", title: "", accounts: activeAccounts }];
+
+    container.innerHTML = `
+        <div class="goals-container account-groups">
+            ${groups.map(group => {
+                const subtotal = group.accounts.reduce((sum, a) => sum + Number(a.currentBalance || 0), 0);
+                return `
+                <div class="account-group">
+                    ${group.title ? `<div class="account-group-head">
+                        <span>${escapeHtml(group.title)}</span>
+                        <span class="money">${group.key === "owed" && subtotal > 0 ? "−" : ""}${formatCurrencyWhole(subtotal)}</span>
+                    </div>` : ""}
+                    ${group.accounts.map(renderRow).join("")}
+                </div>`;
             }).join("")}
         </div>
     `;

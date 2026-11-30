@@ -765,6 +765,16 @@ function suggestReceiptDetails(parsed) {
         }
     }
 
+    // 0a. A pasted bank text names the bank or wallet ("BDO",
+    //     "GCash"): the account with that name.
+    if (!result.accountId && parsed.sourceName && typeof findAccountForBankText === "function") {
+        const id = findAccountForBankText(parsed);
+        if (id && accountIds.includes(id)) {
+            result.accountId = id;
+            result.source.account = "text";
+        }
+    }
+
     // 0b. A store you saved from a receipt before: its name,
     //     category and account, as you chose them.
     const remembered = getRememberedStore(parsed.merchant);
@@ -1063,7 +1073,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function showReceiptStep(step) {
-    ["pick", "read", "review"].forEach(name => {
+    ["pick", "read", "paste", "review"].forEach(name => {
         const section = document.getElementById(`receiptStep-${name}`);
         if (section) section.hidden = name !== step;
     });
@@ -1072,9 +1082,32 @@ function showReceiptStep(step) {
         label.textContent = {
             pick: "Step 1 of 2 · Photo",
             read: "Step 1 of 2 · Reading",
+            paste: "Step 1 of 2 · Paste text",
             review: "Step 2 of 2 · Check and save"
         }[step];
     }
+}
+
+// The same modal reads a receipt photo or a pasted bank text
+// (bankText.js): the title and the start-over button follow.
+function setReceiptModalTitle(kind) {
+    const fromText = kind === "text";
+    const title = document.querySelector("#receiptModal .modal-header h2");
+    if (title) {
+        title.innerHTML = `${icon(fromText ? "clipboard-list" : "camera")} ${fromText ? "Paste a bank text" : "Scan Receipt"}`;
+    }
+    const again = document.getElementById("receiptStartOver");
+    if (again) {
+        again.innerHTML = `${icon(fromText ? "clipboard-list" : "camera")} ${fromText ? "Paste another text" : "Retake photo"}`;
+    }
+}
+
+function receiptStartOver() {
+    if (receiptState.fromText && typeof openBankTextFlow === "function") {
+        openBankTextFlow();
+        return;
+    }
+    resetReceiptForm();
 }
 
 function openReceiptModal() {
@@ -1102,6 +1135,8 @@ function resetReceiptForm() {
     receiptState.suggestion = null;
     receiptState.saving = false;
     receiptState.duplicate = false;
+    receiptState.fromText = false;
+    setReceiptModalTitle("receipt");
     revokeReceiptUrl("previewUrl");
     revokeReceiptUrl("cleanedUrl");
 
@@ -1328,6 +1363,7 @@ const RECEIPT_SOURCE_TAGS = {
     usual: { text: "Your usual", tone: "" },
     card: { text: "Same card", tone: "" },
     cardType: { text: "Credit card sale", tone: "" },
+    text: { text: "From your text", tone: "" },
     check: { text: "Check", tone: "check" },
     choose: { text: "Choose", tone: "check" },
     edited: { text: "", tone: "" }
@@ -1439,6 +1475,21 @@ function showReceiptReview(parsed, { skipped = false } = {}) {
 
 function describeReceiptRead(parsed, skipped, unsure = {}, suggestion = {}) {
     if (skipped) return "Enter the details from your receipt.";
+    if (parsed.fromText) {
+        if (parsed.moneyIn) {
+            return "This looks like money coming in, not a payment. To record it, close this and use Log income.";
+        }
+        if (!parsed.amount && !parsed.merchant) {
+            return "We couldn't find an amount or store in that text. Enter them below.";
+        }
+        const missing = [["amount", !parsed.amount], ["store", !parsed.merchant], ["date", !parsed.date]]
+            .filter(([, gone]) => gone).map(([name]) => name);
+        return missing.length
+            ? `Read from your text. Add the ${missing.join(" and ")}, then save.`
+            : (suggestion.categoryName
+                ? "Read from your text. Check it, then save."
+                : "Read from your text. Choose a category, then save.");
+    }
     if (!parsed.readAnything || (!parsed.amount && !parsed.merchant)) {
         return "We couldn't read this receipt. Enter the details below, or retake the photo flat and in good light.";
     }

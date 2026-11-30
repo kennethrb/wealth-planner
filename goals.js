@@ -410,70 +410,39 @@ function loadGoals() {
                         )} left to pay`
                         : `${formatCurrencyWhole(
                             remaining
-                        )} Remaining`;
+                        )} to go`;
 
                 }
 
                 return `
 
-                    <div class="commitment-card">
+                    <div class="commitment-card goal-card">
 
-                        <div class="commitment-top-row">
+                        ${typeof renderProgressRing === "function"
+                            ? renderProgressRing(progress, status === "FUNDED" || remaining <= 0 ? "opportunity" : (isDebtGoal ? "info" : "opportunity"))
+                            : ""}
 
-                            <div
-                                class="
-                                    commitment-badge
-                                    commitment-bill
-                                "
-                            >
-                                GOAL
+                        <div class="goal-card-text">
+                            <div class="goal-card-row">
+                                <div class="commitment-name">${escapeHtml(name)}</div>
+                                <div class="commitment-amount">${subtitle}</div>
                             </div>
-
-                            <button
-                                class="
-                                    commitment-menu-btn
-                                "
-                                aria-label="Goal options"
-                                onclick="
-                                    toggleGoalMenu(
-                                        '${goalId}'
-                                    )
-                                "
-                            >
-                                ${icon("ellipsis-vertical")}
-                            </button>
-
+                            ${(() => {
+                                if (typeof getGoalFinish !== "function" || status === "FUNDED" || status === "GRADUATED") {
+                                    return `<div class="commitment-due">${forecast}</div>`;
+                                }
+                                const finish = getGoalFinish(goal, remaining);
+                                return `<div class="commitment-due goal-finish tone-${finish.tone}"><span class="sr-only">${forecast}. </span>${escapeHtml(finish.text)}</div>`;
+                            })()}
                         </div>
 
-                        <div
-                            class="
-                                commitment-name
-                            "
+                        <button
+                            class="commitment-menu-btn"
+                            aria-label="Goal options"
+                            onclick="toggleGoalMenu('${goalId}')"
                         >
-                            ${escapeHtml(
-                                name
-                            )}
-                        </div>
-
-                        <div
-                            class="
-                                commitment-amount
-                            "
-                        >
-                            ${subtitle}
-                        </div>
-
-                        <div class="goal-progress-line" aria-hidden="true">
-                            <span style="width:${Math.min(Math.max(progress, 0), 100)}%"></span>
-                        </div>
-
-                        <div
-                            class="
-                                commitment-due
-                            "
-                        >
-                            ${forecast}
-                        </div>
+                            ${icon("ellipsis-vertical")}
+                        </button>
 
                         <div
                             id="goal-menu-${goalId}"

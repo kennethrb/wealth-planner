@@ -1505,7 +1505,7 @@ function renderAskHomeCard() {
         <div class="ask-home-head">
             <span class="ask-home-mark">${icon("sparkles")}</span>
             <div>
-                <h2 class="ask-home-title">Ask your advisor${helpButton("askAdvisor", { inline: true })}</h2>
+                <h2 class="ask-home-title">${tapLabel("Ask your advisor", "askAdvisor")}</h2>
                 <p class="ask-home-sub">Answers from your own numbers, in seconds.</p>
             </div>
         </div>

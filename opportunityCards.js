@@ -144,7 +144,7 @@ function renderOpportunityCard(opportunity) {
     return `<article class="card opp-card tone-border-${look.tone}">
         <div class="opp-kind tone-${look.tone}">
             ${icon(look.iconName, "ico-sm")}
-            <span>${look.label}</span>${look.guide ? helpButton(look.guide, { inline: true }) : ""}
+            <span>${look.guide ? tapLabel(look.label, look.guide) : look.label}</span>
             <span class="opp-priority">${PRIORITY_LABELS[opportunity.priority] || ""}</span>
         </div>
         <div class="opp-title" role="heading" aria-level="3">${escapeHtml(opportunity.title)}</div>
@@ -155,7 +155,7 @@ function renderOpportunityCard(opportunity) {
 }
 
 function renderWaitingForReserve() {
-    return `<div class="opp-section-head"><span>Waiting for your reserve</span>${helpButton("paused", { inline: true })}</div>
+    return `<div class="opp-section-head"><span>${tapLabel("Waiting for your reserve", "paused")}</span></div>
         ${getOpportunitiesWaitingForReserve().map(label => `<div class="opp-held">
             ${icon("lock", "ico-sm")}<span>${label}</span><b>Paused</b>
         </div>`).join("")}
@@ -197,9 +197,8 @@ function renderOpportunityCards() {
 
     container.innerHTML = `<div class="opp-list">
         ${opportunities.length ? `<div class="opp-section-head">
-            <span>Opportunities</span>
+            <span>${tapLabel("Opportunities", "opportunities")}</span>
             <span class="opp-count">${opportunities.length}</span>
-            ${helpButton("opportunities", { inline: true })}
         </div>
         ${opportunities.map(renderOpportunityCard).join("")}` : ""}
         ${hasGap ? renderWaitingForReserve() : ""}

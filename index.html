@@ -90,8 +90,12 @@
         <div class="skeleton-row"><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span></div>
       </div>
     </div>
+    <!-- Net worth trend and "your advice is paying off" (premium.js) -->
+    <div id="homeSummary" class="home-summary"></div>
     <!-- Ask your advisor: its own card right under the advice (askAdvisor.js) -->
     <div id="askAdvisorCard"></div>
+    <!-- Monthly 2-minute balance check, when due (balanceCheck.js) -->
+    <div id="balanceCheckCard"></div>
     <!-- Shortcuts to what people do most, under the advice -->
     <nav class="quick-actions" aria-label="Quick actions">
       <button type="button" class="quick-action" onclick="quickAddExpense()"><span class="quick-action-icon"><span class="ico-wrap" data-icon="receipt-text"></span></span><span>Add expense</span></button>
@@ -108,6 +112,8 @@
 
   <!-- ② This month's plan, then open recommendations and results -->
   <section id="planWorkspace" class="section" data-tab="plan">
+    <!-- This month's review: what your money did (premium.js) -->
+    <div id="planReviewCard"></div>
     <div id="monthlyWealthPlan">
       <div class="card skeleton-card" aria-busy="true" aria-label="Loading this month's plan">
         <span class="skeleton" style="width:45%;height:22px"></span>
@@ -278,6 +284,9 @@
       </div>
     
     
+      <!-- Spent this month, by category (premium.js) -->
+      <div id="activitySummary"></div>
+
       <div class="activity-toolbar">
       
           <input
@@ -306,7 +315,7 @@
       
           <button class="activity-chip"
               onclick="setTransactionFilter(event,'Expense')">
-              Expense
+              Spending
           </button>
       
           <button class="activity-chip"
@@ -321,7 +330,7 @@
       
           <button class="activity-chip"
               onclick="setTransactionFilter(event,'Transfer')">
-              Transfer
+              Moves
           </button>
       
       </div>
@@ -357,6 +366,10 @@
     <hr class="divider">
 
     <div id="accounts"></div>
+    <!-- Monthly balance check: type the real balances (balanceCheck.js) -->
+    <button type="button" class="btn-secondary balance-check-link" onclick="openBalanceCheck()">
+        <span class="ico-wrap" data-icon="calendar-check"></span> Check balances
+    </button>
   </div>
 
   <!-- 🎯 GOALS CARD -->
@@ -376,7 +389,7 @@
 
       <footer class="app-footer">
       
-        Wealth Planner • Personal Wealth OS
+        Wealth Planner · Your money, one clear next step
       
       </footer>
 
@@ -732,6 +745,8 @@
           <label for="txDetails">Details</label>
           <input type="text"
                  id="txDetails">
+          <!-- Last places paid, one tap fills name, category and account -->
+          <div id="txRecentPlaces" class="recent-places" hidden></div>
         </div>
   
         <div class="form-group">
@@ -925,6 +940,29 @@
             <button type="button" class="receipt-link" onclick="skipReceiptReading()">Enter it myself instead</button>
         </section>
 
+        <!-- 1c. Paste a bank text (bankText.js) -->
+        <section id="receiptStep-paste" class="receipt-step" hidden>
+            <div class="bank-text-intro">
+                <strong>Paste the text your bank or e-wallet sent</strong>
+                <span>Copy the SMS or notification for the payment (BDO, BPI, Metrobank, GCash, Maya and others), then paste it here.</span>
+            </div>
+            <label for="bankTextInput" class="sr-only">Bank text</label>
+            <textarea id="bankTextInput" class="bank-text-input" rows="4"
+                placeholder="BDO: Your card ending 4821 was used for PHP1,250.00 at SHELL C5 LIBIS on 11/30/26."></textarea>
+            <div class="receipt-pick-buttons">
+                <button type="button" class="btn-secondary receipt-pick-btn" onclick="pasteBankTextFromClipboard()">
+                    <span class="ico-wrap" data-icon="clipboard-list"></span> Paste
+                </button>
+                <button type="button" class="btn-primary receipt-pick-btn" onclick="readBankTextInput()">
+                    <span class="ico-wrap" data-icon="wand-sparkles"></span> Fill it in
+                </button>
+            </div>
+            <p class="receipt-privacy">
+                <span class="ico-wrap" data-icon="lock"></span>
+                Read on your phone. No bank login, and the text isn't saved.
+            </p>
+        </section>
+
         <!-- 2. Check and save -->
         <section id="receiptStep-review" class="receipt-step" hidden>
             <div class="receipt-review-head">
@@ -977,7 +1015,7 @@
 
                 <div class="receipt-save-container">
                     <button type="button" id="receiptSaveBtn" class="btn-primary" onclick="saveReceiptExpense()">Save expense</button>
-                    <button type="button" class="btn-secondary receipt-retake" onclick="resetReceiptForm()">
+                    <button type="button" class="btn-secondary receipt-retake" id="receiptStartOver" onclick="receiptStartOver()">
                         <span class="ico-wrap" data-icon="camera"></span> Retake photo
                     </button>
                 </div>
@@ -1069,6 +1107,28 @@
 
             </button>
 
+            <button
+                class="activity-choice-btn"
+                onclick="openBankTextFlow()">
+
+                <div class="activity-icon">
+                    <span class="ico-wrap" data-icon="clipboard-list"></span>
+                </div>
+
+                <div class="activity-content">
+
+                    <div class="activity-title">
+                        Paste a Bank Text
+                    </div>
+
+                    <div class="activity-subtitle">
+                        We fill it in from your SMS
+                    </div>
+
+                </div>
+
+            </button>
+
         </div>
 
     </div>
@@ -1076,6 +1136,16 @@
 </div>
   
   <!-- Detail sheet: one account, bill or activity as label and value rows -->
+  <div id="quickEntrySheet" class="modal-overlay sheet-overlay quick-entry-overlay" onclick="if (event.target === this) closeQuickEntry()">
+    <div class="modal-card sheet-card quick-entry-card" role="dialog" aria-modal="true" aria-labelledby="quickEntryTitle">
+      <div class="modal-header sheet-header">
+        <h2 id="quickEntryTitle">Add expense</h2>
+        <button type="button" class="modal-close" onclick="closeQuickEntry()" aria-label="Close"><span class="ico-wrap" data-icon="x"></span></button>
+      </div>
+      <div id="quickEntryBody"></div>
+    </div>
+  </div>
+
   <div id="detailSheet" class="modal-overlay sheet-overlay" onclick="if (event.target === this) closeDetailSheet()">
     <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="detailSheetTitle">
       <div class="modal-header sheet-header">
@@ -1202,6 +1272,8 @@
   <script src="bills.js"></script>
   <script src="dashboard.js"></script>
   <script src="opportunityCards.js"></script>
+  <script src="premium.js"></script>
+  <script src="quickEntry.js"></script>
   <script src="settings.js"></script>
   <script src="setup.js"></script>
   <script src="guideTour.js"></script>
@@ -1211,6 +1283,8 @@
   <!-- UI: -->  
   <script src="receiptImage.js"></script>
   <script src="receipt.js"></script>
+  <script src="bankText.js"></script>
+  <script src="balanceCheck.js"></script>
   <!-- Application Bootstrap: -->  
   <script src="app.js"></script>
 </body>

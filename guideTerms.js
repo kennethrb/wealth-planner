@@ -1010,6 +1010,8 @@ function getGuideTerm(key) {
 // matched by their exact text, so they keep their wording there.
 // These plain versions are swapped in only when shown.
 const PLAIN_WORDING = {
+    "Can be completed immediately": "Your spare cash finishes this goal today.",
+    "Highest progress toward completion": "It's the goal closest to done.",
     "Deploy Available Capital": "Put your spare cash to work",
     "Protected capital is available for wealth acceleration.": "Your bills and emergency cushion are covered, so your spare cash can go to goals, debt or investing.",
     "Increase Protection Reserve": "Build your emergency cushion",

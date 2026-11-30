@@ -85,14 +85,6 @@ function loadAssetAllocationAdvisor() {
 
 async function loadNetWorth() {
 
-    console.log("NETWORTH ACCOUNTS");
-    console.table(
-        appData.accounts.map(a => ({
-            name: a.accountName,
-            type: a.netWorthType,
-            balance: a.currentBalance
-        }))
-    );
     let assets = 0,
         liabilities = 0;
     appData.accounts.forEach(account => {
@@ -101,36 +93,13 @@ async function loadNetWorth() {
         if (account.netWorthType === "Liability") liabilities += balance;
     });
     const netWorth = assets - liabilities;
-    const isNegative = netWorth < 0;
 
-        
-    console.log({
-        assets,
-        liabilities,
-        netWorth
-    });
-
-    
-    // Net worth sits below the advisor's decisions (UI DNA:
-    // decision first, metric underneath). The eye hides every
-    // amount in the app, like a banking app's balance card.
-    document.getElementById("networth").innerHTML = `
-    <div class="networth-strip ${isNegative ? 'negative' : 'positive'}">
-      <div class="networth-strip-top">
-        <span class="networth-strip-label">Net Worth${helpButton("netWorth", { inline: true })}</span>
-        <span class="networth-strip-tools">
-          <button type="button" class="balance-toggle" data-balance-toggle onclick="toggleBalances()" aria-pressed="false" aria-label="Hide balances">
-            <span class="balance-toggle-icon">${icon("eye")}</span><span class="balance-toggle-label">Hide</span>
-          </button>
-        </span>
-      </div>
-      <div class="networth-strip-value">${formatCurrency(netWorth)}</div>
-      <div class="networth-details">
-        <span>Assets <strong>${formatCurrency(assets)}</strong></span>
-        <span>Owed <strong>${formatCurrency(liabilities)}</strong></span>
-      </div>
-    </div>
-  `;
+    // Big number, change over the chosen range and the chart
+    // (premium.js). The eye hides every amount in the app.
+    document.getElementById("networth").innerHTML =
+        typeof renderNetWorthHero === "function"
+            ? renderNetWorthHero(netWorth, assets, liabilities)
+            : `<div class="networth-strip-value">${formatCurrencyWhole(netWorth)}</div>`;
     if (typeof updateBalanceToggles === "function") updateBalanceToggles();
 }
 
@@ -208,12 +177,193 @@ function renderAdvisorDecisionNote(headline) {
     </div>`;
 }
 
+// ---------- Do it now ----------
+// The advice gets a button that does it: the transfer is filled
+// in (amount, from, to) and only needs a tap on Save. Saving it
+// marks the advice Done. Advice with nothing to fill in (save
+// more, wait) has no button.
+
+// The account most Savings moves came from in the last 90 days,
+// else the biggest everyday account (not protected, not owed).
+function getUsualFundingAccountId() {
+    const accounts = (appData.accounts || []).filter(a => a.active !== false);
+    const since = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    const counts = {};
+    (appData.transactions || []).forEach(tx => {
+        const type = tx.budgetType || tx["Budget Type"];
+        if (type !== "Savings") return;
+        const time = typeof getActivityTime === "function" ? getActivityTime(tx) : Date.parse(tx.Date);
+        if (time < since) return;
+        const id = tx.accountId || tx["Account ID"];
+        if (id) counts[id] = (counts[id] || 0) + 1;
+    });
+    const usual = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    if (usual && accounts.some(a => a.accountId === usual)) return usual;
+    const everyday = accounts
+        .filter(a => a.netWorthType !== "Liability" && a.protected !== true)
+        .sort((a, b) => Number(b.currentBalance || 0) - Number(a.currentBalance || 0))[0];
+    return everyday ? everyday.accountId : "";
+}
+
+// What the button does for this headline, or null.
+function getAdviceAction(headline) {
+    const title = String(headline || "").trim();
+    const goalPlan = window.qaGoalFundingOptimizer;
+
+    // "Fund Japan Trip with ₱15,500": move the money to the goal.
+    if (goalPlan && goalPlan.priorityAction === title && goalPlan.suggestedFunding > 0) {
+        const goal = (appData.goals || []).find(g => g.goal === goalPlan.goal);
+        if (!goal) return null;
+        const amount = Math.round(Number(goalPlan.suggestedFunding) * 100) / 100;
+        const account = typeof getGoalLinkedAccount === "function" ? getGoalLinkedAccount(goal) : null;
+        if (account && account.netWorthType !== "Liability") {
+            return {
+                kind: "move",
+                label: `Move ${formatCurrencyWhole(amount)} now`,
+                budgetType: "Savings",
+                amount,
+                details: `${goal.goal} goal`,
+                fromAccountId: getUsualFundingAccountId(),
+                toAccountId: account.accountId
+            };
+        }
+        if (account) {
+            return {
+                kind: "move",
+                label: `Pay ${formatCurrencyWhole(amount)} now`,
+                budgetType: "Debt",
+                amount,
+                details: `${goal.goal} payment`,
+                fromAccountId: getUsualFundingAccountId(),
+                toAccountId: account.accountId
+            };
+        }
+        // A Tracked goal has no account: update what's saved.
+        return { kind: "goal", label: `Update ${goal.goal}`, goalId: goal.goalId };
+    }
+
+    // Below the emergency target: top up the emergency account.
+    if (title === "Build Emergency Reserve") {
+        const reserveGoal = (appData.goals || []).find(g =>
+            String(g.protectionRole || "").toUpperCase() === "EMERGENCY" && g.goalAccountId);
+        const toAccountId = reserveGoal?.goalAccountId ||
+            (appData.accounts || []).find(a => a.protected === true && a.netWorthType !== "Liability")?.accountId;
+        if (!toAccountId) return null;
+        return {
+            kind: "move",
+            label: "Add to your emergency fund",
+            budgetType: "Savings",
+            amount: 0,
+            details: "Emergency fund top-up",
+            fromAccountId: getUsualFundingAccountId(),
+            toAccountId
+        };
+    }
+
+    // Spare cash to put to work: show where it can go.
+    if (title === "Deploy Available Capital" && document.getElementById("advisorOpportunities")?.children.length) {
+        return { kind: "scroll", label: "See where it can go", target: "advisorOpportunities" };
+    }
+
+    return null;
+}
+
+// The advice record that saving the filled-in transfer marks Done.
+let pendingAdviceRecordId = null;
+
+function runAdviceAction(recordId) {
+    const advisor = window.qaWealthBrief;
+    const action = advisor ? getAdviceAction(advisor.headline) : null;
+    if (!action) return;
+    if (action.kind === "scroll") {
+        scrollToCardStart(action.target, 24);
+        return;
+    }
+    if (action.kind === "goal") {
+        if (typeof openGoalModal === "function") openGoalModal();
+        if (typeof editGoal === "function") editGoal(action.goalId);
+        return;
+    }
+    openPrefilledActivity(action);
+    pendingAdviceRecordId = recordId || null;
+}
+
+function renderAdviceActionButton(record, headline) {
+    const action = getAdviceAction(headline);
+    if (!action) return "";
+    const id = record ? escapeHtml(record.recommendationId) : "";
+    return `<button type="button" class="btn-primary advice-do-it" onclick="runAdviceAction('${id}')">
+        ${icon(action.kind === "scroll" ? "arrow-down" : "arrow-right")}<span>${escapeHtml(action.label)}</span>
+    </button>`;
+}
+
+// The advice as one sentence you can act on: "Fund Japan Trip
+// with ₱15,500.00" reads "Move ₱15,500 to your Japan Trip". The
+// stored headline stays as it is (Advisor Memory matches it).
+function getAdviceTitle(headline) {
+    const action = getAdviceAction(headline);
+    const goalPlan = window.qaGoalFundingOptimizer;
+    if (action && action.kind === "move" && goalPlan && goalPlan.priorityAction === String(headline || "").trim()) {
+        const verb = action.budgetType === "Debt" ? "Pay" : "Move";
+        const to = action.budgetType === "Debt" ? "toward" : "to your";
+        return `${verb} ${formatCurrencyWhole(action.amount)} ${to} ${goalPlan.goal}`;
+    }
+    return wholePesoText(plainText(headline));
+}
+
+// Why, in pesos, for a goal the spare cash can finish: how much
+// sooner, and what the monthly amount is free for afterwards.
+function getAdviceReason(headline) {
+    const goalPlan = window.qaGoalFundingOptimizer;
+    if (!goalPlan || goalPlan.priorityAction !== String(headline || "").trim()) return "";
+    const goal = (appData.goals || []).find(g => g.goal === goalPlan.goal);
+    if (!goal) return "";
+    const monthly = Number(goal.monthlyContribution || 0);
+    if (!goalPlan.completable) {
+        return `It's the goal closest to done. This brings it ${formatCurrencyWhole(goalPlan.suggestedFunding)} nearer.`;
+    }
+    if (monthly <= 0) return "That finishes the goal today with spare cash you already have.";
+    const months = Math.ceil(Number(goalPlan.remaining || 0) / monthly);
+    const early = months > 1 ? `, about ${months} months early,` : "";
+    return `That finishes the goal today${early} and frees ${formatCurrencyWhole(monthly)} a month for your other goals.`;
+}
+
+// Under the advice: the Do-it button, then Why this? and Later,
+// then a quiet "Already done · Skip". Advice with nothing to fill
+// in keeps Done / Later / Skip.
+function renderAdviceButtons(record, headline) {
+    const note = renderAdvisorDecisionNote(headline);
+    if (!record && note) return note;
+    const action = getAdviceAction(headline);
+    if (!action) return renderAdvisorDecisionButtons(record, headline);
+    const id = record ? escapeHtml(record.recommendationId) : "";
+    return `${renderAdviceActionButton(record, headline)}
+        <div class="advice-secondary">
+            <button type="button" class="advisor-decision" onclick="openAdviceWhy()">${icon("info", "ico-sm")} Why this?</button>
+            ${record ? `<button type="button" class="advisor-decision" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">${icon("clock", "ico-sm")} Later</button>` : ""}
+        </div>
+        ${record ? `<div class="advice-quiet">
+            <button type="button" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">Already done</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.IGNORED)">Skip</button>
+        </div>` : ""}`;
+}
+
+function openAdviceWhy() {
+    const fold = document.querySelector("#wealthAdvisor details.fold");
+    if (!fold) return;
+    fold.open = true;
+    fold.scrollIntoView?.({ behavior: "smooth", block: "start" });
+}
+
 function renderAdvisorDecisionButtons(record, headline) {
     if (!record) return renderAdvisorDecisionNote(headline);
     const id = escapeHtml(record.recommendationId);
-    return `<div class="advisor-decision-buttons">
-        <button class="advisor-decision primary"
-            onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">${icon("check")} Done</button>
+    const hasAction = !!getAdviceAction(headline);
+    // With a Do-it button above, Done is a quiet "I already did it".
+    return `<div class="advisor-decision-buttons${hasAction ? " has-action" : ""}">
+        <button class="advisor-decision${hasAction ? "" : " primary"}"
+            onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">${icon("check")} ${hasAction ? "Already done" : "Done"}</button>
         <button class="advisor-decision"
             onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">Later</button>
         <button class="advisor-decision"
@@ -329,42 +479,25 @@ function loadAdvisorDashboard() {
     container.innerHTML = `<div class="card wealth-advisor-premium advisor-hero">
         <div class="card-header">
             <span class="advisor-mode advisor-mode-${getAdvisorModeTone(mode)}">
-                ● ${escapeHtml(plainMode(mode))}${advisor.advisorObjective ? ` · ${escapeHtml(plainText(advisor.advisorObjective))}` : ""}
+                ${escapeHtml(plainMode(mode))}${advisor.advisorObjective ? ` · ${escapeHtml(plainText(advisor.advisorObjective))}` : ""}
             </span>
             ${helpButton("moneyModes")}
         </div>
         <div class="advisor-hero-label"> Do this next </div>
-        <div class="advisor-hero-title"> ${escapeHtml(wholePesoText(plainText(advisor.headline)))} </div>
-        <div class="advisor-hero-why"> ${plainText(narrative.reason || advisor.advisorReason || "")} </div>
-
-        <div class="advisor-kpis">
-            <div class="advisor-kpi">
-                <div class="advisor-kpi-label">${labelWithHelp("Safe to Spend", "safeToSpend")}</div>
-                <div class="advisor-kpi-value tone-info"> ${formatCurrencyWhole(executiveBrief.safeToSpend)} </div>
-                <div class="advisor-kpi-note"> until payday </div>
-            </div>
-            <div class="advisor-kpi">
-                <div class="advisor-kpi-label">${labelWithHelp("Payday", "payCycle")}</div>
-                <div class="advisor-kpi-value tone-info"> ${formatPayday(cycle.nextPayday)} </div>
-                <div class="advisor-kpi-note"> ${cycle.daysRemaining} days left </div>
-            </div>
-            <div class="advisor-kpi">
-                <div class="advisor-kpi-label">${labelWithHelp(third.label, third.label === "Reserve Gap" ? "reserveGap" : "spareCash")}</div>
-                <div class="advisor-kpi-value tone-${third.tone}"> ${third.value} </div>
-                <div class="advisor-kpi-note"> ${third.note} </div>
-            </div>
-        </div>
+        <div class="advisor-hero-title"> ${escapeHtml(getAdviceTitle(advisor.headline))} </div>
+        <div class="advisor-hero-why"> ${escapeHtml(getAdviceReason(advisor.headline) || plainText(narrative.reason || advisor.advisorReason || ""))} </div>
 
         ${typeof renderHeadlineReserveProgress === "function" ? renderHeadlineReserveProgress() : ""}
 
-        ${renderAdvisorDecisionButtons(record, advisor.headline)}
+        ${renderAdviceButtons(record, advisor.headline)}
 
         ${renderFold(
             "advisorWhy",
-            `<span>${labelWithHelp(`Why, impact and risk · confidence ${executiveBrief.confidence}%`, "confidence")}</span>`,
+            `<span>Why this · ${tapLabel(`${executiveBrief.confidence}% sure`, "confidence")}</span>`,
             renderAdvisorDetails(advisor, executiveBrief)
         )}
-    </div>`;
+    </div>
+    ${typeof renderSafeToSpendCard === "function" ? renderSafeToSpendCard(executiveBrief, cycle, third) : ""}`;
 
     // Ask your advisor: its own card under the advice on Home,
     // and the chat sheet the Ask button opens on every tab.

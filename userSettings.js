@@ -38,7 +38,8 @@ const USER_SETTINGS = {
     theme: "wpTheme",
     hideBalances: "wpHideBalances",
     hideOnOpen: "wpHideOnOpen",
-    displayName: "wpDisplayName"
+    displayName: "wpDisplayName",
+    balanceCheck: "wpBalanceCheck"
 };
 
 function userSettingStorageName(name) {

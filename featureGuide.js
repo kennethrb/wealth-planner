@@ -34,6 +34,17 @@ function labelWithHelp(text, key) {
     return `${lead}<span class="help-glue">${escapeHtml(last)} ${helpButton(key, { inline: true })}</span>`;
 }
 
+// A label that is itself the way to its explanation: tap the
+// words (dotted underline), no extra "?". Used for figures and
+// tags (Safe to Spend, Worked, Debt reduction) so a screen isn't
+// covered in question marks. Forms and card titles keep the ?.
+function tapLabel(text, key) {
+    const term = getGuideTerm(key);
+    const label = escapeHtml(String(text == null ? "" : text).trim());
+    if (!term) return label;
+    return `<button type="button" class="term-link" aria-haspopup="dialog" title="What is ${escapeHtml(term.title)}?" onclick="event.preventDefault(); event.stopPropagation(); showFeatureGuide('${key}')">${label}</button>`;
+}
+
 // Static markup marks a heading, form label or Details row with
 // data-guide="key"; a small ? is added beside its text.
 function hydrateGuideButtons(root) {
