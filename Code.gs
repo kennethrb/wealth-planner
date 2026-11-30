@@ -1089,9 +1089,7 @@ function ensureAccountIconColumn(sheet) {
 
 function cleanAccountIcon(value) {
   const text = String(value || "").trim();
-  if (text === "plain") return text;
-  if (/^icon:[a-z-]{1,30}$/.test(text)) return text;
-  if (/^initials:.{1,4}$/.test(text)) return text;
+  if (/^(plain|auto|icon:[a-z-]{1,30}|initials:[^|]{1,4})(\|[a-z]{1,12})?$/.test(text)) return text;
   return "";
 }
 

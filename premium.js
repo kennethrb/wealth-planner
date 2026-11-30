@@ -641,11 +641,15 @@ function renderBankBadge(account) {
     const choice = typeof getAccountIconChoice === "function"
         ? getAccountIconChoice(account)
         : { kind: "auto" };
+    const tone = choice.color && typeof getAccountIconColorStyle === "function"
+        ? getAccountIconColorStyle(choice)
+        : "";
+    const toned = tone ? " bank-badge-toned" : "";
     if (choice.kind === "icon") {
-        return `<span class="bank-badge bank-badge-plain bank-badge-icon" aria-hidden="true">${icon(choice.value)}</span>`;
+        return `<span class="bank-badge bank-badge-plain bank-badge-icon${toned}"${tone} aria-hidden="true">${icon(choice.value)}</span>`;
     }
     if (choice.kind === "plain") {
-        return `<span class="bank-badge bank-badge-plain bank-badge-icon" aria-hidden="true">${getAccountIcon(account)}</span>`;
+        return `<span class="bank-badge bank-badge-plain bank-badge-icon${toned}"${tone} aria-hidden="true">${getAccountIcon(account)}</span>`;
     }
     // Cards and loans keep their bank's initials, with a small
     // card or house mark in the corner.
@@ -653,7 +657,7 @@ function renderBankBadge(account) {
     const tag = account.netWorthType === "Liability"
         ? `<span class="bank-badge-tag">${getAccountIcon(account)}</span>`
         : "";
-    return `<span class="bank-badge bank-badge-plain${text.length > 3 ? " bank-badge-long" : ""}" aria-hidden="true">${escapeHtml(text)}${tag}</span>`;
+    return `<span class="bank-badge bank-badge-plain${text.length > 3 ? " bank-badge-long" : ""}${toned}"${tone} aria-hidden="true">${escapeHtml(text)}${tag}</span>`;
 }
 
 function getAccountGroup(account) {

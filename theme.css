@@ -4539,3 +4539,26 @@ button.card.review-card {
 }
 .account-icon-grid button .ico { width: 18px; height: 18px; }
 .account-icon-grid button.on { border: 1.5px solid var(--text-main); color: var(--text-main); }
+.bank-badge-toned {
+    background: color-mix(in srgb, var(--badge-tone) 16%, transparent);
+    border-color: color-mix(in srgb, var(--badge-tone) 55%, transparent);
+    color: color-mix(in srgb, var(--badge-tone) 80%, var(--text-main));
+}
+.account-icon-colors { display: grid; grid-template-columns: repeat(9, minmax(0, 32px)); justify-content: space-between; gap: 6px; margin: var(--space-3) 0 var(--space-2); }
+.account-icon-colors button,
+.account-icon-colors button:hover {
+    width: 100%;
+    aspect-ratio: 1;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--badge-tone) 60%, transparent);
+    background: color-mix(in srgb, var(--badge-tone) 45%, transparent);
+}
+.account-icon-colors button.none,
+.account-icon-colors button.none:hover {
+    border: 1px solid var(--border-strong);
+    background: linear-gradient(135deg, transparent 46%, var(--border-strong) 46%, var(--border-strong) 54%, transparent 54%);
+}
+.account-icon-colors button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-main); }
+.account-icon-color-label { display: block; margin-top: var(--space-4); }

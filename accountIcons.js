@@ -22,6 +22,20 @@ const ACCOUNT_ICON_CHOICES = [
     "graduation-cap", "plane", "hand-coins", "target", "star", "tag"
 ];
 
+// Optional badge colours: muted tones picked to sit with the
+// Private Banking look in light and dark. Kept clear of the
+// governance colours (opportunity green, risk red, attention gold).
+const ACCOUNT_ICON_COLORS = {
+    slate: { label: "Slate", hex: "#7a8597" },
+    navy: { label: "Navy", hex: "#5a78b5" },
+    teal: { label: "Teal", hex: "#3f8f8a" },
+    olive: { label: "Olive", hex: "#848a4a" },
+    sand: { label: "Sand", hex: "#a8865a" },
+    clay: { label: "Clay", hex: "#b06a52" },
+    rose: { label: "Rose", hex: "#b0647d" },
+    plum: { label: "Plum", hex: "#8466ad" }
+};
+
 const ACCOUNT_ICON_STORE = "accountIcons";
 
 function readAccountIconStore() {
@@ -31,19 +45,24 @@ function readAccountIconStore() {
     return store && typeof store === "object" ? store : {};
 }
 
-// Turns a saved value into { kind, value }; anything unknown is automatic.
+// Turns a saved value ("icon:plane|teal") into { kind, value, color };
+// anything unknown is automatic with no colour.
 function parseAccountIcon(raw) {
-    const text = String(raw || "").trim();
-    if (text === "plain") return { kind: "plain", value: "" };
+    const full = String(raw || "").trim();
+    const bar = full.lastIndexOf("|");
+    const text = bar >= 0 ? full.slice(0, bar) : full;
+    const colorName = bar >= 0 ? full.slice(bar + 1) : "";
+    const color = ACCOUNT_ICON_COLORS[colorName] ? colorName : "";
+    if (text === "plain") return { kind: "plain", value: "", color };
     if (text.startsWith("icon:")) {
         const name = text.slice(5);
-        if (ACCOUNT_ICON_CHOICES.includes(name)) return { kind: "icon", value: name };
+        if (ACCOUNT_ICON_CHOICES.includes(name)) return { kind: "icon", value: name, color };
     }
     if (text.startsWith("initials:")) {
         const letters = cleanAccountInitials(text.slice(9));
-        if (letters) return { kind: "initials", value: letters };
+        if (letters) return { kind: "initials", value: letters, color };
     }
-    return { kind: "auto", value: "" };
+    return { kind: "auto", value: "", color };
 }
 
 function cleanAccountInitials(text) {
@@ -51,11 +70,20 @@ function cleanAccountInitials(text) {
 }
 
 function formatAccountIcon(choice) {
-    if (!choice || choice.kind === "auto") return "";
-    if (choice.kind === "plain") return "plain";
-    if (choice.kind === "icon") return `icon:${choice.value}`;
-    const letters = cleanAccountInitials(choice.value);
-    return letters ? `initials:${letters}` : "";
+    if (!choice) return "";
+    const color = ACCOUNT_ICON_COLORS[choice.color] ? choice.color : "";
+    let base = "";
+    if (choice.kind === "plain") base = "plain";
+    else if (choice.kind === "icon") base = `icon:${choice.value}`;
+    else if (choice.kind === "initials" && cleanAccountInitials(choice.value)) base = `initials:${cleanAccountInitials(choice.value)}`;
+    if (!color) return base;
+    return `${base || "auto"}|${color}`;
+}
+
+// Inline style for a coloured badge: a soft tint with the mark in the colour.
+function getAccountIconColorStyle(choice) {
+    const color = choice && ACCOUNT_ICON_COLORS[choice.color];
+    return color ? ` style="--badge-tone:${color.hex}"` : "";
 }
 
 // The Sheet's choice wins once the Sheet has an Icon column
@@ -89,27 +117,34 @@ function setAccountIconForm(account) {
 }
 
 function setAccountIconKind(kind) {
+    const color = accountIconDraft.color || "";
     if (kind === "icon" && accountIconDraft.kind !== "icon") {
-        accountIconDraft = { kind: "icon", value: ACCOUNT_ICON_CHOICES[0] };
+        accountIconDraft = { kind: "icon", value: ACCOUNT_ICON_CHOICES[0], color };
     } else if (kind === "initials" && accountIconDraft.kind !== "initials") {
         // Blank initials = automatic ones from the account name.
-        accountIconDraft = { kind: "auto", value: "" };
+        accountIconDraft = { kind: "auto", value: "", color };
     } else if (kind === "plain") {
-        accountIconDraft = { kind: "plain", value: "" };
+        accountIconDraft = { kind: "plain", value: "", color };
     }
     renderAccountIconPicker();
 }
 
 function setAccountIconName(name) {
     if (!ACCOUNT_ICON_CHOICES.includes(name)) return;
-    accountIconDraft = { kind: "icon", value: name };
+    accountIconDraft = { kind: "icon", value: name, color: accountIconDraft.color || "" };
     renderAccountIconPicker();
 }
 
 function setAccountIconInitials(text) {
     const letters = cleanAccountInitials(text);
-    accountIconDraft = letters ? { kind: "initials", value: letters } : { kind: "auto", value: "" };
+    const color = accountIconDraft.color || "";
+    accountIconDraft = letters ? { kind: "initials", value: letters, color } : { kind: "auto", value: "", color };
     renderAccountIconPreview();
+}
+
+function setAccountIconColor(name) {
+    accountIconDraft = { ...accountIconDraft, color: ACCOUNT_ICON_COLORS[name] ? name : "" };
+    renderAccountIconPicker();
 }
 
 function getAccountIconFormAccount() {
@@ -161,6 +196,16 @@ function renderAccountIconPicker() {
                     onclick="setAccountIconName('${name}')">${icon(name)}</button>`).join("")}
             </div>` : ""}
         <p class="form-help">${kind === "initials" ? "Up to 4 letters. Leave blank to use the bank's initials, like BPI or MB." : kind === "plain" ? "The plain icon for this kind of account." : "Pick the icon this account shows."}</p>
+        <label class="account-icon-color-label">Colour</label>
+        <div class="account-icon-colors" role="radiogroup" aria-label="Colour">
+            <button type="button" role="radio" aria-checked="${!accountIconDraft.color ? "true" : "false"}"
+                aria-label="No colour" title="No colour" class="none ${!accountIconDraft.color ? "on" : ""}"
+                onclick="setAccountIconColor('')"></button>
+            ${Object.entries(ACCOUNT_ICON_COLORS).map(([key, c]) => `<button type="button" role="radio"
+                aria-checked="${key === accountIconDraft.color ? "true" : "false"}"
+                aria-label="${c.label}" title="${c.label}" class="${key === accountIconDraft.color ? "on" : ""}"
+                style="--badge-tone:${c.hex}" onclick="setAccountIconColor('${key}')"></button>`).join("")}
+        </div>
     `;
     renderAccountIconPreview();
 }
