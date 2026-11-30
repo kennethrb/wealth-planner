@@ -134,6 +134,28 @@ async function ensureBalanceCategory(budgetType) {
     }
 }
 
+// Moves balances by adding "Balance adjustment" activity, never by
+// changing an account's opening balance: the current balance is
+// opening balance + activity, so activity is where a correction
+// belongs. Used by the balance check and by Edit account.
+async function recordBalanceAdjustments(changes, details = "Balance check") {
+    const types = [...new Set(changes.map(change => change.adjustment.budgetType))];
+    for (const type of types) await ensureBalanceCategory(type);
+    const date = todayInputValue();
+    for (const { account, adjustment } of changes) {
+        await apiPost("addTransaction", {
+            mode: appMode,
+            date,
+            amount: adjustment.amount.toFixed(2),
+            details,
+            account: account.accountId,
+            budgetType: adjustment.budgetType,
+            budgetPosition: BALANCE_CHECK_CATEGORY,
+            transferToAccount: ""
+        });
+    }
+}
+
 async function saveBalanceCheck() {
     const button = document.getElementById("balanceCheckSave");
     const inputs = [...document.querySelectorAll(".balance-check-row input[data-account-id]")];
@@ -157,21 +179,7 @@ async function saveBalanceCheck() {
         button.textContent = "Saving…";
     }
     try {
-        const types = [...new Set(changes.map(change => change.adjustment.budgetType))];
-        for (const type of types) await ensureBalanceCategory(type);
-        const date = todayInputValue();
-        for (const { account, adjustment } of changes) {
-            await apiPost("addTransaction", {
-                mode: appMode,
-                date,
-                amount: adjustment.amount.toFixed(2),
-                details: "Balance check",
-                account: account.accountId,
-                budgetType: adjustment.budgetType,
-                budgetPosition: BALANCE_CHECK_CATEGORY,
-                transferToAccount: ""
-            });
-        }
+        await recordBalanceAdjustments(changes);
         setLastBalanceCheck(new Date().toISOString());
         closeDetailSheet();
         if (changes.length) {

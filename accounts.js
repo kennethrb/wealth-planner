@@ -21,6 +21,7 @@ function closeAccountModal() {
 
     if (formTitle) formTitle.textContent = "Add Account";
     if (submitBtn) submitBtn.textContent = "Add Account";
+    setBalanceFieldMode(false);
     if (typeof setAccountIconForm === "function") setAccountIconForm(null);
 
     loadAccountTypes();
@@ -315,6 +316,31 @@ function getAccountIcon(account) {
     return icon("landmark");
 }
 
+// Adding an account: the field is its opening balance. Editing:
+// the field is the CURRENT balance, and a change is saved as a
+// balance adjustment in Activity (like Check balances). The
+// opening balance is never overwritten, because current balance
+// = opening balance + activity.
+function setBalanceFieldMode(editing) {
+    const label = document.getElementById("openingBalanceLabel");
+    const help = document.getElementById("openingBalanceHelp");
+    if (label) label.textContent = editing ? "Current Balance" : "Opening Balance";
+    if (help) {
+        help.hidden = !editing;
+        help.textContent = editing
+            ? "Type what your bank app shows. A change is added to Activity as a balance adjustment, like Check balances. Your opening balance stays the same."
+            : "";
+    }
+}
+
+async function adjustEditedBalance(accountId, newBalance) {
+    const account = (appData.accounts || []).find(a => (a.accountId || a.id) === accountId);
+    if (!account || typeof getBalanceAdjustment !== "function") return;
+    const adjustment = getBalanceAdjustment(account, newBalance);
+    if (!adjustment) return;
+    await recordBalanceAdjustments([{ account, adjustment }], "Balance edit");
+}
+
 /**
  * Switch form to EDIT state and populate fields
  */
@@ -343,6 +369,7 @@ function editAccount(accountId) {
     }
     if (elAccountType) elAccountType.value = account.assetClass || account.type || "Cash";
     if (elBalance) elBalance.value = account.currentBalance !== undefined ? account.currentBalance : (account.openingBalance || 0);
+    setBalanceFieldMode(true);
     if (elProtected) elProtected.value = account.protected === true ? "true" : "false";
     if (elMinBalance) elMinBalance.value = account.minimumBalance || 0;
 
@@ -412,8 +439,6 @@ async function handleAccountFormSubmit(event) {
                 netWorthType: netWorthType,
                 assetClass: assetClass,
                 type: assetClass,
-                currentBalance: balance,
-                openingBalance: balance,
                 protected: isProtected,
                 minimumBalance: minimumBalance,
                 icon: accountIcon
@@ -423,6 +448,7 @@ async function handleAccountFormSubmit(event) {
             const result = await response.json();
 
             if (result.success) {
+                await adjustEditedBalance(editingAccountId, balance);
                 saveDebtRate(editingAccountId, rateField.entry);
                 setAccountCardLast4(editingAccountId, cardLast4);
                 if (typeof setAccountIconLocal === "function") setAccountIconLocal(editingAccountId, accountIcon);
