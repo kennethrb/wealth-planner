@@ -729,7 +729,11 @@ function getAdvisorEvidenceKey() {
         appData.goals,
         appData.recurringBills,
         getViewMonth(),
-        getViewYear()
+        getViewYear(),
+        // applyProfileToConfig (profile.js) puts in a new split
+        // object every time a profile is saved, loaded or
+        // removed, so the advice is worked out again with it.
+        CONFIG.capitalAllocationDomain.spareCashSplit
     ];
 }
 

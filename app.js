@@ -500,6 +500,9 @@ function whenUserIdle() {
 async function setAppMode(mode) {
     appMode = mode;
     localStorage.setItem("appMode", mode);
+    // The demo profile (demoProfile.js) only applies to Test data.
+    if (typeof applyProfileToConfig === "function") applyProfileToConfig(getSavedProfile());
+    if (typeof updateProfileBadges === "function") updateProfileBadges();
     const fresh = loadData();
     if (loadSavedAppData()) {
         await refreshUI();

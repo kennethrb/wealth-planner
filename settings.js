@@ -146,6 +146,7 @@ function renderSettings() {
                 trailing: "switch",
                 checked: isTest
             })}
+            ${isTest ? renderDemoProfileRow() : ""}
         </div>
 
         <div class="settings-group-label">Help</div>
@@ -173,6 +174,26 @@ function renderSettings() {
 
         <p class="settings-footnote">Your money profile, display choices, card interest rates and receipt helpers are saved on this device only for now.</p>
     `;
+}
+
+// Test data only: load or remove the demo person's profile
+// (demoProfile.js) for screenshots and demos.
+function renderDemoProfileRow() {
+    if (typeof isDemoProfileActive !== "function") return "";
+    if (isDemoProfileActive()) {
+        return renderSettingsRow({
+            iconName: "user-check",
+            title: "Demo profile on",
+            text: "Test data uses Miguel Reyes's profile, card rates and card numbers. Tap to use yours again.",
+            action: "removeDemoProfile()"
+        });
+    }
+    return renderSettingsRow({
+        iconName: "user-plus",
+        title: "Load demo profile",
+        text: "For the demo data: Miguel Reyes's profile, card rates and card numbers. Your own profile stays as it is.",
+        action: "loadDemoProfile()"
+    });
 }
 
 // One line under "Your money profile": what the advisor uses now.
