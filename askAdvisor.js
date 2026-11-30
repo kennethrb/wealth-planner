@@ -1486,6 +1486,48 @@ function renderAskAdvisorBox() {
     </div>`;
 }
 
+// Home: Ask your advisor gets its own card right under the
+// advice, so it is the second thing you see. Tapping the box or
+// a starter question opens the chat sheet (tabs.js), which is
+// also one tap away from every tab through the Ask button.
+function renderAskHomeCard() {
+    let chips = [];
+    try {
+        chips = getAskSuggestions().slice(0, 3);
+    } catch (error) {
+        chips = [];
+    }
+    askState.homeSuggestions = chips;
+    const recent = askState.entries.length
+        ? `<button type="button" class="ask-home-resume" onclick="openAskSheet()">${icon("message-circle-question")}<span>Continue your chat · ${askState.entries.length} ${askState.entries.length === 1 ? "answer" : "answers"}</span>${icon("chevron-right", "ico-sm")}</button>`
+        : "";
+    return `<div class="card ask-home">
+        <div class="ask-home-head">
+            <span class="ask-home-mark">${icon("sparkles")}</span>
+            <div>
+                <h2 class="ask-home-title">Ask your advisor</h2>
+                <p class="ask-home-sub">Answers from your own numbers, in seconds.</p>
+            </div>
+            ${helpButton("askAdvisor")}
+        </div>
+        <button type="button" class="ask-home-box" onclick="openAskSheet()">
+            <span>Ask about your money…</span>
+            <span class="ask-home-send" aria-hidden="true">${icon("send")}</span>
+        </button>
+        ${chips.length ? `<div class="ask-home-chips">${chips.map((text, i) => `
+            <button type="button" class="ask-chip" onclick="runAskHomeSuggestion(${i})">${escapeHtml(text)}</button>`).join("")}</div>` : ""}
+        ${recent}
+    </div>`;
+}
+
+function runAskHomeSuggestion(index) {
+    const text = (askState.homeSuggestions || [])[index];
+    if (!text) return;
+    openAskSheet();
+    askState.suggestions = askState.homeSuggestions;
+    runAskSuggestion(index);
+}
+
 // Answers a question and shows it. With no text, reads the box.
 function askAdvisorQuestion(text) {
     const input = document.getElementById("advisorQuestion");
@@ -1504,7 +1546,17 @@ function askAdvisorQuestion(text) {
     if (askState.entries.length === 1) redrawAskAdvisorBox();
     else renderAskConversation();
     window.qaAskAdvisor = entry;
+    if (typeof scrollAskToLatest === "function" && typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(scrollAskToLatest);
+    }
+    refreshAskHomeCard();
     return entry;
+}
+
+// Keeps "Continue your chat" on the Home card up to date.
+function refreshAskHomeCard() {
+    const card = typeof document !== "undefined" ? document.getElementById("askAdvisorCard") : null;
+    if (card && card.innerHTML) card.innerHTML = renderAskHomeCard();
 }
 
 // Redraws the whole ask box in place (header, suggestions, chat).
@@ -1526,6 +1578,7 @@ function startNewAskChat() {
     askState.entries = [];
     askState.context = {};
     redrawAskAdvisorBox();
+    refreshAskHomeCard();
     if (typeof showStatus === "function") {
         showStatus(`New chat started <button type="button" class="status-action" onclick="undoNewAskChat()">Undo</button>`, "success");
     }
@@ -1538,6 +1591,7 @@ function undoNewAskChat() {
     askState.entries = saved.entries;
     askState.context = saved.context;
     redrawAskAdvisorBox();
+    refreshAskHomeCard();
     const status = document.getElementById("globalStatus");
     if (status) status.style.display = "none";
 }
@@ -1584,6 +1638,7 @@ function runAskAction(entryId, index) {
         case "plan":
             return addAskAnswerToPlan(entry, action.plan);
         case "goal":
+            if (typeof closeAskSheet === "function") closeAskSheet();
             openAskGoal(action.goal);
             break;
         case "activity":

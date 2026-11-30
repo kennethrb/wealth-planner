@@ -518,7 +518,7 @@ function loadRecurringBills() {
             <div
                 class="commitment-label">
 
-                MONTHLY COMMITMENTS
+                ALL MONTHLY BILLS
 
             </div>
 
@@ -535,7 +535,7 @@ function loadRecurringBills() {
                 class="commitment-meta">
 
             ${allBills.length}
-            Active Commitments
+            ${allBills.length === 1 ? "bill" : "bills"} a month
 
             </div>
 
@@ -633,7 +633,7 @@ function loadRecurringBills() {
                 )}
                 of
                 ${allBills.length}
-                commitments
+                bills
             </div>
         
             ${
@@ -646,7 +646,7 @@ function loadRecurringBills() {
                     onclick="
                         showMoreBills()
                     ">
-                    View More Commitments
+                    Show all bills
                 </button>
                 `
         
@@ -656,7 +656,7 @@ function loadRecurringBills() {
                     onclick="
                         collapseBills()
                     ">
-                    Collapse Commitments
+                    Show fewer
                 </button>
                 `
             }
@@ -862,20 +862,15 @@ function loadBillExecutionQueue() {
             <div class="card payment-action-card">
 
                 <div class="payment-action-label">
-                    ${icon("circle-check")} PAYMENT ACTIONS
+                    ${icon("circle-check")} Due before payday
                 </div>
 
                 <div class="payment-action-total">
-                    All Clear
+                    All paid
                 </div>
 
                 <div class="payment-action-subtitle">
-                    No commitments require funding
-                </div>
-
-                <div class="advisor-action">
-                    All recurring commitments have been
-                    handled for the current cycle.
+                    Every bill in this pay cycle is recorded.
                 </div>
 
             </div>
@@ -904,42 +899,19 @@ function loadBillExecutionQueue() {
         <div class="payment-action-hero">
         
             <div class="payment-action-label">
-                ${icon("triangle-alert")} PAYMENT ACTIONS
+                ${icon("calendar-check")} Due before payday
             </div>
         
             <div class="payment-action-total">
                 ${formatCurrency(totalRequired)}
             </div>
         
-            <div class="payment-action-subtitle">
-                Due this pay cycle
-            </div>
-        
             <div class="payment-action-count">
-                ${count}
-                ${count > 1 ? "commitments" : "commitment"}
-                to pay
+                ${count} ${count > 1 ? "bills" : "bill"} to pay.
+                Tick the ones you've paid, then record them.
             </div>
         
         </div>
-
-            <div class="advisor-action">
-                <div class="action-title action-label">${icon("target")} RECOMMENDED ACTION</div>
-                <p>
-                    Record payments for
-                    ${count}
-                    outstanding commitment${count > 1 ? "s" : ""}.
-                </p>
-            </div>
-
-            <div class="advisor-action">
-                <div class="action-title action-label">${icon("trending-up")} WEALTH IMPACT</div>
-                <p>
-                    Maintaining commitments protects
-                    cash flow stability and prevents
-                    avoidable financial friction.
-                </p>
-            </div>
 
             ${unpaidBills.map(bill => `
 

@@ -356,6 +356,7 @@ function loadGoals() {
                                 class="
                                     commitment-menu-btn
                                 "
+                                aria-label="Goal options"
                                 onclick="
                                     toggleGoalMenu(
                                         '${goalId}'

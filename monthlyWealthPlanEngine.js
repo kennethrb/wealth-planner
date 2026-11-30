@@ -471,6 +471,7 @@ function renderMonthlyPlanHistory(plan, readOnly) {
 
             <select
                 class="plan-history-select"
+                aria-label="Show the plan for month"
                 onchange="selectMonthlyPlanHistory(this.value)"
             >
                 <option value="" ${readOnly ? "" : "selected"}>
@@ -538,9 +539,8 @@ function renderMonthlyPlanNotice(options) {
 
     if (options.saveFailed) {
         return `<p class="plan-note warning">
-            This month's plan couldn't be saved, so progress
-            can't be tracked yet. Check that the latest Code.gs
-            is deployed, then refresh.
+            We couldn't save this month's plan, so your ticks
+            won't be kept yet. Pull down to refresh and try again.
         </p>`;
     }
 
@@ -630,7 +630,7 @@ function renderMonthlyWealthPlanCard(plan, options = {}) {
 
         <div class="plan-priority">
             <span>${options.readOnly ? "Priority that month" : "This month's priority"}</span>
-            <strong>${plan.primaryAction}</strong>
+            <strong>${escapeHtml(wholePesoText(plainText(plan.primaryAction)))}</strong>
         </div>
 
         <div class="plan-progress-row">

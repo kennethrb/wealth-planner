@@ -86,7 +86,10 @@ const OpportunityConfig = {
         // shown again as its own card: one action, one set of
         // Done / Later / Skip. Keys are recommendation ids.
         coveredByHeadline: {
-            PROTECT_LIQUIDITY: ["PROTECTION_GAP"]
+            PROTECT_LIQUIDITY: ["PROTECTION_GAP"],
+            // "Fund <goal>" in the advisor card is the goal completion:
+            // one card, not the same action twice.
+            COMPLETE_GOAL: ["GOAL_COMPLETION"]
         },
 
         heldDuringWindfall: [

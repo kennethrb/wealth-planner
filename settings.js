@@ -78,7 +78,7 @@ function renderSettings() {
             <div class="profile-avatar">${escapeHtml(getInitials(name))}</div>
             <div>
                 <div class="profile-name">${escapeHtml(name)}</div>
-                <div class="profile-sub">${isTest ? "Test data" : "Personal data"} · stored in your Google Sheet</div>
+                <div class="profile-sub">${isTest ? "Test data" : "Your data"} · private to you</div>
             </div>
         </div>
 

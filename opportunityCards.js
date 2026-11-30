@@ -134,7 +134,7 @@ function renderOpportunityCard(opportunity) {
     }
     if (!opportunity.facts?.length && opportunity.type !== "WINDFALL") {
         body += renderOpportunityFacts([
-            { label: "Action", value: opportunity.action },
+            { label: "Action", value: wholePesoText(opportunity.action) },
             { label: "Impact", value: formatCurrencyWhole(opportunity.wealthImpact), tone: "opportunity" }
         ]);
     } else {

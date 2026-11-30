@@ -847,55 +847,11 @@ async function initializeApp() {
 
     if (typeof maybeStartSetup === "function") maybeStartSetup();
 
-  
-    setupScrollSpy();
+
     toggleTransactionFields();
 }
 initializeApp();
 
-
-// ScrollSpy Navigation
-function setupScrollSpy() {
-    const sections = document.querySelectorAll("section[id], div[id]");
-    const navLinks = document.querySelectorAll(".section-nav a");
-    if (!sections.length || !navLinks.length) return;
-    let isClicking = false;
-    let clickTimeout = null;
-    const setActiveLink = (id) => {
-        navLinks.forEach((link) => {
-            if (link.getAttribute("href") === `#${id}`) {
-                link.classList.add("active");
-            } else {
-                link.classList.remove("active");
-            }
-        });
-    };
-    navLinks.forEach((link) => {
-        link.addEventListener("click", () => {
-            const targetId = link.getAttribute("href").replace("#", "");
-            isClicking = true;
-            setActiveLink(targetId);
-            clearTimeout(clickTimeout);
-            clickTimeout = setTimeout(() => {
-                isClicking = false;
-            }, 800);
-        });
-    });
-    const observerOptions = {
-        root: null,
-        rootMargin: "-20% 0px -60% 0px",
-        threshold: 0.1
-    };
-    const observer = new IntersectionObserver((entries) => {
-        if (isClicking) return;
-        entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-                setActiveLink(entry.target.getAttribute("id"));
-            }
-        });
-    }, observerOptions);
-    sections.forEach((section) => observer.observe(section));
-}
 
 function showIntelTab(tab) {
 
@@ -1154,6 +1110,14 @@ function scrollToCardStart(elementId, offset = 100) {
     const el = document.getElementById(elementId);
 
     if (!el) return;
+
+    // Each tab is its own screen (tabs.js): open the card's tab
+    // first, and leave the Ask chat if it is open.
+    if (typeof closeAskSheet === "function") closeAskSheet();
+    if (typeof showTabFor === "function" && showTabFor(el)) {
+        requestAnimationFrame(() => scrollToCardStart(elementId, offset));
+        return;
+    }
 
     const top =
         el.getBoundingClientRect().top +

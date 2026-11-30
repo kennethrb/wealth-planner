@@ -341,3 +341,12 @@ function todayInputValue() {
     const pad = n => String(n).padStart(2, "0");
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
+
+// Advice headlines keep centavos where they are stored (Advisor
+// Memory matches them word for word), but on screen advice reads
+// in whole pesos like every other advice figure: "Fund Japan Trip
+// with ₱15,500.00" shows as "with ₱15,500". Only an exact .00 is
+// dropped, so ₱15,500.50 stays as it is.
+function wholePesoText(text) {
+    return String(text == null ? "" : text).replace(/₱(\d[\d,]*)\.00(?!\d)/g, "₱$1");
+}

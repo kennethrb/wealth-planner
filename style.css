@@ -1653,7 +1653,7 @@ tr.section-debt td:first-child {
 }
 
 .section-header h2 {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.02em;
 }
@@ -1744,7 +1744,7 @@ tr.section-debt td:first-child {
 
     color: var(--text-muted);
 
-    font-size:20px;
+    font-size:22px;
 
     cursor:pointer;
 }
@@ -1806,7 +1806,7 @@ tr.section-debt td:first-child {
 {
     margin-top:4px;
 
-    font-size:10px;
+    font-size:11px;
 
     font-weight:700;
 
@@ -1848,7 +1848,7 @@ tr.section-debt td:first-child {
 
 .confirm-card h3 {
     margin-bottom: 12px;
-    font-size: 20px;
+    font-size: 22px;
 }
 
 .confirm-card p {
@@ -1871,7 +1871,7 @@ tr.section-debt td:first-child {
 
 .guide-card h2 {
     color: var(--wp-opportunity);
-    font-size: 24px;
+    font-size: 22px;
     margin-bottom: 24px;
 }
 
@@ -1942,7 +1942,7 @@ tr.section-debt td:first-child {
 }
 
 .activity-type {
-    font-size: 10px;
+    font-size: 11px;
     padding: 3px 8px;
     display: inline-flex;
     width: fit-content;
@@ -2612,7 +2612,7 @@ tr.section-debt td:first-child {
 }
 
 .advisor-hero-title {
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 800;
     line-height: 1.15;
     color: var(--wp-opportunity);
@@ -2641,7 +2641,7 @@ tr.section-debt td:first-child {
 }
 
 .advisor-kpi-label {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-muted);
@@ -2774,7 +2774,7 @@ tr.section-debt td:first-child {
 
 .networth-strip-value {
     margin-left: auto;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 800;
 }
 
