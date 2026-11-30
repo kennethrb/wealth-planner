@@ -11,9 +11,7 @@ const InvestmentConfig = {
     },
 
     wealthSweep: {
-        debt: 0.20,
-        emergency: 0.10,
-        investment: 0.70,
+        // The split itself is CONFIG.capitalAllocationDomain.spareCashSplit.
         projectedReturn: 0.08
     }
 

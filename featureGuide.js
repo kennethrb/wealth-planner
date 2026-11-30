@@ -27,7 +27,7 @@ const FEATURE_GUIDES = {
         formula: "Available Cash − Protected Bills − Protected Buffer",
         example: "₱30,000 − ₱20,000 − ₱5,000 = ₱5,000",
 		interpretation:
-		() => `Money available to spend before your next payday.`,
+		() => `Money available to spend before your next payday. It is not the same as Spare Cash, which also keeps your 6-month emergency reserve and is the amount to invest or put toward goals and debt.`,
 		
 		why:
 		`Prevents overspending.`
@@ -59,7 +59,7 @@ const FEATURE_GUIDES = {
 	    what: "Identifies which goal creates the highest immediate wealth impact from available capital.",
 	    formula: "Goal Progress + Completion Opportunity + Available Capital",
 		example:
-		"Deployable Capital: ₱271,600 | Goal Gap: ₱30,000",
+		"Spare Cash: ₱139,000 | Goal Gap: ₱30,000",
 		interpretation:
 		() => `Identifies the goal that creates the fastest progress.`,
 		
@@ -78,22 +78,22 @@ const FEATURE_GUIDES = {
 	    title: "Monthly Wealth Action Plan",
 	    what: "Converts recommendations into prioritized actions ranked by wealth impact.",
 	    formula: "Advisor Recommendations → Prioritized Actions",
-	    example: "Fund House Downpayment → Deploy Excess Cash → Increase Long-Term Wealth",
+	    example: "Fund House Downpayment → Deploy Spare Cash → Increase Long-Term Wealth",
 	    interpretation: () => "Actions are sorted by expected impact on future wealth and financial outcomes.",
 	    why: "Turns analysis into execution."
 	},
     wealthSweep: {
         title: "Wealth Sweep",
 		what:
-		"Deploys cash that exceeds your long-term reserve target.",
-        formula: "Available Cash − 3-Month Reserve Target = Excess Cash",
+		"Puts spare cash to work once your bills, buffer and 6-month emergency reserve are covered.",
+        formula: "Everyday Cash − Bills Due Before Payday − Protected Goal Money − (Safety Buffer or Reserve Still Needed, whichever is larger) = Spare Cash",
 		example:
-		"₱393,000 Available Cash − ₱195,000 Reserve Target = ₱198,000 Excess Cash",
+		"₱200,000 − ₱43,000 − ₱0 − ₱18,000 = ₱139,000 Spare Cash",
 		interpretation:
-		() => `Uses only cash above your 3‑month reserve target.`,
+		() => `The same spare cash and split shown in Payday Plan and Cash Flow Command Center.`,
 		
 		why:
-		`Prevents idle cash.`
+		`Prevents idle cash without touching money you need.`
     },
     payCycle: {
         title: "Pay Cycle",
@@ -104,18 +104,18 @@ const FEATURE_GUIDES = {
         why: "Provides operational context for spending decisions."
     },
 	deployableCapital: {
-	    title: "Deployable Capital",
+	    title: "Spare Cash",
 		what:
-		"Money that Wealth Planner believes can be safely allocated toward goals, investments, and wealth growth.",
+		"Money that can safely go to goals, investments and debt. Every card in Wealth Planner uses this one figure.",
 		formula:
-		"(Available Cash − Unpaid Bills) × 70% Strategic Allocation Rule",
+		"Everyday Cash − Bills Due Before Payday − Protected Goal Money − (Safety Buffer or Reserve Still Needed, whichever is larger)",
 		example:
-		"₱388,000 × 70% = ₱271,600",
+		"₱200,000 − ₱43,000 − ₱0 − ₱18,000 = ₱139,000",
 		interpretation:
-		`Money available for goals, investing, and debt reduction.`,
+		`Split 30% goals, 20% debt, 50% investing. With no debt or no goal to fund, that share goes to investing.`,
 		
 		why:
-		`Powers Wealth Advisor recommendations.`
+		`Safe-To-Spend is different: it is what you can spend before payday, and it doesn't hold back the 6-month reserve.`
 	},
   
 };
