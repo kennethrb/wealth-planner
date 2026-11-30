@@ -130,9 +130,6 @@ async function loadNetWorth() {
         <span>Assets <strong>${formatCurrency(assets)}</strong></span>
         <span>Owed <strong>${formatCurrency(liabilities)}</strong></span>
       </div>
-      <button type="button" class="networth-link" onclick="scrollToCardStart('goals', 24)">
-        View all accounts <span class="row-chevron">${icon("chevron-right")}</span>
-      </button>
     </div>
   `;
     if (typeof updateBalanceToggles === "function") updateBalanceToggles();

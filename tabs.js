@@ -20,7 +20,7 @@
  *
  * Anything that used to scroll to a card (scrollToCardStart in
  * app.js) first opens that card's tab, so old shortcuts such as
- * "Pay bill" or "View all accounts" keep working.
+ * "Pay bill" or the Settings rows keep working.
  *
  * ============================================================
  */

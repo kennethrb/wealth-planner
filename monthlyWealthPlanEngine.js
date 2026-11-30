@@ -471,6 +471,7 @@ function renderMonthlyPlanHistory(plan, readOnly) {
 
             <select
                 class="plan-history-select"
+                aria-label="Show the plan for month"
                 onchange="selectMonthlyPlanHistory(this.value)"
             >
                 <option value="" ${readOnly ? "" : "selected"}>

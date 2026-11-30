@@ -37,6 +37,8 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
 ## Project layout
 
 - `index.html`, `style.css`, `app.js`: app shell and data loading
+- `tabs.js`: the five tabs (Home, Plan, Activity, Wealth, Details), each its
+  own screen, and the Ask your advisor sheet opened from the Ask button
 - `theme.css`: the premium "Private Banking" look (fonts, colours, spacing,
   cards, buttons, skeletons, empty states); loaded after `style.css`
 - `icons.js`: the one icon set (Lucide, ISC licence); use `icon("name")`

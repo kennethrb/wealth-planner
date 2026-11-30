@@ -3819,15 +3819,17 @@ async function loadPurchaseEvaluator(testAmount = null) {
         <div class="card">
 
             <h2>
-                ${icon("shopping-cart")} Purchase Evidence
+                ${icon("shopping-cart")} Can I Afford It?
             </h2>
 
             <div class="form-group">
 
+                <label for="purchaseAmount">How much is it?</label>
                 <input
                     type="number"
+                    inputmode="decimal"
                     id="purchaseAmount"
-                    placeholder="Purchase Amount"
+                    placeholder="₱0"
                     value="${purchaseAmount || ""}">
 
                 <button onclick="loadPurchaseEvaluator()">
@@ -4498,14 +4500,15 @@ async function loadScenarioWorkbench() {
             <h2>${icon("flask-conical")} Scenario Simulator</h2>
 
             <div class="form-group">
-                <label>Category</label>
+                <label for="scenarioCategory">Category</label>
                 <select id="scenarioCategory"></select>
             </div>
 
             <div class="form-group">
-                <label>Scenario Amount</label>
+                <label for="scenarioAmount">Amount to try</label>
                 <input
                     type="number"
+                    inputmode="decimal"
                     id="scenarioAmount"
                     placeholder="Enter new amount">
             </div>

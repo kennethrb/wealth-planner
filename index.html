@@ -405,7 +405,7 @@
       
             <div class="form-row">
               <div class="form-group">
-                <label>Account Name</label>
+                <label for="accountName">Account Name</label>
                 <input
                   type="text"
                   id="accountName"
@@ -414,7 +414,7 @@
               </div>
       
               <div class="form-group">
-                <label data-guide="assetLiability">Net Worth Type</label>
+                <label for="netWorthType" data-guide="assetLiability">Net Worth Type</label>
                 <select id="netWorthType">
                   <option value="Asset">Asset</option>
                   <option value="Liability">Liability</option>
@@ -422,7 +422,7 @@
               </div>
       
               <div class="form-group">
-                <label>Account Category</label>
+                <label for="accountType">Account Category</label>
                 <select id="accountType"></select>
               </div>
 
@@ -445,9 +445,9 @@
               </div>
       
               <div class="form-group">
-                <label>Opening Balance</label>
+                <label for="openingBalance">Opening Balance</label>
                 <input
-                  type="number"
+                  type="number" inputmode="decimal"
                   id="openingBalance"
                   placeholder="Opening Balance"
                   step="0.01"
@@ -468,7 +468,7 @@
               </div>
 
               <div class="form-group">
-                <label data-guide="protectedAccount">Protected</label>
+                <label for="accountProtected" data-guide="protectedAccount">Protected</label>
                 <select id="accountProtected">
                   <option value="false">No</option>
                   <option value="true">Yes</option>
@@ -476,9 +476,9 @@
               </div>
       
               <div class="form-group">
-                <label data-guide="minimumBalance">Minimum Balance</label>
+                <label for="minimumBalance" data-guide="minimumBalance">Minimum Balance</label>
                 <input
-                  type="number"
+                  type="number" inputmode="decimal"
                   id="minimumBalance"
                   value="0"
                   step="0.01" />
@@ -520,12 +520,12 @@
         <form id="addGoalForm">
           <div class="form-row">
             <div class="form-group">
-              <label>Goal Name</label>
+              <label for="goalName">Goal Name</label>
               <input type="text" id="goalName" placeholder="Goal Name" required>
             </div>
             <div class="form-group">
-              <label>Target Amount</label>
-              <input type="number"
+              <label for="goalTarget">Target Amount</label>
+              <input type="number" inputmode="decimal"
                      id="goalTarget"
                      placeholder="Target Amount"
                      step="0.01"
@@ -533,8 +533,8 @@
             </div>
             
             <div class="form-group">
-              <label data-guide="monthlyContribution">Monthly Contribution</label>
-              <input type="number"
+              <label for="goalContribution" data-guide="monthlyContribution">Monthly Contribution</label>
+              <input type="number" inputmode="decimal"
                      id="goalContribution"
                      placeholder="Monthly Contribution"
                      step="0.01"
@@ -542,7 +542,7 @@
             </div>
   
             <div class="form-group">
-              <label data-guide="goalType">Goal Type</label>
+              <label for="goalMode" data-guide="goalType">Goal Type</label>
               <select id="goalMode">
                   <option value="VIRTUAL">
                       Tracked goal
@@ -555,7 +555,7 @@
             </div>
   
             <div class="form-group">
-              <label data-guide="goalPurpose">Purpose</label>
+              <label for="goalProtectionRole" data-guide="goalPurpose">Purpose</label>
               <select id="goalProtectionRole">
                   <option value="OPTIONAL">
                       Optional
@@ -580,7 +580,7 @@
             </div>
   
             <div class="form-group">
-              <label>Linked Account</label>
+              <label for="goalAccountId">Linked Account</label>
               <select id="goalAccountId">
                   <option value="">
                       No Linked Account
@@ -616,7 +616,7 @@
         <div class="form-row">
 
             <div class="form-group">
-              <label>Bill Name</label>
+              <label for="billName">Bill Name</label>
               <input
                   type="text"
                   id="billName"
@@ -624,7 +624,7 @@
             </div>
 
             <div class="form-group">
-              <label data-guide="commitmentType">Commitment Type</label>
+              <label for="billCommitmentType" data-guide="commitmentType">Commitment Type</label>
               <select id="billCommitmentType">
                   <option value="BILL">Bill</option>
                   <option value="DEBT">Debt</option>
@@ -634,7 +634,7 @@
             </div>
 
             <div class="form-group">
-              <label data-guide="budgetType">Budget Type</label>
+              <label for="billBudgetType" data-guide="budgetType">Budget Type</label>
               <select
                   id="billBudgetType"
                   onchange="loadRecurringBillPositions()">
@@ -645,7 +645,7 @@
             </div>
 
             <div class="form-group">
-                <label>Category</label>
+                <label for="billBudgetPosition">Category</label>
             
                 <select id="billBudgetPosition"></select>
             
@@ -663,7 +663,7 @@
             </div>
 
             <div class="form-group">
-              <label>Amount Type</label>
+              <label for="billAmountType">Amount Type</label>
               <select id="billAmountType">
                   <option value="Fixed">Fixed</option>
                   <option value="Variable">Variable</option>
@@ -671,17 +671,17 @@
             </div>
 
             <div class="form-group">
-              <label>Amount</label>
+              <label for="billAmount">Amount</label>
               <input
-                  type="number"
+                  type="number" inputmode="decimal"
                   id="billAmount"
                   placeholder="Amount">
             </div>
 
             <div class="form-group">
-              <label>Due Day</label>
+              <label for="billDueDay">Due Day</label>
               <input
-                  type="number"
+                  type="number" inputmode="decimal"
                   id="billDueDay"
                   min="1"
                   max="31"
@@ -689,7 +689,7 @@
             </div>
 
             <div class="form-group">
-              <label>Paid From</label>
+              <label for="billAccount">Paid From</label>
               <select id="billAccount"></select>
             </div>
 
@@ -728,29 +728,29 @@
       <div class="form-row">
   
         <div class="form-group">
-          <label>Date</label>
+          <label for="txDate">Date</label>
           <input type="date" id="txDate">
         </div>
   
         <div class="form-group">
-          <label>Amount</label>
-          <input type="number"
+          <label for="txAmount">Amount</label>
+          <input type="number" inputmode="decimal"
                  id="txAmount">
         </div>
   
         <div class="form-group">
-          <label>Details</label>
+          <label for="txDetails">Details</label>
           <input type="text"
                  id="txDetails">
         </div>
   
         <div class="form-group">
-          <label>Account</label>
+          <label for="txAccount">Account</label>
           <select id="txAccount"></select>
         </div>
   
         <div class="form-group">
-          <label data-guide="budgetType">Budget Type</label>
+          <label for="txBudgetType" data-guide="budgetType">Budget Type</label>
           <select id="txBudgetType"
                   onchange="toggleTransactionFields()">
             <option value="Income">Income</option>
@@ -762,7 +762,7 @@
         </div>
   
         <div class="form-group">
-          <label>Category</label>
+          <label for="txBudgetPosition">Category</label>
           <select id="txBudgetPosition" onchange="renderWindfallPicker()"></select>
           <!-- Income only: one tap marks a bonus, 13th month pay or tax refund -->
           <div id="txWindfallPicker"></div>
@@ -781,7 +781,7 @@
              id="txTransferContainer"
              style="display:none;">
   
-          <label>Transfer To</label>
+          <label for="txToAccount">Transfer To</label>
   
           <select id="txToAccount"></select>
         </div>
@@ -814,14 +814,14 @@
           <div class="form-row">
   
               <div class="form-group">
-                  <label>Category Name</label>
+                  <label for="modalCategoryName">Category Name</label>
                   <input
                       type="text"
                       id="modalCategoryName">
               </div>
   
               <div class="form-group">
-                  <label data-guide="budgetType">Budget Type</label>
+                  <label for="modalBudgetType" data-guide="budgetType">Budget Type</label>
                   <select id="modalBudgetType">
                       <option>Income</option>
                       <option>Expense</option>
@@ -831,7 +831,7 @@
               </div>
   
               <div class="form-group">
-                  <label>Group</label>
+                  <label for="modalCategoryGroup">Group</label>
                   <input
                       type="text"
                       id="modalCategoryGroup"
@@ -839,7 +839,7 @@
               </div>
   
               <div class="form-group">
-                  <label>Funding Source</label>
+                  <label for="modalFundingSource">Funding Source</label>
                   <select id="modalFundingSource"></select>
               </div>
   
@@ -937,7 +937,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label for="ocrAmount">Amount paid <span class="receipt-tag" id="ocrAmountTag"></span></label>
-                    <input type="number" id="ocrAmount" class="receipt-amount" inputmode="decimal" step="0.01" min="0" placeholder="0.00" />
+                    <input type="number" inputmode="decimal" id="ocrAmount" class="receipt-amount" inputmode="decimal" step="0.01" min="0" placeholder="0.00" />
                 </div>
 
                 <div class="form-group">
@@ -1092,7 +1092,7 @@
     <div class="confirm-card">
       <h3 id="inputTitle">Edit Value</h3>
       <p id="inputMessage">Enter a new value.</p>
-      <input type="number" id="inputValue">
+      <input type="number" inputmode="decimal" id="inputValue">
       <div class="confirm-actions" style="margin-top:20px;">
         <button class="btn-secondary" id="inputCancel">Cancel</button>
         <button id="inputSave">Save</button>
