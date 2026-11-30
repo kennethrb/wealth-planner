@@ -342,6 +342,8 @@ function loadAdvisorDashboard() {
             </div>
         </div>
 
+        ${typeof renderHeadlineReserveProgress === "function" ? renderHeadlineReserveProgress() : ""}
+
         ${renderAdvisorDecisionButtons(record, advisor.headline)}
 
         ${renderFold(

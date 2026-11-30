@@ -81,6 +81,14 @@ const OpportunityConfig = {
 
         // A windfall is its own plan for the same cash, so while
         // its card is open these spare-cash cards wait.
+        // When the advisor's top action (the card at the top of
+        // the Advisor page) already is this opportunity, it isn't
+        // shown again as its own card: one action, one set of
+        // Done / Later / Skip. Keys are recommendation ids.
+        coveredByHeadline: {
+            PROTECT_LIQUIDITY: ["PROTECTION_GAP"]
+        },
+
         heldDuringWindfall: [
             "DEBT_REDUCTION",
             "INVESTMENT_DEPLOYMENT"

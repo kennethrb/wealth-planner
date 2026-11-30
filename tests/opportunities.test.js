@@ -256,12 +256,65 @@ test("cards render with Done / Later / Skip once saved, and leave the Open list"
     assert.doesNotMatch(sb.elements.advisorReview.innerHTML, /Pay off Visa with ₱15,000/);
 });
 
-test("protection gap card lists the paused cards", async () => {
+test("reserve: one card, one set of buttons when the advisor's top action is the reserve", async () => {
     const sb = await open("ownerLike");
-    const html = sb.elements.advisorOpportunities.innerHTML;
-    assert.match(html, /Fill your emergency fund first/);
-    assert.match(html, /Waiting for your reserve/);
-    assert.match(html, /Debt Reduction/);
+    assert.equal(sb.get("getPrimaryRecommendation().id"), "PROTECT_LIQUIDITY");
+    const gap = opp(sb, "PROTECTION_GAP");
+    assert.ok(gap, "still detected, so the numbers can show on the advisor card");
+
+    // Not repeated as its own card, and not saved as a second record.
+    assert.ok(!sb.get("getOpportunityCards().some(o => o.type === 'PROTECTION_GAP')"));
+    assert.ok(!sb.get("getRecommendationsToRecord().some(r => r.type === 'OPP_PROTECTION_GAP')"));
+    const opps = sb.elements.advisorOpportunities.innerHTML;
+    assert.doesNotMatch(opps, /Fill your emergency fund first/);
+    assert.doesNotMatch(opps, /AdvisorMemoryStatus.COMPLETED/);
+
+    // The paused cards are still listed under it.
+    assert.match(opps, /Waiting for your reserve/);
+    assert.match(opps, /Debt Reduction/);
+    assert.match(opps, /Investment Deployment/);
+
+    // The advisor card carries the progress and the pace, with the
+    // same gap as its Reserve Gap tile.
+    const hero = sb.elements.wealthAdvisor.innerHTML.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    assert.match(hero, /Build Emergency Reserve/);
+    assert.match(hero, new RegExp(`${gap.details.monthsSaved} of ${gap.details.targetMonths} months saved`));
+    assert.match(hero, new RegExp(`about ${gap.details.monthsToFill} months to fill`));
+    const tile = sb.get("getAdvisorThirdTile()");
+    assert.equal(tile.label, "Reserve Gap");
+    assert.equal(tile.value, sb.get(`formatCurrencyWhole(${gap.details.gap})`));
+
+    // Saved and open: exactly one Done button on the page for it.
+    sb.run(`storeAdvisorMemoryRecords([{
+        recommendationId: "ADV_R",
+        recommendationType: "PROTECT_LIQUIDITY",
+        recommendation: "Build Emergency Reserve",
+        status: "PENDING",
+        createdDate: "2026-11-20T01:00:00.000Z"
+    }]); loadAdvisorDashboard();`);
+    const page = sb.elements.wealthAdvisor.innerHTML + sb.elements.advisorOpportunities.innerHTML;
+    assert.equal((page.match(/advisor-decision primary/g) || []).length, 1);
+});
+
+test("reserve: an old open Protection Gap record isn't listed again under Open", async () => {
+    const sb = await open("ownerLike");
+    sb.run(`storeAdvisorMemoryRecords([{
+        recommendationId: "ADV_9",
+        recommendationType: "OPP_PROTECTION_GAP",
+        recommendation: "Fill your emergency fund first",
+        status: "PENDING",
+        createdDate: "2026-11-20T01:00:00.000Z"
+    }]); loadAdvisorDashboard();`);
+    assert.doesNotMatch(sb.elements.advisorReview.innerHTML, /Fill your emergency fund first/);
+});
+
+test("reserve: the Protection Gap card still shows when the top action is something else", async () => {
+    // Turn the cover off: the card and its buttons come back.
+    const sb = await open("ownerLike");
+    sb.run(`CONFIG.opportunity.visibility.coveredByHeadline = {}; loadAdvisorDashboard();`);
+    assert.ok(sb.get("getOpportunityCards().some(o => o.type === 'PROTECTION_GAP')"));
+    assert.match(sb.elements.advisorOpportunities.innerHTML, /Fill your emergency fund first/);
+    assert.doesNotMatch(sb.elements.wealthAdvisor.innerHTML, /months saved/);
 });
 
 test("windfall card shows each share of the split", async () => {

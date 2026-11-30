@@ -162,24 +162,45 @@ function renderWaitingForReserve() {
         <div class="opp-note">${icon("shield-check", "ico-sm")}<span>Protect first, then grow. These come back on their own when the reserve is full.</span></div>`;
 }
 
+// Reserve progress inside the advisor card, when its top action
+// is building the reserve: the Protection Gap opportunity's
+// numbers, shown there instead of on a second card.
+function renderHeadlineReserveProgress() {
+    if (!getOpportunityTypesCoveredByHeadline().includes("PROTECTION_GAP")) return "";
+    const gap = getRankedOpportunities().find(item => item.type === "PROTECTION_GAP");
+    if (!gap) return "";
+    const d = gap.details || {};
+    const pace = d.monthsToFill
+        ? `At ${formatCurrencyWhole(d.monthlySurplus)} a month left over, about ${d.monthsToFill} month${d.monthsToFill === 1 ? "" : "s"} to fill.`
+        : "Record this month's income to see how long it will take.";
+    return `<div class="advisor-reserve-progress">
+        <div class="advisor-reserve-head">
+            <span>${d.monthsSaved} of ${d.targetMonths} months saved</span>
+        </div>
+        ${renderReserveMeter(d)}
+        <div class="advisor-reserve-pace">${pace}</div>
+    </div>`;
+}
+
 function renderOpportunityCards() {
     const container = document.getElementById("advisorOpportunities");
     if (!container) return;
 
-    const opportunities = getRankedOpportunities();
-    if (!opportunities.length) {
+    const opportunities = getOpportunityCards();
+    const hasGap = getRankedOpportunities()
+        .some(item => item.type === "PROTECTION_GAP");
+
+    if (!opportunities.length && !hasGap) {
         container.innerHTML = "";
         return;
     }
 
-    const hasGap = opportunities.some(item => item.type === "PROTECTION_GAP");
-
     container.innerHTML = `<div class="opp-list">
-        <div class="opp-section-head">
+        ${opportunities.length ? `<div class="opp-section-head">
             <span>Opportunities</span>
             <span class="opp-count">${opportunities.length}</span>
         </div>
-        ${opportunities.map(renderOpportunityCard).join("")}
+        ${opportunities.map(renderOpportunityCard).join("")}` : ""}
         ${hasGap ? renderWaitingForReserve() : ""}
     </div>`;
 }

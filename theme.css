@@ -2375,3 +2375,10 @@ html.setup-open, html.setup-open body { overflow: hidden; }
     margin-top: var(--space-2); padding: 10px 11px; background: var(--surface-hover); border-radius: var(--radius-sm);
 }
 .windfall-hint .ico { color: var(--wp-opportunity); flex: none; margin-top: 1px; }
+
+/* Reserve progress inside the advisor card (Build Emergency
+   Reserve), so the reserve has one card and one set of buttons. */
+.advisor-reserve-progress { margin: 0 0 var(--space-2); }
+.advisor-reserve-head { font-size: 12px; color: var(--text-soft); }
+.advisor-reserve-progress .opp-meter { margin-top: 6px; }
+.advisor-reserve-pace { font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.45; }
