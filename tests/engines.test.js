@@ -411,7 +411,7 @@ test("advisor card leads with one action and its three key numbers", async () =>
     assert.match(card, /Play it safe · Build a cash buffer/);
     // Each key number carries a ? that explains it.
     assert.match(card, /Safe to Spend \? ₱16,276/);
-    assert.match(card, /Next Payday \? Dec 15 25 days left/);
+    assert.match(card, /Payday \? Dec 15 25 days left/);
     // The engine's own 6-month reserve shortfall, in whole pesos.
     const gap = Math.round(sb.get("getCapitalPosition().bufferShortfall"));
     assert.match(card, new RegExp(`Reserve Gap \\? ₱${gap.toLocaleString("en-US")}`));

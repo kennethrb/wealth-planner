@@ -344,7 +344,7 @@ function loadAdvisorDashboard() {
                 <div class="advisor-kpi-note"> until payday </div>
             </div>
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label">${labelWithHelp("Next Payday", "payCycle")}</div>
+                <div class="advisor-kpi-label">${labelWithHelp("Payday", "payCycle")}</div>
                 <div class="advisor-kpi-value tone-info"> ${formatPayday(cycle.nextPayday)} </div>
                 <div class="advisor-kpi-note"> ${cycle.daysRemaining} days left </div>
             </div>
