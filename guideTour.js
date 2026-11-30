@@ -41,12 +41,12 @@ function getGuideTourSteps() {
             note: ""
         },
         {
-            target: "#wealthAdvisor .advisor-kpi:nth-child(3)",
+            target: "#wealthAdvisor .spend-card-third",
             title: gap ? "Your Reserve Gap comes first" : "Spare Cash is money for your future",
             text: gap
                 ? "This is how much your emergency cushion still needs. Until it's full, the advisor helps you fill it before suggesting investing."
                 : "After every bill and your emergency cushion are covered, this is what's left for goals, debt and investing. Every suggestion uses this one number.",
-            note: "Safe to Spend, on the left, is different: it's what you can spend freely until payday."
+            note: "Safe to Spend, just above, is different: it's what you can spend freely until payday."
         },
         {
             target: "#advisorOpportunities .opp-card, #advisorOpportunities .opp-held, #wealthAdvisor .advisor-decision",

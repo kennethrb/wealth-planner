@@ -447,7 +447,15 @@ function renderTransactionCards(visible, running) {
         return `${dayHeader}
         <button type="button" class="activity-row"
             onclick="openTransactionDetail('${escapeHtml(getTransactionId(tx))}')">
-            <span class="activity-row-icon">${icon(getActivityIcon(tx))}</span>
+            ${(() => {
+                // Coloured by category group (premium.js).
+                if (typeof getCategoryLook !== "function") {
+                    return `<span class="activity-row-icon">${icon(getActivityIcon(tx))}</span>`;
+                }
+                const look = getCategoryLook(tx);
+                const iconName = (tx.recurringBillId || tx["Recurring Bill ID"]) ? "calendar-check" : look.icon;
+                return `<span class="activity-row-icon cat-tint-${look.hue}">${icon(iconName)}</span>`;
+            })()}
             <span class="activity-row-text">
                 <span class="activity-row-title">${escapeHtml(details)}</span>
                 <span class="activity-row-meta">${escapeHtml(getActivityMeta(tx))}</span>
@@ -789,6 +797,10 @@ function openTransactionDetail(transactionId) {
 // Log income goes straight to that form set to Income, because
 // income has no receipt to scan.
 function quickAddExpense() {
+    if (typeof openQuickEntry === "function") {
+        openQuickEntry();
+        return;
+    }
     openActivityMethodModal("Expense");
 }
 

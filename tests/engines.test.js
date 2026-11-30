@@ -409,9 +409,10 @@ test("advisor card leads with one action and its three key numbers", async () =>
     assert.ok(card.indexOf("Build Emergency Reserve") < card.indexOf("Safe to Spend"), card);
     // The mode badge reads plainly (Money guide wording).
     assert.match(card, /Play it safe · Build a cash buffer/);
-    // Each key number carries a ? that explains it.
-    assert.match(card, /Safe to Spend ₱16,276/);
-    assert.match(card, /Payday Dec 15 25 days left/);
+    // The key numbers sit under the advice, each label opening
+    // its explanation: Safe to Spend until payday, per day.
+    assert.match(card, /Safe to Spend until Dec 15 ₱16,276 ₱651 a day/);
+    assert.match(card, /25 days left/);
     // The engine's own 6-month reserve shortfall, in whole pesos.
     const gap = Math.round(sb.get("getCapitalPosition().bufferShortfall"));
     assert.match(card, new RegExp(`Reserve Gap ₱${gap.toLocaleString("en-US")}`));

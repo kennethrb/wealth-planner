@@ -90,6 +90,8 @@
         <div class="skeleton-row"><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span></div>
       </div>
     </div>
+    <!-- Net worth trend and "your advice is paying off" (premium.js) -->
+    <div id="homeSummary" class="home-summary"></div>
     <!-- Ask your advisor: its own card right under the advice (askAdvisor.js) -->
     <div id="askAdvisorCard"></div>
     <!-- Monthly 2-minute balance check, when due (balanceCheck.js) -->
@@ -110,6 +112,8 @@
 
   <!-- ② This month's plan, then open recommendations and results -->
   <section id="planWorkspace" class="section" data-tab="plan">
+    <!-- This month's review: what your money did (premium.js) -->
+    <div id="planReviewCard"></div>
     <div id="monthlyWealthPlan">
       <div class="card skeleton-card" aria-busy="true" aria-label="Loading this month's plan">
         <span class="skeleton" style="width:45%;height:22px"></span>
@@ -280,6 +284,9 @@
       </div>
     
     
+      <!-- Spent this month, by category (premium.js) -->
+      <div id="activitySummary"></div>
+
       <div class="activity-toolbar">
       
           <input
@@ -308,7 +315,7 @@
       
           <button class="activity-chip"
               onclick="setTransactionFilter(event,'Expense')">
-              Expense
+              Spending
           </button>
       
           <button class="activity-chip"
@@ -323,7 +330,7 @@
       
           <button class="activity-chip"
               onclick="setTransactionFilter(event,'Transfer')">
-              Transfer
+              Moves
           </button>
       
       </div>
@@ -1129,6 +1136,16 @@
 </div>
   
   <!-- Detail sheet: one account, bill or activity as label and value rows -->
+  <div id="quickEntrySheet" class="modal-overlay sheet-overlay quick-entry-overlay" onclick="if (event.target === this) closeQuickEntry()">
+    <div class="modal-card sheet-card quick-entry-card" role="dialog" aria-modal="true" aria-labelledby="quickEntryTitle">
+      <div class="modal-header sheet-header">
+        <h2 id="quickEntryTitle">Add expense</h2>
+        <button type="button" class="modal-close" onclick="closeQuickEntry()" aria-label="Close"><span class="ico-wrap" data-icon="x"></span></button>
+      </div>
+      <div id="quickEntryBody"></div>
+    </div>
+  </div>
+
   <div id="detailSheet" class="modal-overlay sheet-overlay" onclick="if (event.target === this) closeDetailSheet()">
     <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="detailSheetTitle">
       <div class="modal-header sheet-header">
@@ -1255,6 +1272,8 @@
   <script src="bills.js"></script>
   <script src="dashboard.js"></script>
   <script src="opportunityCards.js"></script>
+  <script src="premium.js"></script>
+  <script src="quickEntry.js"></script>
   <script src="settings.js"></script>
   <script src="setup.js"></script>
   <script src="guideTour.js"></script>
