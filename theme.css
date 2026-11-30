@@ -3476,3 +3476,21 @@ body { font-variant-numeric: normal; }
    form layout gives it (goal Saved so far / Linked account,
    Interest Rate for assets). */
 .form-group[hidden] { display: none !important; }
+
+/* Phones: each stat label and its ? stay on one line. Capital
+   letters with wide spacing don't fit three across a phone, so
+   here the labels use normal letters at 12px, and the first and
+   last columns get a little more room than the middle (Payday). */
+@media (max-width: 768px) {
+    .advisor-kpis { grid-template-columns: 1.1fr 0.8fr 1.1fr; }
+    .advisor-kpi { padding-left: var(--space-2); }
+    .advisor-kpi:first-child { padding-left: 0; }
+    .advisor-kpi-label,
+    .rec-stat-label {
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+    .rec-stat { padding-left: var(--space-2); }
+    .rec-stat:first-child { padding-left: 0; }
+}
