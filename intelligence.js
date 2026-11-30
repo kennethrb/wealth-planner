@@ -1748,6 +1748,14 @@ function getCurrentPayCycle() {
  * Due day logic will be enhanced
  * in Phase 2.
  */
+// The date a bill falls due inside the current pay cycle.
+function getCycleDueDate(bill, cycle = getCurrentPayCycle()) {
+    const dueDay = Number(bill.dueDay);
+    return dueDay >= cycle.cycleStart.getDate()
+        ? new Date(cycle.cycleStart.getFullYear(), cycle.cycleStart.getMonth(), dueDay)
+        : new Date(cycle.cycleEnd.getFullYear(), cycle.cycleEnd.getMonth(), dueDay);
+}
+
 function getCycleBills() {
 
     const cycle =
@@ -1764,38 +1772,11 @@ function getCycleBills() {
                 bill.commitmentType === "DEBT"
         )
         .filter(bill => {
-
-            const dueDay =
-                Number(bill.dueDay);
-
-            let dueDate;
-
-            if (
-                dueDay >=
-                cycle.cycleStart.getDate()
-            ) {
-
-                dueDate = new Date(
-                    cycle.cycleStart.getFullYear(),
-                    cycle.cycleStart.getMonth(),
-                    dueDay
-                );
-
-            } else {
-
-                dueDate = new Date(
-                    cycle.cycleEnd.getFullYear(),
-                    cycle.cycleEnd.getMonth(),
-                    dueDay
-                );
-
-            }
-
+            const dueDate = getCycleDueDate(bill, cycle);
             return (
                 dueDate >= cycle.cycleStart &&
                 dueDate <= cycle.cycleEnd
             );
-
         });
 
 }

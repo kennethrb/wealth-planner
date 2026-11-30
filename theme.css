@@ -2550,6 +2550,24 @@ html.setup-open, html.setup-open body { overflow: hidden; }
     font-size: 10.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted);
 }
 .ask-head .ico { width: 14px; height: 14px; }
+/* "New chat": quiet, on the right of the header, only once there is a chat */
+.ask-head .ask-new {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+    min-height: 32px; padding: 0 12px; border-radius: 999px;
+    background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+    font: inherit; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none;
+    cursor: pointer; transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.ask-head .ask-new:hover { color: var(--text-main); border-color: var(--border-strong); background: var(--surface-hover); }
+.ask-head .ask-new:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; }
+.ask-head .ask-new .ico { width: 13px; height: 13px; }
+/* Undo inside the status toast */
+.status-banner .status-action {
+    margin-left: 12px; padding: 4px 10px; border-radius: 999px;
+    background: transparent; border: 1px solid var(--border-strong); color: var(--text-main);
+    font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.status-banner .status-action:hover { background: var(--surface); }
 .ask-conversation:empty { display: none; }
 .ask-entry { margin-top: var(--space-4); }
 .ask-q {

@@ -385,9 +385,18 @@ function pickRunningBalance(tx, running) {
     return entry.source;
 }
 
+// The account's current name (it may have been renamed since the
+// entry was saved), falling back to the name stored on the entry.
+function getTxAccountName(tx) {
+    const id = tx.accountId || tx["Account ID"];
+    const account = id && (appData.accounts || []).find(a => a.accountId === id);
+    return (account && (account.accountName || account.name)) ||
+        tx.Account || tx.account || tx["Account Name"] || "Account";
+}
+
 function getActivityMeta(tx) {
     const budgetType = tx["Budget Type"] || tx.budgetType || "";
-    const account = tx.Account || tx.account || tx["Account Name"] || "Account";
+    const account = getTxAccountName(tx);
     const to = tx.transferToAccount || tx["Transfer To Account"] || "";
     return to && budgetType !== "Expense" && budgetType !== "Income"
         ? `${budgetType} · ${account} → ${to}`
@@ -410,10 +419,7 @@ function renderTransactionCards(visible, running) {
             "";
 
         const account =
-            tx.Account ||
-            tx.account ||
-            tx["Account Name"] ||
-            "Account";
+            getTxAccountName(tx);
 
         const details =
             tx.Details ||
@@ -462,10 +468,7 @@ function renderTransactionTable(container, recent, running) {
                 tx.budgetType ||
                 "";
             const account =
-                tx.Account ||
-                tx.account ||
-                tx["Account Name"] ||
-                "Account";
+                getTxAccountName(tx);
             const transferTo =
                 tx["Transfer To Account"] ||
                 tx.transferToAccount ||
@@ -745,12 +748,12 @@ function openTransactionDetail(transactionId) {
             <div class="sheet-hero-note">${escapeHtml(formatTransactionDate(tx.Date || tx.date))}</div>
         </div>
         ${renderDetailRows([
-            { label: "Account", value: tx.Account || tx.account || "Account" },
+            { label: "Account", value: getTxAccountName(tx) },
             transferTo ? { label: budgetType === "Transfer" ? "To" : "Paid to", value: transferTo } : null,
             position && budgetType !== "Transfer" ? { label: "Category", value: position } : null,
             bill ? { label: "Recurring bill", value: bill.billName } : null,
             info ? {
-                label: destinationInfo ? `${tx.Account || tx.account || "Account"} after` : "Balance after",
+                label: destinationInfo ? `${getTxAccountName(tx)} after` : "Balance after",
                 value: formatCurrency(info.balance),
                 note: info.isLiability ? "Still owed on this account" : "Left in this account"
             } : null,

@@ -481,6 +481,9 @@ function measureDueAdvisorOutcomes() {
 // redraws the advisor card once if anything changed.
 function syncAdvisorMemory() {
 
+    // Showing the saved copy: wait for the Sheet (app.js).
+    if (typeof showingSavedData !== "undefined" && showingSavedData) return;
+
     Promise.all([
         saveAdvisorRecommendations(),
         measureDueAdvisorOutcomes()

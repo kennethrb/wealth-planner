@@ -323,6 +323,10 @@ async function loadMonthlyWealthPlanCard() {
         { saving: true }
     );
 
+    // Showing the saved copy: the plan is saved once the Sheet
+    // answers, in case it already holds this month's plan.
+    if (typeof showingSavedData !== "undefined" && showingSavedData) return;
+
     // Not awaited, so the rest of the dashboard isn't held up.
     saveCurrentMonthlyPlan(generated)
         .then(savedPlan => {

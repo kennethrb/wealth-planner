@@ -20,7 +20,10 @@ Script backend over Google Sheets.
 - Hide every amount with one tap, and light or dark appearance that
   follows the phone
 - TEST and PERSONAL data modes (in Profile & Settings)
-- Mobile responsive
+- Mobile responsive, with an app icon and Add to Home Screen
+  (`manifest.webmanifest`, `icons/`)
+- Instant start: the last data loaded is kept on the device and shown
+  straight away while fresh numbers load from the Sheet (`app.js`)
 
 See [ROADMAP.md](ROADMAP.md) for what comes next.
 
