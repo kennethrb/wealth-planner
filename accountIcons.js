@@ -22,18 +22,19 @@ const ACCOUNT_ICON_CHOICES = [
     "graduation-cap", "plane", "hand-coins", "target", "star", "tag"
 ];
 
-// Optional badge colours: muted tones picked to sit with the
-// Private Banking look in light and dark. Kept clear of the
-// governance colours (opportunity green, risk red, attention gold).
+// Optional badge colours: solid fills with white marks, in the
+// same bright tones as the bank badges. "bank" uses the account's
+// own bank colour (BPI red, BDO blue ...) when the bank is known.
 const ACCOUNT_ICON_COLORS = {
-    slate: { label: "Slate", hex: "#7a8597" },
-    navy: { label: "Navy", hex: "#5a78b5" },
-    teal: { label: "Teal", hex: "#3f8f8a" },
-    olive: { label: "Olive", hex: "#848a4a" },
-    sand: { label: "Sand", hex: "#a8865a" },
-    clay: { label: "Clay", hex: "#b06a52" },
-    rose: { label: "Rose", hex: "#b0647d" },
-    plum: { label: "Plum", hex: "#8466ad" }
+    bank: { label: "Bank colour", hex: "" },
+    blue: { label: "Blue", hex: "#0a5cf5" },
+    navy: { label: "Navy", hex: "#1e3a8a" },
+    red: { label: "Red", hex: "#b11f24" },
+    orange: { label: "Orange", hex: "#f37021" },
+    green: { label: "Green", hex: "#15803d" },
+    teal: { label: "Teal", hex: "#0e7490" },
+    purple: { label: "Purple", hex: "#6d28d9" },
+    rose: { label: "Rose", hex: "#be123c" }
 };
 
 const ACCOUNT_ICON_STORE = "accountIcons";
@@ -80,10 +81,19 @@ function formatAccountIcon(choice) {
     return `${base || "auto"}|${color}`;
 }
 
-// Inline style for a coloured badge: a soft tint with the mark in the colour.
-function getAccountIconColorStyle(choice) {
-    const color = choice && ACCOUNT_ICON_COLORS[choice.color];
-    return color ? ` style="--badge-tone:${color.hex}"` : "";
+// The fill colour for a badge, or "" for the plain outline.
+function getAccountIconColorHex(choice, account) {
+    if (!choice || !ACCOUNT_ICON_COLORS[choice.color]) return "";
+    if (choice.color === "bank") {
+        return typeof getBankBadge === "function" ? (getBankBadge(account || {}).color || "") : "";
+    }
+    return ACCOUNT_ICON_COLORS[choice.color].hex;
+}
+
+// Inline style for a coloured badge: a solid fill.
+function getAccountIconColorStyle(choice, account) {
+    const hex = getAccountIconColorHex(choice, account);
+    return hex ? ` style="--badge-tone:${hex}"` : "";
 }
 
 // The Sheet's choice wins once the Sheet has an Icon column
@@ -201,10 +211,14 @@ function renderAccountIconPicker() {
             <button type="button" role="radio" aria-checked="${!accountIconDraft.color ? "true" : "false"}"
                 aria-label="No colour" title="No colour" class="none ${!accountIconDraft.color ? "on" : ""}"
                 onclick="setAccountIconColor('')"></button>
-            ${Object.entries(ACCOUNT_ICON_COLORS).map(([key, c]) => `<button type="button" role="radio"
+            ${Object.entries(ACCOUNT_ICON_COLORS).map(([key, c]) => {
+                const hex = key === "bank" ? getAccountIconColorHex({ color: "bank" }, getAccountIconFormAccount()) : c.hex;
+                if (key === "bank" && !hex) return "";
+                return `<button type="button" role="radio"
                 aria-checked="${key === accountIconDraft.color ? "true" : "false"}"
-                aria-label="${c.label}" title="${c.label}" class="${key === accountIconDraft.color ? "on" : ""}"
-                style="--badge-tone:${c.hex}" onclick="setAccountIconColor('${key}')"></button>`).join("")}
+                aria-label="${c.label}" title="${c.label}" class="${key === "bank" ? "bank " : ""}${key === accountIconDraft.color ? "on" : ""}"
+                style="--badge-tone:${hex}" onclick="setAccountIconColor('${key}')">${key === "bank" ? "B" : ""}</button>`;
+            }).join("")}
         </div>
     `;
     renderAccountIconPreview();

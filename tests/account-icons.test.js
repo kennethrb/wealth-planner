@@ -38,15 +38,18 @@ test("account icons: this device's copy is used only until the Sheet has the Ico
     assert.equal(sb.get('getAccountIconChoice({ accountId: "A1" }).kind'), "auto");
 });
 
-test("account icons: an optional colour from our own palette", () => {
+test("account icons: an optional bright colour, or the bank's own", () => {
     const sb = createSandbox({ today: "2026-11-30T10:00:00" });
     assert.deepEqual(plain(sb.get('parseAccountIcon("icon:plane|teal")')), { kind: "icon", value: "plane", color: "teal" });
     assert.deepEqual(plain(sb.get('parseAccountIcon("auto|navy")')), { kind: "auto", value: "", color: "navy" });
+    assert.equal(sb.get('parseAccountIcon("auto|clay").color'), "");
     assert.equal(sb.get('parseAccountIcon("plain|hotpink").color'), "");
-    assert.equal(sb.get('formatAccountIcon({ kind: "auto", value: "", color: "clay" })'), "auto|clay");
+    assert.equal(sb.get('formatAccountIcon({ kind: "auto", value: "", color: "red" })'), "auto|red");
     assert.equal(sb.get('formatAccountIcon({ kind: "initials", value: "Home", color: "" })'), "initials:Home");
     const html = sb.get('renderBankBadge({ accountName: "BPI Savings", icon: "auto|teal" })');
     assert.match(html, /bank-badge-toned/);
-    assert.match(html, /--badge-tone:#3f8f8a/);
+    assert.match(html, /--badge-tone:#0e7490/);
+    assert.match(sb.get('renderBankBadge({ accountName: "BPI Savings", icon: "auto|bank" })'), /--badge-tone:#b11f24/);
+    assert.doesNotMatch(sb.get('renderBankBadge({ accountName: "My Piggy", icon: "auto|bank" })'), /badge-tone/);
     assert.match(html, />BPI</);
 });
