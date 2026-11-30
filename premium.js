@@ -642,7 +642,7 @@ function renderBankBadge(account) {
         ? getAccountIconChoice(account)
         : { kind: "auto" };
     const tone = choice.color && typeof getAccountIconColorStyle === "function"
-        ? getAccountIconColorStyle(choice)
+        ? getAccountIconColorStyle(choice, account)
         : "";
     const toned = tone ? " bank-badge-toned" : "";
     if (choice.kind === "icon") {
