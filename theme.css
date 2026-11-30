@@ -88,7 +88,6 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-::selection { background: rgba(236, 232, 225, 0.18); }
 
 h1, h2, h3 { color: var(--text-main); }
 
@@ -528,11 +527,11 @@ summary:focus-visible {
 .btn-danger {
     background: transparent;
     color: var(--wp-risk);
-    border: 1px solid rgba(248, 113, 113, 0.35);
+    border: 1px solid var(--risk-line);
 }
 
 .btn-danger:hover {
-    background: rgba(248, 113, 113, 0.1);
+    background: var(--risk-tint);
     color: var(--wp-risk);
     border-color: var(--wp-risk);
 }
@@ -578,8 +577,8 @@ summary:focus-visible {
     color: var(--text-muted);
 }
 
-.badge-success { color: var(--wp-opportunity); border-color: rgba(52, 211, 153, 0.35); background: transparent; }
-.badge-warning { color: var(--wp-attention); border-color: rgba(251, 191, 36, 0.35); background: transparent; }
+.badge-success { color: var(--wp-opportunity); border-color: var(--opportunity-line); background: transparent; }
+.badge-warning { color: var(--wp-attention); border-color: var(--attention-line); background: transparent; }
 
 /* ---------- Forms ---------- */
 input[type="text"],
@@ -603,7 +602,7 @@ select:focus,
 textarea:focus {
     border-color: var(--text-muted);
     background: var(--surface-sunken);
-    box-shadow: 0 0 0 3px rgba(236, 232, 225, 0.06);
+    box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 input[type="checkbox"] {
@@ -686,7 +685,7 @@ td,
 
 /* ---------- Navigation ---------- */
 .section-nav {
-    background: rgba(11, 12, 14, 0.88);
+    background: var(--nav-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     box-shadow: none;
@@ -788,9 +787,9 @@ td,
     display: block;
     border-radius: var(--radius-sm);
     background: linear-gradient(90deg,
-        rgba(236, 232, 225, 0.05) 0%,
-        rgba(236, 232, 225, 0.10) 40%,
-        rgba(236, 232, 225, 0.05) 80%);
+        var(--skeleton-base) 0%,
+        var(--skeleton-shine) 40%,
+        var(--skeleton-base) 80%);
     background-size: 300% 100%;
     animation: wp-shimmer 1.4s ease-in-out infinite;
 }
@@ -1000,7 +999,7 @@ main > section.card {
 
 .bill-menu button:hover { background: var(--primary-light); border-color: var(--text-muted); }
 
-.bill-menu button:last-child { color: var(--wp-risk); border-color: rgba(248, 113, 113, 0.35); }
+.bill-menu button:last-child { color: var(--wp-risk); border-color: var(--risk-line); }
 
 /* Accounts */
 .account-row {
@@ -1284,6 +1283,73 @@ main > section.card {
 }
 
 ::selection { background: var(--selection); }
+
+/* Tints derived from the active palette, so they change with it. */
+:root {
+    --risk-line: color-mix(in srgb, var(--wp-risk) 35%, transparent);
+    --risk-tint: color-mix(in srgb, var(--wp-risk) 10%, transparent);
+    --opportunity-line: color-mix(in srgb, var(--wp-opportunity) 35%, transparent);
+    --attention-line: color-mix(in srgb, var(--wp-attention) 35%, transparent);
+    --focus-ring: color-mix(in srgb, var(--text-main) 8%, transparent);
+    --skeleton-base: color-mix(in srgb, var(--text-main) 5%, transparent);
+    --skeleton-shine: color-mix(in srgb, var(--text-main) 10%, transparent);
+}
+
+/* ---------- Dialogs and help panels ----------
+   The small confirm / input dialogs and the "?" help panel use
+   the same surface, hairline and serif title as every other
+   window, in both appearances. */
+.confirm-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+}
+
+.confirm-card h3,
+.guide-card h2 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--text-main);
+}
+
+.guide-section h4 {
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+
+#guideFormula,
+#guideExample {
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-main);
+}
+
+/* File picker (Scan Receipt): a quiet outline button, not the
+   browser's grey one. */
+input[type="file"] {
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 13px;
+}
+
+input[type="file"]::file-selector-button {
+    margin-right: 12px;
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+input[type="file"]::file-selector-button:hover { background: var(--primary-light); }
 .section-nav { background: var(--nav-bg); }
 .modal-overlay,
 .confirm-modal { background: var(--overlay); }

@@ -442,7 +442,8 @@ html {
     margin-top: 24px;
 }
 
-/* Date picker dark theme */
+/* Date picker: the calendar icon and pop-up follow the app's
+   light or dark appearance (color-scheme on <html>). */
 input[type="date"] {
     width: 100%;
     padding: 10px 14px;
@@ -450,12 +451,10 @@ input[type="date"] {
     border-radius: var(--radius-md);
     font-size: 14px;
     color: var(--text-main);
-    background-color: rgba(255, 255, 255, .03);
-    color-scheme: dark;
+    background-color: var(--surface-sunken);
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(.85);
     cursor: pointer;
     opacity: .8;
     transition: .2s ease;
@@ -1592,8 +1591,8 @@ tr.section-debt td:first-child {
     border-radius: 12px;
     font-size: 14px;
     font-weight: 600;
-    color: white;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    color: var(--text-main);
+    box-shadow: var(--shadow-md);
     animation: slideIn .3s ease;
     transition: all .3s ease;
     display: none;
@@ -1602,18 +1601,21 @@ tr.section-debt td:first-child {
 }
 
 .status-banner.success {
-    background: linear-gradient(135deg, #10b981, #059669);
-    border: 1px solid rgba(255, 255, 255, .15);
+    background: var(--surface-hover);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--wp-opportunity);
 }
 
 .status-banner.warning {
-    background: linear-gradient(135deg, var(--wp-attention), var(--wp-attention));
-    border: 1px solid rgba(255, 255, 255, .15);
+    background: var(--surface-hover);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--wp-attention);
 }
 
 .status-banner.error {
-    background: linear-gradient(135deg, var(--wp-risk), var(--wp-risk));
-    border: 1px solid rgba(255, 255, 255, .15);
+    background: var(--surface-hover);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--wp-risk);
 }
 
 .status-banner.hide {
@@ -1686,7 +1688,7 @@ tr.section-debt td:first-child {
 .confirm-modal {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, .7);
+    background: var(--overlay);
     backdrop-filter: blur(6px);
     display: none;
     justify-content: center;
@@ -1704,7 +1706,7 @@ tr.section-debt td:first-child {
     display: none;
     justify-content: center;
     align-items: center;
-    background: rgba(0,0,0,.75);
+    background: var(--overlay);
     backdrop-filter: blur(8px);
     z-index: 100000;
 }
@@ -1740,7 +1742,7 @@ tr.section-debt td:first-child {
     background:none;
     border:none;
 
-    color:white;
+    color: var(--text-muted);
 
     font-size:20px;
 
@@ -1863,8 +1865,8 @@ tr.section-debt td:first-child {
 
 .guide-card {
     max-width: 650px;
-    background: linear-gradient(180deg, rgba(21, 29, 42, .98), rgba(11, 15, 23, .98));
-    border: 1px solid rgba(16, 185, 129, .15);
+    background: var(--surface);
+    border: 1px solid var(--border);
 }
 
 .guide-card h2 {
@@ -1891,8 +1893,8 @@ tr.section-debt td:first-child {
 }
 
 #guideFormula {
-    background: rgba(16, 185, 129, .08);
-    border: 1px solid rgba(16, 185, 129, .15);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
     border-radius: 12px;
     padding: 12px 14px;
     color: var(--wp-opportunity);
@@ -1901,8 +1903,8 @@ tr.section-debt td:first-child {
 
 #guideExample {
     white-space: pre-line;
-    background: rgba(255, 255, 255, .03);
-    border: 1px solid rgba(255, 255, 255, .05);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
     border-radius: 12px;
     padding: 12px 14px;
     font-family: ui-monospace, monospace;
@@ -3165,8 +3167,8 @@ body {
 
 #guideFormula {
     color: var(--text-main);
-    background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 255, 255, 0.05);
+    background: var(--surface-sunken);
+    border-color: var(--border);
 }
 
 /* Forms: every field stacked with its label, and one full-width
