@@ -694,8 +694,17 @@ function openTransactionDetail(transactionId) {
     `);
 }
 
-// Quick actions under the advisor: the activity form, ready
-// for an expense or income dated today.
+// Quick actions under the advisor.
+//
+// Add expense opens the same Record Activity choice as
+// "+ Record Activity" (Manual Entry or Scan Receipt); Manual
+// Entry then opens the form already set to Expense and today.
+// Log income goes straight to that form set to Income, because
+// income has no receipt to scan.
+function quickAddExpense() {
+    openActivityMethodModal("Expense");
+}
+
 function quickAddActivity(budgetType) {
     if (typeof closeActivityMethodModal === "function") closeActivityMethodModal();
     resetTransactionForm();
