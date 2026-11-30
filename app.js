@@ -530,7 +530,8 @@ function updateEnvironmentBanner() {
         banner.innerHTML = "TEST DATA MODE";
         banner.className = "environment-banner test";
     } else {
-        banner.innerHTML = "PERSONAL DATA MODE";
+        // Your own data is the normal state: nothing to flag.
+        banner.innerHTML = "";
         banner.className = "environment-banner personal";
     }
     updateEnvironmentButton();

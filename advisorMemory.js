@@ -1016,9 +1016,9 @@ function renderAdvisorMemorySections() {
     // each figure shown once.
     return `
         <div class="rec-score">
-            ${renderAdvisorStat(`Acted on ${helpButton("actedOn", { inline: true })}`, `${effectiveness.executionRate}%`)}
-            ${renderAdvisorStat(`Worked ${helpButton("worked", { inline: true })}`, effectiveness.positiveOutcomeRate === null ? "—" : `${effectiveness.positiveOutcomeRate}%`)}
-            ${renderAdvisorStat(`Measuring ${helpButton("measuring", { inline: true })}`, effectiveness.awaitingMeasurement)}
+            ${renderAdvisorStat(labelWithHelp("Acted on", "actedOn"), `${effectiveness.executionRate}%`)}
+            ${renderAdvisorStat(labelWithHelp("Worked", "worked"), effectiveness.positiveOutcomeRate === null ? "—" : `${effectiveness.positiveOutcomeRate}%`)}
+            ${renderAdvisorStat(labelWithHelp("Measuring", "measuring"), effectiveness.awaitingMeasurement)}
         </div>
 
         <div class="rec-section">
