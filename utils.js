@@ -165,9 +165,14 @@ const ADVICE_NOTICE_FULL =
 function showStatus(message, type = "success") {
     const status = document.getElementById("globalStatus");
     if (!status) return;
-    status.className = `status-banner ${type}`;
-    status.innerHTML = message;
-    status.style.display = "block";
+    // A toast with an action (Undo) is laid out like a snackbar:
+    // message on the left, the action on the right.
+    const hasAction = /class="status-action"/.test(message);
+    status.className = `status-banner ${type}${hasAction ? " has-action" : ""}`;
+    status.innerHTML = hasAction
+        ? message.replace(/^([\s\S]*?)(<button[\s\S]*)$/, '<span class="status-text">$1</span>$2')
+        : message;
+    status.style.display = hasAction ? "flex" : "block";
     clearTimeout(status.timeoutId);
     status.timeoutId = setTimeout(() => {
         status.classList.add("hide");

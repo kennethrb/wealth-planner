@@ -122,7 +122,7 @@ async function loadNetWorth() {
           <button type="button" class="balance-toggle" data-balance-toggle onclick="toggleBalances()" aria-pressed="false" aria-label="Hide balances">
             <span class="balance-toggle-icon">${icon("eye")}</span><span class="balance-toggle-label">Hide</span>
           </button>
-          <button class="info-button" onclick="showFeatureGuide('networth')" aria-label="What is net worth"> ? </button>
+          ${helpButton("netWorth")}
         </span>
       </div>
       <div class="networth-strip-value">${formatCurrency(netWorth)}</div>
@@ -316,27 +316,27 @@ function loadAdvisorDashboard() {
     container.innerHTML = `<div class="card wealth-advisor-premium advisor-hero">
         <div class="card-header">
             <span class="advisor-mode advisor-mode-${getAdvisorModeTone(mode)}">
-                ● ${escapeHtml(mode)}${advisor.advisorObjective ? ` · ${escapeHtml(advisor.advisorObjective)}` : ""}
+                ● ${escapeHtml(plainMode(mode))}${advisor.advisorObjective ? ` · ${escapeHtml(plainText(advisor.advisorObjective))}` : ""}
             </span>
-            <button class="info-button" onclick="showFeatureGuide('wealthAdvisor')"> ? </button>
+            ${helpButton("moneyModes")}
         </div>
         <div class="advisor-hero-label"> Do this next </div>
-        <div class="advisor-hero-title"> ${escapeHtml(advisor.headline)} </div>
-        <div class="advisor-hero-why"> ${narrative.reason || advisor.advisorReason || ""} </div>
+        <div class="advisor-hero-title"> ${escapeHtml(plainText(advisor.headline))} </div>
+        <div class="advisor-hero-why"> ${plainText(narrative.reason || advisor.advisorReason || "")} </div>
 
         <div class="advisor-kpis">
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label"> Safe To Spend </div>
+                <div class="advisor-kpi-label"> Safe to Spend ${helpButton("safeToSpend", { inline: true })}</div>
                 <div class="advisor-kpi-value tone-info"> ${formatCurrencyWhole(executiveBrief.safeToSpend)} </div>
                 <div class="advisor-kpi-note"> until payday </div>
             </div>
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label"> Next Payday </div>
+                <div class="advisor-kpi-label"> Next Payday ${helpButton("payCycle", { inline: true })}</div>
                 <div class="advisor-kpi-value tone-info"> ${formatPayday(cycle.nextPayday)} </div>
                 <div class="advisor-kpi-note"> ${cycle.daysRemaining} days left </div>
             </div>
             <div class="advisor-kpi">
-                <div class="advisor-kpi-label"> ${third.label} </div>
+                <div class="advisor-kpi-label"> ${third.label} ${helpButton(third.label === "Reserve Gap" ? "reserveGap" : "spareCash", { inline: true })}</div>
                 <div class="advisor-kpi-value tone-${third.tone}"> ${third.value} </div>
                 <div class="advisor-kpi-note"> ${third.note} </div>
             </div>
@@ -348,7 +348,7 @@ function loadAdvisorDashboard() {
 
         ${renderFold(
             "advisorWhy",
-            `Why, impact and risk · confidence ${executiveBrief.confidence}%`,
+            `Why, impact and risk · confidence ${executiveBrief.confidence}% ${helpButton("confidence", { inline: true })}`,
             renderAdvisorDetails(advisor, executiveBrief)
         )}
 
@@ -364,6 +364,7 @@ function loadAdvisorDashboard() {
         review.innerHTML = `<div class="card advisor-review-card">
             <div class="card-header">
                 <h2>${icon("folder")} Your Recommendations</h2>
+                ${helpButton("recommendations")}
             </div>
             ${renderAdvisorMemorySections()}
         </div>`;

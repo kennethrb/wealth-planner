@@ -406,13 +406,15 @@ test("advisor card leads with one action and its three key numbers", async () =>
     const sb = await open("ownerLike");
     const card = text(sb, "wealthAdvisor");
     // The decision comes before any number.
-    assert.ok(card.indexOf("Build Emergency Reserve") < card.indexOf("Safe To Spend"), card);
-    assert.match(card, /CAUTION MODE/);
-    assert.match(card, /Safe To Spend ₱16,276/);
-    assert.match(card, /Next Payday Dec 15 25 days left/);
+    assert.ok(card.indexOf("Build Emergency Reserve") < card.indexOf("Safe to Spend"), card);
+    // The mode badge reads plainly (Money guide wording).
+    assert.match(card, /Caution Mode · Build a cash buffer/);
+    // Each key number carries a ? that explains it.
+    assert.match(card, /Safe to Spend \? ₱16,276/);
+    assert.match(card, /Next Payday \? Dec 15 25 days left/);
     // The engine's own 6-month reserve shortfall, in whole pesos.
     const gap = Math.round(sb.get("getCapitalPosition().bufferShortfall"));
-    assert.match(card, new RegExp(`Reserve Gap ₱${gap.toLocaleString("en-US")}`));
+    assert.match(card, new RegExp(`Reserve Gap \\? ₱${gap.toLocaleString("en-US")}`));
     // Why / impact / risk are still there, folded.
     assert.match(card, /Wealth Impact .*Risk If Ignored .*Confidence Drivers/);
     assert.doesNotMatch(card, /NaN|undefined|Infinity/);

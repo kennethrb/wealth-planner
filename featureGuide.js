@@ -1,172 +1,287 @@
-const FEATURE_GUIDES = {
-    networth: {
-        title: "Net Worth",
-        what: "The difference between everything you own and everything you owe.",
-        formula: "Assets − Liabilities",
-        example: "₱789,000 − ₱440,000 = ₱349,000",
-        interpretation: () => {
-            const amount = document.querySelector("#networth .networth-strip-value")?.textContent || "Unavailable";
-            return `
-      Your current net worth is ${amount}.
-      A positive net worth means your assets exceed your liabilities.
-    `;
-        },
-        why: "Net worth is the most important measure of overall financial health."
-    },
-    projection: {
-        title: "Wealth Projection",
-        what: "An estimate of how your current financial plan may affect your future wealth.",
-        formula: "Current Assets + Annual Surplus − Liabilities",
-        example: "₱789,000 + ₱120,000 − ₱440,000 = ₱469,000",
-        interpretation: () => "A higher projected net worth indicates that your income, savings, and debt strategy are helping grow wealth over time.",
-        why: "Projection helps you understand where today's financial decisions may lead in the future."
-    },
-    safeToSpend: {
-        title: "Safe To Spend",
-        what: "The amount available for discretionary spending after protecting upcoming bills and reserves.",
-        formula: "Available Cash − Protected Bills − Protected Buffer",
-        example: "₱30,000 − ₱20,000 − ₱5,000 = ₱5,000",
-		interpretation:
-		() => `Money available to spend before your next payday. It is not the same as Spare Cash, which also keeps your 6-month emergency reserve and is the amount to invest or put toward goals and debt.`,
-		
-		why:
-		`Prevents overspending.`
-    },
-	cashFlow: {
-	    title: "Cash Flow Command Center",
-	    what: "Measures how safely your available cash can support your recurring financial obligations while identifying deployable capital.",
-	    formula: "Available Cash ÷ Monthly Bill Load = Coverage Ratio",
-	    example: "₱393,000 ÷ ₱37,000 = 10.6x Coverage",
-		interpretation:
-		() => `Measures how safely cash covers recurring bills.`,
-		
-		why:
-		`Protects liquidity before recommending actions.`
-	},
-	wealthAdvisor: {
-	    title: "Wealth Advisor",
-	    what: "Identifies the highest-impact financial action you should take right now.",
-	    formula: "Cash Flow + Goals + Opportunities + Capital Allocation → Recommended Action",
-	    example: "Fund House Downpayment with ₱30,000",
-		interpretation:
-		() => `Determines the best financial action right now.`,
-		
-		why:
-		`Turns information into action.`
-	},
-	goalFunding: {
-	    title: "Goal Funding Optimizer",
-	    what: "Identifies which goal creates the highest immediate wealth impact from available capital.",
-	    formula: "Goal Progress + Completion Opportunity + Available Capital",
-		example:
-		"Spare Cash: ₱139,000 | Goal Gap: ₱30,000",
-		interpretation:
-		() => `Identifies the goal that creates the fastest progress.`,
-		
-		why:
-		`Accelerates goal completion.`
-	},
-    fundingOptimization: {
-        title: "Funding Optimization Advisor",
-        what: "Detects account funding deficits and excess idle cash.",
-        formula: "Required Funding − Available Funding",
-        example: "Savings Account needs ₱2,000 additional funding.",
-        interpretation: () => "Highlights accounts at risk of underfunding and recommends transfers.",
-        why: "Improves cash allocation efficiency."
-    },
-	monthlyActionPlan: {
-	    title: "Monthly Wealth Action Plan",
-	    what: "Converts recommendations into prioritized actions ranked by wealth impact.",
-	    formula: "Advisor Recommendations → Prioritized Actions",
-	    example: "Fund House Downpayment → Deploy Spare Cash → Increase Long-Term Wealth",
-	    interpretation: () => "Actions are sorted by expected impact on future wealth and financial outcomes.",
-	    why: "Turns analysis into execution."
-	},
-    wealthSweep: {
-        title: "Wealth Sweep",
-		what:
-		"Puts spare cash to work once your bills, buffer and 6-month emergency reserve are covered.",
-        formula: "Everyday Cash − Bills Due Before Payday − Protected Goal Money − (Safety Buffer or Reserve Still Needed, whichever is larger) = Spare Cash",
-		example:
-		"₱200,000 − ₱43,000 − ₱0 − ₱18,000 = ₱139,000 Spare Cash",
-		interpretation:
-		() => `The same spare cash and split shown in Payday Plan and Cash Flow Command Center.`,
-		
-		why:
-		`Prevents idle cash without touching money you need.`
-    },
-    payCycle: {
-        title: "Pay Cycle",
-        what: "Tracks the current pay cycle and the next payday.",
-        formula: "Current Date → Next Payday",
-        example: "Sep 18 → Oct 15",
-        interpretation: () => "Used by Safe-To-Spend, Payday Planning, and Upcoming Bills.",
-        why: "Provides operational context for spending decisions."
-    },
-	deployableCapital: {
-	    title: "Spare Cash",
-		what:
-		"Money that can safely go to goals, investments and debt. Every card in Wealth Planner uses this one figure.",
-		formula:
-		"Everyday Cash − Bills Due Before Payday − Protected Goal Money − (Safety Buffer or Reserve Still Needed, whichever is larger)",
-		example:
-		"₱200,000 − ₱43,000 − ₱0 − ₱18,000 = ₱139,000",
-		interpretation:
-		`Split 30% goals, 20% debt, 50% investing. With no debt or no goal to fund, that share goes to investing.`,
-		
-		why:
-		`Safe-To-Spend is different: it is what you can spend before payday, and it doesn't hold back the 6-month reserve.`
-	},
-  
-};
+// ==================== FILE: featureGuide.js ====================
+//
+// The ? help sheet and the Money guide page. Both read the one
+// list of terms in guideTerms.js.
+//
+//   helpButton("spareCash")      a small ? that opens one term
+//   showFeatureGuide("spareCash") opens the help sheet on a term
+//   openMoneyGuide()             opens the searchable list
+//
+// One bottom sheet (#featureGuideModal) shows either the list or
+// a term. Tapping a "Not the same as" chip or a list row moves
+// forward; the back arrow returns, like a banking app.
+
+let guideHistory = [];
+let guideSearchText = "";
+
+// ---------- ? button ----------
+
+// inline: the smaller ? that sits beside a label's text.
+function helpButton(key, { inline = false } = {}) {
+    const term = getGuideTerm(key);
+    const name = term ? term.title : "this";
+    return `<button type="button" class="info-button guide-q${inline ? " guide-q-inline" : ""}" onclick="event.preventDefault(); event.stopPropagation(); showFeatureGuide('${key}')" aria-label="What is ${escapeHtml(name)}?">?</button>`;
+}
+
+// Static markup marks a heading, form label or Details row with
+// data-guide="key"; a small ? is added beside its text.
+function hydrateGuideButtons(root) {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    (root || document).querySelectorAll("[data-guide]").forEach(el => {
+        if (el.dataset.guideDone) return;
+        const key = el.dataset.guide;
+        if (!getGuideTerm(key)) return;
+        const host = el.tagName === "DETAILS"
+            ? el.querySelector("summary .detail-item-title")
+            : el;
+        if (!host) return;
+        host.insertAdjacentHTML("beforeend", helpButton(key, { inline: true }));
+        el.dataset.guideDone = "1";
+    });
+}
+
+// ---------- Plain wording on screen ----------
+// Engine text is kept as stored (Advisor Memory matches it word
+// for word); anything on screen that exactly matches a line in
+// PLAIN_WORDING (guideTerms.js) is shown in its plain version.
+const PLAIN_WORDING_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "OPTION"]);
+
+function applyPlainWording(root) {
+    if (!root || typeof document === "undefined" || !document.createTreeWalker) return;
+    if (root.nodeType === 3) {
+        replacePlainTextNode(root);
+        return;
+    }
+    if (root.nodeType !== 1 || PLAIN_WORDING_SKIP.has(root.tagName)) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(replacePlainTextNode);
+}
+
+function replacePlainTextNode(node) {
+    const text = node.nodeValue;
+    if (!text || text.trim().length < 8) return;
+    if (node.parentNode && PLAIN_WORDING_SKIP.has(node.parentNode.tagName)) return;
+    const plain = plainText(text);
+    if (plain !== text) node.nodeValue = plain;
+}
+
+function watchPlainWording() {
+    if (typeof MutationObserver === "undefined" || !document.body) return;
+    applyPlainWording(document.body);
+    new MutationObserver(mutations => {
+        mutations.forEach(mutation => mutation.addedNodes.forEach(applyPlainWording));
+    }).observe(document.body, { childList: true, subtree: true });
+}
+
+// ---------- Rendering ----------
+
+function renderGuideExample(example) {
+    if (!example) return "";
+    if (typeof example === "string") {
+        return `<div class="guide-example"><p>${escapeHtml(example)}</p></div>`;
+    }
+    const rows = (example.rows || []).map(([label, value]) =>
+        `<div class="guide-eq-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`).join("");
+    const total = example.total
+        ? `<div class="guide-eq-row guide-eq-total"><span>${escapeHtml(example.total[0])}</span><span>${escapeHtml(example.total[1])}</span></div>`
+        : "";
+    return `<div class="guide-example">
+        ${example.intro ? `<p>${escapeHtml(example.intro)}</p>` : ""}
+        ${rows || total ? `<div class="guide-eq">${rows}${total}</div>` : ""}
+    </div>`;
+}
+
+function getGuideLive(term) {
+    if (typeof term.live !== "function") return null;
+    try {
+        return term.live();
+    } catch (error) {
+        return null;
+    }
+}
+
+function renderGuideLive(term) {
+    const live = getGuideLive(term);
+    if (!live || live.value == null || live.value === "") return "";
+    return `<div class="guide-live ${live.tone ? `tone-${live.tone}` : ""}">
+        <span class="guide-live-text">
+            <small>${escapeHtml(live.label)}</small>
+            ${live.note ? `<span>${escapeHtml(live.note)}</span>` : ""}
+        </span>
+        <strong>${escapeHtml(live.value)}</strong>
+    </div>`;
+}
+
+function renderGuideHeader(kicker, title) {
+    const back = guideHistory.length > 1
+        ? `<button type="button" class="modal-close guide-back" onclick="guideBack()" aria-label="Back">${icon("arrow-left")}</button>`
+        : "";
+    return `<div class="guide-head">
+        ${back}
+        <span class="guide-kicker">${escapeHtml(kicker)}</span>
+        <button type="button" class="modal-close" onclick="closeFeatureGuide()" aria-label="Close">${icon("x")}</button>
+    </div>
+    <h2 id="guideTitle" class="guide-title">${escapeHtml(title)}</h2>`;
+}
+
+function renderGuideTerm(term) {
+    const group = GUIDE_GROUPS.find(item => item.key === term.group);
+    const related = (term.related || [])
+        .map(getGuideTerm)
+        .filter(Boolean)
+        .map(item => `<button type="button" class="guide-chip" onclick="openGuideTerm('${item.key}')">${escapeHtml(item.title)} ${icon("chevron-right", "ico-sm")}</button>`)
+        .join("");
+
+    return `${renderGuideHeader(`Money guide · ${group ? group.label : ""}`, term.title)}
+        <p class="guide-lead">${escapeHtml(term.what)}</p>
+        ${renderGuideLive(term)}
+        <div class="guide-block">
+            <div class="guide-label">${icon("star", "ico-sm")} Why it matters</div>
+            <p class="guide-text">${escapeHtml(term.why)}</p>
+        </div>
+        <div class="guide-block">
+            <div class="guide-label">${icon("banknote", "ico-sm")} Example</div>
+            ${renderGuideExample(term.example)}
+        </div>
+        ${related ? `<div class="guide-block">
+            <div class="guide-label">${icon("shuffle", "ico-sm")} Not the same as</div>
+            <div class="guide-chips">${related}</div>
+        </div>` : ""}
+        ${term.formula ? `<div class="guide-block guide-formula">
+            ${renderFold(`guideFormula`, "How it's worked out", `<p class="guide-text">${escapeHtml(term.formula)}</p>`)}
+        </div>` : ""}
+        <div class="guide-foot">
+            <button type="button" class="btn-secondary" onclick="openMoneyGuide(true)">${icon("list-checks", "ico-sm")} All money terms</button>
+            <button type="button" class="btn-primary" onclick="closeFeatureGuide()">Got it</button>
+        </div>`;
+}
+
+function guideTermMatches(term, query) {
+    if (!query) return true;
+    const haystack = `${term.title} ${term.short} ${term.what}`.toLowerCase();
+    return query.toLowerCase().split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
+}
+
+function renderGuideRow(term) {
+    return `<button type="button" class="settings-row" onclick="openGuideTerm('${term.key}')">
+        <span class="settings-icon">${icon(term.icon || "circle-help")}</span>
+        <span class="settings-text">
+            <span class="settings-title">${escapeHtml(term.title)}</span>
+            <span class="settings-desc">${escapeHtml(term.short)}</span>
+        </span>
+        <span class="settings-chevron">${icon("chevron-right")}</span>
+    </button>`;
+}
+
+function renderGuideGroups(query) {
+    const html = GUIDE_GROUPS.map(group => {
+        const terms = GUIDE_TERMS.filter(term => term.group === group.key && guideTermMatches(term, query));
+        if (!terms.length) return "";
+        return `<div class="settings-group-label">${escapeHtml(group.label)}</div>
+            <div class="settings-group">${terms.map(renderGuideRow).join("")}</div>`;
+    }).join("");
+    return html || `<p class="guide-empty">No term matches "${escapeHtml(query)}". Try another word, like "cash" or "goal".</p>`;
+}
+
+function renderMoneyGuideList() {
+    const tourRow = typeof startGuideTour === "function"
+        ? `<button type="button" class="settings-row guide-tour-row" onclick="closeFeatureGuide(); startGuideTour()">
+            <span class="settings-icon">${icon("compass")}</span>
+            <span class="settings-text">
+                <span class="settings-title">Take the 1-minute tour again</span>
+                <span class="settings-desc">The four things to know on the Advisor page</span>
+            </span>
+            <span class="settings-chevron">${icon("chevron-right")}</span>
+        </button>`
+        : "";
+    return `${renderGuideHeader("Help", "Money guide")}
+        <p class="guide-text guide-intro">Every word the app uses, in plain language with a peso example. Tap any term.</p>
+        <label class="guide-search">
+            ${icon("search", "ico-sm")}
+            <input type="search" id="guideSearch" placeholder='Search, e.g. "spare cash"' value="${escapeHtml(guideSearchText)}"
+                oninput="filterMoneyGuide(this.value)" aria-label="Search money terms" autocomplete="off">
+        </label>
+        ${tourRow}
+        <div id="guideGroups">${renderGuideGroups(guideSearchText)}</div>`;
+}
+
+function renderGuideView() {
+    const body = document.getElementById("guideBody");
+    if (!body) return;
+    const view = guideHistory[guideHistory.length - 1];
+    if (!view) return;
+    if (view.type === "list") {
+        body.innerHTML = renderMoneyGuideList();
+    } else {
+        const term = getGuideTerm(view.key);
+        if (!term) return;
+        body.innerHTML = renderGuideTerm(term);
+    }
+    const card = document.querySelector("#featureGuideModal .sheet-card");
+    if (card && card.scrollTo) card.scrollTo(0, 0);
+}
+
+// ---------- Open, move, close ----------
+
+function showGuideSheet() {
+    const modal = document.getElementById("featureGuideModal");
+    if (modal) modal.classList.add("show");
+}
 
 function showFeatureGuide(key) {
-  const guide = FEATURE_GUIDES[key];
-  if (!guide) return;
+    const term = getGuideTerm(key);
+    if (!term) return;
+    guideHistory = [{ type: "term", key: term.key }];
+    renderGuideView();
+    showGuideSheet();
+}
 
-  // Safe DOM assignments
-  document.getElementById("guideTitle").textContent = guide.title || "";
-  document.getElementById("guideWhat").textContent = guide.what || "";
-  document.getElementById("guideFormula").textContent = guide.formula || "";
-  document.getElementById("guideExample").textContent = guide.example || "";
-  document.getElementById("guideWhy").innerHTML = (guide.why || "").replace(/\n/g, "<br>");
+// From inside the sheet: keeps the way back.
+function openGuideTerm(key) {
+    const term = getGuideTerm(key);
+    if (!term) return;
+    guideHistory.push({ type: "term", key: term.key });
+    renderGuideView();
+}
 
-  // Dynamic interpretation evaluation
-  let interpText = "";
-  if (typeof guide.interpretation === "function") {
-    try {
-      interpText = guide.interpretation();
-    } catch (err) {
-      console.error("Error evaluating interpretation:", err);
-      interpText = "Unable to compute dynamic interpretation.";
+function openMoneyGuide(fromSheet = false) {
+    guideSearchText = "";
+    if (fromSheet && guideHistory.length) {
+        guideHistory.push({ type: "list" });
+    } else {
+        guideHistory = [{ type: "list" }];
     }
-  } else {
-    interpText = guide.interpretation || "";
-  }
+    renderGuideView();
+    showGuideSheet();
+}
 
-  document.getElementById("guideInterpretation").innerHTML = interpText.trim().replace(/\n/g, "<br>");
+function guideBack() {
+    if (guideHistory.length > 1) guideHistory.pop();
+    renderGuideView();
+}
 
-  // Show Modal
-  const modal = document.getElementById("featureGuideModal");
-  if (modal) {
-    modal.classList.add("show");
-  }
+function filterMoneyGuide(text) {
+    guideSearchText = text || "";
+    const groups = document.getElementById("guideGroups");
+    if (groups) groups.innerHTML = renderGuideGroups(guideSearchText.trim());
 }
 
 function closeFeatureGuide() {
-  const modal = document.getElementById("featureGuideModal");
-  if (modal) {
-    modal.classList.remove("show");
-  }
+    const modal = document.getElementById("featureGuideModal");
+    if (modal) modal.classList.remove("show");
+    guideHistory = [];
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  const modal = document.getElementById("featureGuideModal");
-  if (modal) {
-    modal.addEventListener("click", function (e) {
-      if (e.target === modal) {
-        closeFeatureGuide();
-      }
+if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("DOMContentLoaded", () => {
+        hydrateGuideButtons();
+        watchPlainWording();
     });
-  }
-});
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        const modal = document.getElementById("featureGuideModal");
+        if (modal && modal.classList.contains("show")) closeFeatureGuide();
+    });
+}

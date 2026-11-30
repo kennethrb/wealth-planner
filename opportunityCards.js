@@ -10,13 +10,13 @@ const OPPORTUNITY_RECORD_PREFIX = "OPP_";
 
 // How each type looks: label, icon and governance colour.
 const OPPORTUNITY_LOOK = {
-    GOAL_COMPLETION: { label: "Goal Completion", iconName: "target", tone: "opportunity" },
-    CAPITAL_RELEASE: { label: "Capital Release", iconName: "recycle", tone: "opportunity" },
-    IDLE_CASH: { label: "Idle Cash", iconName: "coins", tone: "opportunity" },
-    DEBT_REDUCTION: { label: "Debt Reduction", iconName: "credit-card", tone: "info" },
-    PROTECTION_GAP: { label: "Protection Gap", iconName: "shield-alert", tone: "attention" },
-    INVESTMENT_DEPLOYMENT: { label: "Investment Deployment", iconName: "trending-up", tone: "opportunity" },
-    WINDFALL: { label: "Windfall", iconName: "gem", tone: "opportunity" }
+    GOAL_COMPLETION: { label: "Goal Completion", iconName: "target", tone: "opportunity", guide: "goalCompletion" },
+    CAPITAL_RELEASE: { label: "Capital Release", iconName: "recycle", tone: "opportunity", guide: "capitalRelease" },
+    IDLE_CASH: { label: "Idle Cash", iconName: "coins", tone: "opportunity", guide: "idleCash" },
+    DEBT_REDUCTION: { label: "Debt Reduction", iconName: "credit-card", tone: "info", guide: "debtReduction" },
+    PROTECTION_GAP: { label: "Protection Gap", iconName: "shield-alert", tone: "attention", guide: "protectionGap" },
+    INVESTMENT_DEPLOYMENT: { label: "Investment Deployment", iconName: "trending-up", tone: "opportunity", guide: "investmentDeployment" },
+    WINDFALL: { label: "Windfall", iconName: "gem", tone: "opportunity", guide: "windfall" }
 };
 
 const PRIORITY_LABELS = { HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
@@ -144,7 +144,7 @@ function renderOpportunityCard(opportunity) {
     return `<article class="card opp-card tone-border-${look.tone}">
         <div class="opp-kind tone-${look.tone}">
             ${icon(look.iconName, "ico-sm")}
-            <span>${look.label}</span>
+            <span>${look.label}</span>${look.guide ? helpButton(look.guide, { inline: true }) : ""}
             <span class="opp-priority">${PRIORITY_LABELS[opportunity.priority] || ""}</span>
         </div>
         <div class="opp-title" role="heading" aria-level="3">${escapeHtml(opportunity.title)}</div>
@@ -155,7 +155,7 @@ function renderOpportunityCard(opportunity) {
 }
 
 function renderWaitingForReserve() {
-    return `<div class="opp-section-head">Waiting for your reserve</div>
+    return `<div class="opp-section-head"><span>Waiting for your reserve</span>${helpButton("paused", { inline: true })}</div>
         ${getOpportunitiesWaitingForReserve().map(label => `<div class="opp-held">
             ${icon("lock", "ico-sm")}<span>${label}</span><b>Paused</b>
         </div>`).join("")}
@@ -199,6 +199,7 @@ function renderOpportunityCards() {
         ${opportunities.length ? `<div class="opp-section-head">
             <span>Opportunities</span>
             <span class="opp-count">${opportunities.length}</span>
+            ${helpButton("opportunities", { inline: true })}
         </div>
         ${opportunities.map(renderOpportunityCard).join("")}` : ""}
         ${hasGap ? renderWaitingForReserve() : ""}

@@ -34,6 +34,9 @@ const SCRIPTS = [
     "profile.js",
     "icons.js",
     "utils.js",
+    "scrollLock.js",
+    "guideTerms.js",
+    "featureGuide.js",
     "protectionEngine.js",
     "advisorContext.js",
     "wealthStateEngine.js",
@@ -54,6 +57,7 @@ const SCRIPTS = [
     "dashboard.js",
     "opportunityCards.js",
     "setup.js",
+    "guideTour.js",
     "receipt.js",
     "qa-utils.js",
     "app.js"

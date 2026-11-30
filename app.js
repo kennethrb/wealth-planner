@@ -743,6 +743,7 @@ async function refreshUI() {
     ]);
 
     if (typeof loadSetupPrompt === "function") loadSetupPrompt();
+    if (typeof maybeStartGuideTour === "function") maybeStartGuideTour();
 }
 // Header: today's date and a greeting for the time of day.
 function renderHeroGreeting() {
