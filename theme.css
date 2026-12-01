@@ -4997,3 +4997,9 @@ button.statement-inbox-card:hover { background: var(--surface-hover); }
 .statement-skipped li span { flex: 1; min-width: 0; }
 .statement-skipped .btn-secondary,
 .statement-skipped .btn-secondary:hover { height: 30px; min-height: 0; padding: 0 10px; font-size: 12px; width: auto; }
+
+/* Home: the payday card and the balance check card keep the same
+   12px gap as the other Home cards (they sat flush against the
+   advice card and the quick actions). */
+#paydayRitualCard:not(:empty),
+#balanceCheckCard:not(:empty) { margin-bottom: var(--space-3); }
