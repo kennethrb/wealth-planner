@@ -1081,7 +1081,11 @@ async function generateSelectedBills() {
             await apiSave("generateSingleBill", {
                 billId,
                 mode: appMode,
-                ...getBillPaidAmountParams(billId)
+                ...getBillPaidAmountParams(billId),
+                // A split loan payment: the interest part (debts.js).
+                ...(typeof getDebtBillSaveParams === "function"
+                    ? getDebtBillSaveParams(billId, getBillPaidAmountParams(billId).amount)
+                    : {})
             });
             done += 1;
         }

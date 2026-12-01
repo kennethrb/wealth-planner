@@ -579,7 +579,8 @@ async function recordPaydayItem(item) {
         await sendPaydaySave("generateSingleBill", {
             billId: item.billId,
             mode: appMode,
-            ...(paid > 0 ? { amount: paid.toFixed(2) } : {})
+            ...(paid > 0 ? { amount: paid.toFixed(2) } : {}),
+            ...(typeof getDebtBillSaveParams === "function" ? getDebtBillSaveParams(item.billId, paid) : {})
         });
         return null;
     }

@@ -1762,11 +1762,34 @@ function generateSingleBill(params)
         }
     }
 
+    // A split loan payment: the interest part is an expense, the
+    // rest lowers the loan. The app works the interest out from
+    // the loan's rate and balance and sends it.
+    const interestValue = Number(params.interest);
+    const interest =
+        transferToAccountId && isFinite(interestValue) && interestValue > 0 && interestValue < amount
+            ? Math.round(interestValue * 100) / 100
+            : 0;
+
+    if (interest > 0)
+    {
+        addTransaction({
+            mode: mode,
+            date: date,
+            amount: interest,
+            details: bill.billName + " interest",
+            account: bill.accountId,
+            budgetType: "Expense",
+            budgetPosition: String(params.interestCategory || "Interest and Fees"),
+            recurringBillId: bill.billId
+        });
+    }
+
     const saved = JSON.parse(addTransaction({
         mode: mode,
         id: params.id,
         date: date,
-        amount: amount,
+        amount: Math.round((amount - interest) * 100) / 100,
         details: bill.billName,
         account: bill.accountId,
         budgetType: bill.budgetType,

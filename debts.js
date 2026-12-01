@@ -249,7 +249,13 @@ function getDebtPayments(account, from, to) {
         if (end && date > end) return false;
         if (debtTxTo(tx) === account.accountId) return true;
         return !!billId && debtTxBillId(tx) === billId && !debtTxTo(tx);
-    });
+    }).concat(!billId ? [] : (appData.transactions || []).filter(tx => {
+        // The interest part of a split loan payment.
+        if (debtTxType(tx) !== "Expense" || debtTxBillId(tx) !== billId) return false;
+        if (String(tx.accountId || tx["Account ID"] || "") === account.accountId) return false;
+        const date = debtTxDate(tx);
+        return !(start && date < start) && !(end && date > end);
+    }));
 }
 
 function sumDebtPayments(account, from, to) {
@@ -467,6 +473,32 @@ function getDebtMonthlyAmount(bill) {
         return amount > 0 ? amount : Number(bill.defaultAmount || 0);
     }
     return setup.paymentAmount || Number(bill.defaultAmount || 0);
+}
+
+// ---------- interest split (loans) ----------
+
+// The interest part of a loan payment, when the loan says to
+// split it and its rate is known: one month of interest on what
+// is owed, never more than the payment. Recorded as an Expense
+// ("Interest and Fees"); the rest lowers the loan.
+function getDebtInterestSplit(bill, amount) {
+    const account = getDebtForBill(bill);
+    if (!account || getDebtKind(account) !== DEBT_KIND.LOAN || !account.splitInterest) return 0;
+    const saved = typeof getSavedDebtRate === "function" ? getSavedDebtRate(account.accountId) : null;
+    if (!saved || !(saved.rate > 0)) return 0;
+    const monthly = saved.per === "year" ? saved.rate / 100 / 12 : saved.rate / 100;
+    const payment = Number(amount || 0);
+    const interest = debtRound(getDebtOwed(account) * monthly);
+    return interest > 0 && interest < payment ? interest : 0;
+}
+
+// Extra save fields for recording a debt bill: the interest part.
+function getDebtBillSaveParams(billId, amount) {
+    const bill = (appData.recurringBills || []).find(b => b.billId === billId);
+    if (!bill) return {};
+    const paid = Number(amount || 0) || Number(typeof getBillRecordAmount === "function" ? getBillRecordAmount(bill) : bill.defaultAmount) || 0;
+    const interest = getDebtInterestSplit(bill, paid);
+    return interest > 0 ? { interest: interest.toFixed(2), interestCategory: "Interest and Fees" } : {};
 }
 
 // ---------- payoff goals ----------
