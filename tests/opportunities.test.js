@@ -278,8 +278,13 @@ test("reserve: one card, one set of buttons when the advisor's top action is the
     // same gap as its Reserve Gap tile.
     const hero = sb.elements.wealthAdvisor.innerHTML.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     assert.match(hero, /Build Emergency Reserve/);
-    assert.match(hero, new RegExp(`${gap.details.monthsSaved} of ${gap.details.targetMonths} months saved`));
-    assert.match(hero, new RegExp(`about ${gap.details.monthsToFill} months to fill`));
+    const pct = Math.round((gap.details.saved / gap.details.target) * 100);
+    assert.match(sb.elements.wealthAdvisor.innerHTML, new RegExp(`reserve-ring[\\s\\S]*${pct}%`));
+    assert.match(hero, new RegExp(`Saved \\(${gap.details.monthsSaved} months\\)`));
+    assert.match(hero, new RegExp(`Target \\(${gap.details.targetMonths} months\\)`));
+    assert.match(hero, new RegExp(`Still to go ${sb.get(`formatCurrencyWhole(${gap.details.gap})`)}`));
+    assert.match(hero, /Full by [A-Z][a-z]{2} \d{4} at ₱/);
+    assert.doesNotMatch(hero, /Record this month's income/);
     const tile = sb.get("getAdvisorThirdTile()");
     assert.equal(tile.label, "Reserve Gap");
     assert.equal(tile.value, sb.get(`formatCurrencyWhole(${gap.details.gap})`));
@@ -295,7 +300,7 @@ test("reserve: one card, one set of buttons when the advisor's top action is the
     const page = sb.elements.wealthAdvisor.innerHTML + sb.elements.advisorOpportunities.innerHTML;
     assert.equal((page.match(/AdvisorMemoryStatus\.COMPLETED/g) || []).length, 1);
     // The advice has its own Do-it button: top up the emergency fund.
-    assert.match(page, /advice-do-it[\s\S]*Add to your emergency fund/);
+    assert.match(page, new RegExp(`advice-do-it[\\s\\S]*Add ${sb.get(`formatCurrencyWhole(${gap.details.gap})`)} now`));
 });
 
 test("reserve: an old open Protection Gap record isn't listed again under Open", async () => {

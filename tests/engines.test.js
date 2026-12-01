@@ -408,7 +408,7 @@ test("advisor card leads with one action and its three key numbers", async () =>
     // The decision comes before any number.
     assert.ok(card.indexOf("Build Emergency Reserve") < card.indexOf("Safe to Spend"), card);
     // The mode badge reads plainly (Money guide wording).
-    assert.match(card, /Play it safe · Build a cash buffer/);
+    assert.match(card, /Play it safe \? Do this next/, "the badge shows the mode only");
     // The key numbers sit under the advice, each label opening
     // its explanation: Safe to Spend until payday, per day.
     assert.match(card, /Safe to Spend until Dec 15 ₱16,276 ₱651 a day/);
