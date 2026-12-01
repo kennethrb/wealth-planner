@@ -5,17 +5,21 @@
  *
  * In GCash, Maya or the photo gallery: Share → Wealth Planner.
  * The picture opens straight in Scan Receipt and is read on the
- * phone, like any receipt photo. Nothing is uploaded.
+ * phone, like any receipt photo. A PDF or CSV statement (from
+ * email or Files) opens straight in Import a statement instead.
+ * Nothing is uploaded.
  *
  * How it gets here:
  *   1. manifest.webmanifest lists the app as a share target, so
  *      Android shows Wealth Planner in the Share menu once the
  *      app is installed on the home screen.
- *   2. Android sends the picture to ./share-receipt. sw.js (the
+ *   2. Android sends the file to ./share-receipt. sw.js (the
  *      service worker) catches it, keeps it on this phone for a
- *      moment, and opens the app at ./?shared=receipt.
- *   3. This file picks the picture up, removes it, and starts
- *      Scan Receipt with it. A shared text (a bank SMS) opens
+ *      moment, and opens the app at ./?shared=receipt (a picture)
+ *      or ./?shared=statement (a PDF or CSV).
+ *   3. This file picks the file up, removes it, and starts
+ *      Scan Receipt with a picture, or Import a statement with a
+ *      PDF or CSV (a locked PDF asks for its password there). A shared text (a bank SMS) opens
  *      Paste a bank text instead, already filled in.
  *
  * It also holds the reading rules for wallet screenshots
@@ -380,10 +384,20 @@ async function takeSharedItem() {
 }
 
 // The address the app was opened at after a share. Returns
-// "receipt", "failed" or "".
+// "receipt", "statement", "failed" or "".
 function sharedArrival(search) {
     const value = new URLSearchParams(search || "").get("shared");
-    return value === "receipt" || value === "failed" ? value : "";
+    return value === "receipt" || value === "statement" || value === "failed" ? value : "";
+}
+
+// A shared PDF or CSV goes to Import a statement; a picture to
+// Scan Receipt. The file itself decides, whatever the address says.
+function isSharedStatement(file) {
+    const type = String(file?.type || "").toLowerCase();
+    const name = String(file?.name || "").toLowerCase();
+    if (type.indexOf("image/") === 0) return false;
+    return /^(application\/pdf|text\/csv|text\/comma-separated-values|application\/csv|application\/vnd\.ms-excel)$/.test(type) ||
+        /\.(pdf|csv|xlsx?)$/.test(name);
 }
 
 async function openSharedItem() {
@@ -394,11 +408,15 @@ async function openSharedItem() {
     url.searchParams.delete("shared");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
 
-    const item = arrival === "receipt" ? await takeSharedItem() : null;
-    if (item?.file) startReceiptFromFile(item.file);
+    const item = arrival === "receipt" || arrival === "statement" ? await takeSharedItem() : null;
+    if (item?.file && isSharedStatement(item.file) && typeof startStatementFromFile === "function") {
+        startStatementFromFile(item.file);
+    } else if (item?.file) startReceiptFromFile(item.file);
     else if (item?.text) startBankTextFromShare(item.text);
     else if (typeof showStatus === "function") {
-        showStatus("That didn't come through. Open Scan Receipt and choose the screenshot instead.", "error");
+        showStatus(arrival === "statement"
+            ? "That didn't come through. Open Import a statement and choose the file instead."
+            : "That didn't come through. Open Scan Receipt and choose the screenshot instead.", "error");
     }
 }
 
@@ -421,5 +439,5 @@ if (typeof window !== "undefined" && typeof document !== "undefined" && document
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { applyWalletScreenshot, isWalletScreenshot, sharedArrival, readWalletRef, unmaskWalletName, pairLabelColumns };
+    module.exports = { applyWalletScreenshot, isWalletScreenshot, sharedArrival, isSharedStatement, readWalletRef, unmaskWalletName, pairLabelColumns };
 }

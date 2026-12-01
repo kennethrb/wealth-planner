@@ -91,7 +91,9 @@ test("the manifest lists the app in Android's Share menu for pictures", () => {
     assert.equal(share.action, "./share-receipt");
     assert.equal(share.method, "POST");
     assert.equal(share.enctype, "multipart/form-data");
-    assert.deepEqual(share.params.files, [{ name: "receipt", accept: ["image/*"] }]);
+    assert.equal(share.params.files.length, 1);
+    assert.equal(share.params.files[0].name, "receipt");
+    assert.ok(share.params.files[0].accept.includes("image/*"), "pictures (PDF and CSV: share-statements.test.js)");
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     assert.ok(html.indexOf("shareReceipt.js") > html.indexOf("bankText.js"));
     assert.match(html, /id="receiptShareTip"[^>]*hidden/);
