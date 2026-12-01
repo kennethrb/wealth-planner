@@ -3791,7 +3791,11 @@ body { font-variant-numeric: normal; }
     gap: var(--space-2);
 }
 .activity-choice-btn { justify-content: flex-start; text-align: left; }
-.activity-choice-btn .activity-content { min-width: 0; }
+.activity-choice-btn,
+.activity-choice-btn:hover { white-space: normal; height: auto; min-height: 0; }
+.activity-choice-btn .activity-content { flex: 1; min-width: 0; }
+.activity-choice-btn .activity-title,
+.activity-choice-btn .activity-subtitle { overflow-wrap: anywhere; line-height: 1.35; }
 
 /* ============================================================
    Premium screens (Dec 2026): Home, Fast entry, Monthly review,
