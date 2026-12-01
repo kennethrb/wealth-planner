@@ -65,14 +65,14 @@ const GUIDE_TERMS = [
         group: "start",
         icon: "wallet",
         short: "What you can spend freely until payday",
-        what: "Money you can spend freely until your next payday. Bills due before payday and a small buffer are already set aside.",
+        what: "Money you can spend freely until your next payday. Bills, card and loan payments and cash needs due before payday, and a small buffer, are already set aside.",
         why: "Spending up to this amount won't leave a bill unpaid before your salary comes in.",
         example: {
             intro: "Say you have ₱60,000 in your everyday accounts.",
             rows: [["Everyday cash", "₱60,000"], ["Bills due before payday", "− ₱43,000"], ["Small buffer (20% of those bills)", "− ₱8,600"]],
             total: ["Safe to Spend", "₱8,400"]
         },
-        formula: "Everyday cash − bills due before payday − buffer − money held for protected goals",
+        formula: "Everyday cash − bills, debt payments and cash needs due before payday − buffer − money held for protected goals − any gap your next pay can't cover",
         related: ["spareCash", "payCycle"],
         live: () => {
             if (!guideHasAccounts()) return null;
@@ -106,14 +106,14 @@ const GUIDE_TERMS = [
         group: "start",
         icon: "shield-check",
         short: "Months of living costs kept aside",
-        what: "Months of living costs kept aside for a job loss, a hospital bill or a family emergency. Your money profile sets how many months.",
+        what: "Money kept aside for a job loss, a hospital bill or a family emergency. Your Emergency Fund goal's target is the target; without one, we suggest months of living costs (your money profile sets how many).",
         why: "With a full cushion, a bad month doesn't turn into debt. Until it is full, filling it comes first.",
         example: {
             intro: "Your bills add up to ₱53,000 a month.",
             rows: [["Monthly bills", "₱53,000"], ["Months in your cushion", "× 6"]],
             total: ["Cushion target", "₱318,000"]
         },
-        formula: "Monthly bills × cushion months (3 to 12, set in your money profile)",
+        formula: "Your Emergency Fund goal's target. Suggested: monthly bills, debts and cash needs × cushion months (goal savings are not costs, so they're left out)",
         related: ["reserveGap", "spareCash"],
         live: () => {
             if (!guideHasAccounts()) return null;
@@ -121,7 +121,7 @@ const GUIDE_TERMS = [
             return {
                 label: "Your cushion target",
                 value: guidePeso(position.bufferTarget),
-                note: `${CONFIG.protection.emergencyFundMonths} months of bills`
+                note: position.targetFromGoal ? "Your Emergency Fund goal" : `${CONFIG.protection.emergencyFundMonths} months of bills (suggested)`
             };
         }
     },

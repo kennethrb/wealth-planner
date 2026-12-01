@@ -71,6 +71,26 @@ function updateGoalFormFields() {
     if (currentGroup) currentGroup.hidden = isSeparate;
     if (accountGroup) accountGroup.hidden = !isSeparate;
 
+    // A payoff goal whose card or loan has a payment bill is paid
+    // by that bill: no monthly contribution of its own, so the
+    // same money is never counted twice.
+    const paidBy = isSeparate
+        ? getGoalPaidByBill(document.getElementById("goalAccountId")?.value || "")
+        : null;
+    const contributionGroup = document.getElementById("goalContributionGroup");
+    const paidByGroup = document.getElementById("goalPaidByGroup");
+    if (contributionGroup) contributionGroup.hidden = !!paidBy;
+    if (paidByGroup) paidByGroup.hidden = !paidBy;
+    if (paidBy) {
+        const contribution = document.getElementById("goalContribution");
+        if (contribution) contribution.value = 0;
+        const note = document.getElementById("goalPaidByNote");
+        if (note) {
+            const monthly = typeof getDebtMonthlyAmount === "function" ? getDebtMonthlyAmount(paidBy) : Number(paidBy.defaultAmount || 0);
+            note.textContent = `${paidBy.billName}, ${formatCurrencyWhole(monthly)} a month. Change the amount on the account's "How you pay it".`;
+        }
+    }
+
     const help =
         document.getElementById("goalAccountHelp");
 
@@ -82,6 +102,13 @@ function updateGoalFormFields() {
             document.getElementById("goalAccountId")?.value || ""
         )
         : "";
+}
+
+// The payment bill of the card or loan a goal is linked to, or null.
+function getGoalPaidByBill(accountId) {
+    const account = (appData.accounts || []).find(a => a.accountId === accountId);
+    if (!account || account.netWorthType !== "Liability" || typeof getDebtBill !== "function") return null;
+    return getDebtBill(account);
 }
 
 function getGoalAccountHelpText(accountId) {
@@ -598,7 +625,12 @@ async function handleGoalFormSubmit(event) {
 
     const goalName = document.getElementById("goalName")?.value.trim() || "";
     const target = parseFloat(document.getElementById("goalTarget")?.value) || 0;
-    const monthlyContribution = parseFloat(document.getElementById("goalContribution")?.value) || 0;
+    const goalModeValue = document.getElementById("goalMode")?.value || "VIRTUAL";
+    const paidByBill = goalModeValue === "PROTECTED"
+        ? getGoalPaidByBill(document.getElementById("goalAccountId")?.value || "")
+        : null;
+    // Paid by its debt's bill: no contribution of its own.
+    const monthlyContribution = paidByBill ? 0 : (parseFloat(document.getElementById("goalContribution")?.value) || 0);
 
     const goalProtectionRole =
         document.getElementById(

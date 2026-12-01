@@ -834,6 +834,11 @@ function answerReserveTiming(ask, extra = 0) {
 }
 
 function getAskGoalPace(goal) {
+    // A payoff goal moves at its debt's bill (debts.js).
+    const bill = typeof getPayoffGoalBill === "function" ? getPayoffGoalBill(goal) : null;
+    if (bill) {
+        return Math.max(0, Number(typeof getDebtMonthlyAmount === "function" ? getDebtMonthlyAmount(bill) : bill.defaultAmount) || 0);
+    }
     return Math.max(0, Number(goal.monthlyContribution || 0));
 }
 

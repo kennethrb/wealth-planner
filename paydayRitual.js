@@ -280,6 +280,14 @@ function getPaydayRitual(cycle = getCurrentPayCycle()) {
     //    and card payments (with the bills).
     const usual = getUsualPaydayTransfers(cycle);
     const covered = new Set([adviceAccountId]);
+    // A card or loan with a payment bill is paid by that bill (step
+    // 1), so its usual transfer and its payoff goal aren't added
+    // again (debts.js).
+    (appData.accounts || []).forEach(account => {
+        if (account.netWorthType === "Liability" && typeof getDebtBill === "function" && getDebtBill(account)) {
+            covered.add(account.accountId);
+        }
+    });
     usual.forEach(transfer => {
         if (covered.has(transfer.toAccountId)) return;
         const account = findAccount(transfer.toAccountId);

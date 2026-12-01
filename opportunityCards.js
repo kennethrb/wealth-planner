@@ -198,7 +198,8 @@ function renderHeadlineReserveProgress() {
         ${ring}
         <div class="reserve-stats">
             <div><span>${savedLabel}</span><b>${formatCurrencyWhole(d.saved)}</b></div>
-            <div><span>Target (${d.targetMonths} months)</span><b>${formatCurrencyWhole(d.target)}</b></div>
+            <div><span>${d.targetFromGoal ? "Target (your goal)" : `Target (suggested ${d.targetMonths} months)`}</span><b>${formatCurrencyWhole(d.target)}</b></div>
+            ${d.targetFromGoal && d.suggestedTarget > 0 ? `<div class="reserve-suggest"><span>Suggested: ${d.targetMonths} months of costs</span><b>${formatCurrencyWhole(d.suggestedTarget)}</b></div>` : ""}
             <div class="reserve-to-go"><span>Still to go</span><b>${formatCurrencyWhole(d.gap)}</b></div>
             ${full}
         </div>

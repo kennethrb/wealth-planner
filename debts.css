@@ -170,3 +170,5 @@
 /* ---------- Activity form hint ---------- */
 .debt-pay-hint { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
 .debt-pay-hint.is-warning { color: var(--wp-attention); }
+.goal-paid-by { margin: 0; font-size: 14px; color: var(--text-soft); line-height: 1.45; }
+.reserve-stats > .reserve-suggest { font-size: 12px; }

@@ -284,7 +284,9 @@ test("reserve: one card, one set of buttons when the advisor's top action is the
     const pct = Math.round((gap.details.saved / gap.details.target) * 100);
     assert.match(sb.elements.wealthAdvisor.innerHTML, new RegExp(`reserve-ring[\\s\\S]*${pct}%`));
     assert.match(hero, new RegExp(`Saved \\(${gap.details.monthsSaved} months\\)`));
-    assert.match(hero, new RegExp(`Target \\(${gap.details.targetMonths} months\\)`));
+    assert.match(hero, gap.details.targetFromGoal
+        ? /Target \(your goal\)/
+        : new RegExp(`Target \\(suggested ${gap.details.targetMonths} months\\)`));
     assert.match(hero, new RegExp(`Still to go ${sb.get(`formatCurrencyWhole(${gap.details.gap})`)}`));
     assert.match(hero, /About \d+ months at this pace \(₱[\d,]+ a month\), full by [A-Z][a-z]{2} \d{4}/);
     assert.doesNotMatch(hero, /Record this month's income/);

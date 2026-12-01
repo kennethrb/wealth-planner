@@ -604,13 +604,19 @@
                      required>
             </div>
             
-            <div class="form-group">
+            <div class="form-group" id="goalContributionGroup">
               <label for="goalContribution" data-guide="monthlyContribution">Monthly Contribution</label>
               <input type="number" inputmode="decimal"
                      id="goalContribution"
                      placeholder="Monthly Contribution"
                      step="0.01"
                      required>
+            </div>
+
+            <!-- A payoff goal is paid by its debt's bill (debts.js) -->
+            <div class="form-group" id="goalPaidByGroup" hidden>
+              <label>Paid by</label>
+              <p class="goal-paid-by" id="goalPaidByNote"></p>
             </div>
   
             <div class="form-group">
@@ -803,7 +809,7 @@
         <div class="form-group">
           <label for="txDetails">Details</label>
           <input type="text"
-                 id="txDetails">
+                 id="txDetails" oninput="updateDebtPaymentHint()">
           <!-- Last places paid, one tap fills name, category and account -->
           <div id="txRecentPlaces" class="recent-places" hidden></div>
         </div>
@@ -847,8 +853,11 @@
   
           <label for="txToAccount" data-guide="whichAccount">Transfer To</label>
   
-          <select id="txToAccount"></select>
+          <select id="txToAccount" onchange="updateDebtPaymentHint()"></select>
         </div>
+
+        <!-- Paying a card or loan: its bill and amount due (debtsUi.js) -->
+        <p id="txDebtHint" class="debt-pay-hint" hidden></p>
   
       <div class="form-actions">
   

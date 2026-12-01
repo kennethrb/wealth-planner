@@ -598,3 +598,44 @@ function suggestDebtPayment(toAccountId) {
 function looksLikeCardPayment(details) {
     return /\b(credit\s*card|cc)\s*(payment|pymt|pmt|bayad)\b|\bpay(ment)?\s*(to\s*)?(credit\s*card|card)\b/i.test(String(details || ""));
 }
+
+// The hint under the activity form, and the fill-ins it makes.
+function updateDebtPaymentHint() {
+    const hint = document.getElementById("txDebtHint");
+    if (!hint) return;
+    const type = document.getElementById("txBudgetType")?.value || "";
+    const to = document.getElementById("txToAccount")?.value || "";
+    const details = document.getElementById("txDetails")?.value || "";
+    let text = "";
+    let warning = false;
+    if (["Debt", "Transfer", "Savings"].includes(type) && to) {
+        const s = suggestDebtPayment(to);
+        if (s) {
+            text = s.text;
+            const category = document.getElementById("txBudgetPosition");
+            if (type === "Debt" && category && s.category &&
+                [...(category.options || [])].some(o => o.value === s.category)) {
+                category.value = s.category;
+            }
+            const amount = document.getElementById("txAmount");
+            if (amount && !String(amount.value || "").trim() && s.amount > 0) {
+                amount.value = s.amount.toFixed(2);
+            }
+        }
+    } else if (type === "Expense" && looksLikeCardPayment(details)) {
+        text = "Paying a card? Choose Debt and pick the card under Transfer To, so what you owe goes down.";
+        warning = true;
+    }
+    hint.textContent = text;
+    hint.hidden = !text;
+    hint.classList.toggle("is-warning", warning);
+}
+
+// The bill a payment to a card or loan pays, for the activity.
+function getDebtPaymentBillId(budgetType, toAccountId) {
+    if (!["Debt", "Transfer", "Savings"].includes(budgetType) || !toAccountId) return "";
+    const account = getAccountById(toAccountId);
+    if (!isLiabilityAccount(account)) return "";
+    const bill = getDebtBill(account);
+    return bill ? bill.billId : "";
+}

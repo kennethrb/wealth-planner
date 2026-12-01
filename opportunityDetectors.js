@@ -321,18 +321,24 @@ function detectProtectionGapOpportunities() {
     }
 
     const targetMonths = CONFIG.protection.emergencyFundMonths;
-    const monthly = targetMonths > 0 ? position.bufferTarget / targetMonths : 0;
+    // Months of real costs (bills, debts, cash needs, lifestyle),
+    // whatever the target is.
+    const monthly = Number(position.monthlyObligations || 0) ||
+        (targetMonths > 0 ? position.bufferTarget / targetMonths : 0);
     const saved = roundMoney(Math.min(position.reserveTotal, position.bufferTarget));
     const monthsSaved = monthly > 0 ? Math.floor((saved / monthly) * 10) / 10 : 0;
     const surplus = getRegularMonthlySurplus();
     const monthsToFill = surplus > 0 ? Math.ceil(gap / surplus) : null;
+    const fromGoal = !!position.targetFromGoal;
 
     return [createOpportunity({
         type: OpportunityType.PROTECTION_GAP,
         title: "Fill your emergency fund first",
-        description:
-            `You have ${monthsSaved} of your ${targetMonths} months saved. Until it's full, ` +
-            "extra money goes here before goals or investing.",
+        description: fromGoal
+            ? `You have ${formatCurrencyWhole(saved)} of your ${formatCurrencyWhole(position.bufferTarget)} Emergency Fund goal (about ${monthsSaved} months of costs). Until it's full, ` +
+              "extra money goes here before goals or investing."
+            : `You have ${monthsSaved} of a suggested ${targetMonths} months saved. Until it's full, ` +
+              "extra money goes here before goals or investing.",
         wealthImpact: gap,
         priority: OpportunityPriority.HIGH,
         confidence: CONFIG.opportunity.confidence.protectionGap,
@@ -352,6 +358,8 @@ function detectProtectionGapOpportunities() {
             target: roundMoney(position.bufferTarget),
             monthsSaved,
             targetMonths,
+            targetFromGoal: fromGoal,
+            suggestedTarget: roundMoney(position.suggestedTarget || 0),
             monthlySurplus: surplus,
             monthsToFill
         }
