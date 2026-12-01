@@ -24,8 +24,15 @@
  * on this same payday in the last 3 months (at least 2 of them),
  * else a goal's monthly amount split over your paydays.
  *
+ * Money that comes in at different times (incomePattern.js): the
+ * steps show in any week money came in instead of on payday, the
+ * bills are the ones due in the next 30 days, and each goal gets
+ * its share of this week's money (money in ÷ usual monthly
+ * take-home × the goal's monthly amount). There are no usual
+ * payday transfers to copy then.
+ *
  * "Remind me on payday" under the advice keeps it for the next
- * payday's steps. Skips, tracked-goal updates and reminders are
+ * payday's steps (next week's, with irregular income). Skips, tracked-goal updates and reminders are
  * kept on this device per data mode. No Code.gs change.
  *
  * ============================================================
@@ -38,6 +45,25 @@ const PAYDAY_RITUAL_SECTIONS = [
     { key: "mp2", title: "MP2", iconName: "landmark", lead: "Your usual Pag-IBIG MP2 savings." },
     { key: "invest", title: "Investing", iconName: "trending-up", lead: "Your usual investing for this payday." }
 ];
+
+// The section leads, worded for fixed paydays or for money that
+// comes in at different times.
+function getPaydaySectionLead(section, cycle) {
+    if (!cycle || !cycle.irregular) return section.lead;
+    return {
+        bills: "Pay what's due in the next 30 days.",
+        goals: "Move this money's share to your goals.",
+        mp2: "Your usual Pag-IBIG MP2 savings.",
+        invest: "Your usual investing."
+    }[section.key] || section.lead;
+}
+
+// "Payday · Dec 15", or "Money in · this week".
+function getPaydayRitualTitle(ritual) {
+    return ritual.cycle && ritual.cycle.irregular
+        ? "Money in · this week"
+        : `Payday · ${formatShortDate(ritual.payday)}`;
+}
 
 function paydayRitualMode() {
     return typeof appMode !== "undefined" ? appMode : "PERSONAL";
@@ -96,6 +122,7 @@ function getPaydaySlot(cycleStart) {
 }
 
 function isPaydayWindow(cycle = getCurrentPayCycle(), today = new Date()) {
+    if (cycle.irregular) return getMoneyInThisWeek(today).total > 0;
     const days = (today - cycle.cycleStart) / (24 * 60 * 60 * 1000);
     return days >= 0 && days < PAYDAY_RITUAL_WINDOW_DAYS;
 }
@@ -117,6 +144,8 @@ function txDate(tx) {
 // at least twice, the last time a month ago, is usual; its amount
 // is the latest one.
 function getUsualPaydayTransfers(cycle = getCurrentPayCycle()) {
+    // No fixed paydays to compare with.
+    if (cycle.irregular) return [];
     const slot = getPaydaySlot(cycle.cycleStart);
     const since = new Date(cycle.cycleStart.getFullYear(), cycle.cycleStart.getMonth() - 3, cycle.cycleStart.getDate());
     const byAccount = {};
@@ -278,14 +307,23 @@ function getPaydayRitual(cycle = getCurrentPayCycle()) {
     // share of the monthly amount. A goal in its own account gets
     // a transfer; a tracked goal adds to what's saved.
     const paydaysPerMonth = getPaydayDays().length || 1;
+    // Irregular income: each goal gets this week's money's share of
+    // its monthly amount.
+    const moneyIn = cycle.irregular ? getMoneyInThisWeek().total : 0;
+    const moneyInShare = cycle.irregular ? getMoneyInShare(moneyIn) : 0;
     goals.forEach(goal => {
         const monthly = Number(goal.monthlyContribution || 0);
         if (monthly <= 0) return;
         if (goal.goalAccountId && covered.has(goal.goalAccountId)) return;
         if (typeof getGoalCurrent === "function" && getGoalCurrent(goal) >= Number(goal.target || 0)) return;
-        const amount = Math.round(monthly / paydaysPerMonth);
+        const amount = cycle.irregular
+            ? Math.round(monthly * moneyInShare)
+            : Math.round(monthly / paydaysPerMonth);
+        if (amount <= 0) return;
         const account = typeof getGoalLinkedAccount === "function" ? getGoalLinkedAccount(goal) : null;
-        const share = paydaysPerMonth > 1 ? `${formatCurrencyWhole(monthly)} a month, split over your paydays` : "Your monthly amount";
+        const share = cycle.irregular
+            ? `${formatCurrencyWhole(monthly)} a month, shared by the money you bring in`
+            : paydaysPerMonth > 1 ? `${formatCurrencyWhole(monthly)} a month, split over your paydays` : "Your monthly amount";
         if (account) {
             covered.add(account.accountId);
             const owed = account.netWorthType === "Liability";
@@ -341,6 +379,7 @@ function getPaydayRitual(cycle = getCurrentPayCycle()) {
         sections,
         items,
         open,
+        moneyIn,
         openTotal: open.reduce((sum, item) => sum + item.amount, 0),
         finished: state.finished === true
     };
@@ -371,12 +410,16 @@ function renderPaydayRitualCard() {
     const count = ritual.open.length;
     const summary = ritual.sections.map(section => section.title).join(", ");
     const remind = reminder ? `<span class="payday-card-remind">${icon("bell", "ico-sm")} You asked to be reminded: ${escapeHtml(reminder.title)}</span>` : "";
+    const irregular = !!cycle.irregular;
+    const label = irregular
+        ? `Money in this week · ${formatCurrencyWhole(getMoneyInThisWeek().total)}`
+        : `Payday · ${formatShortDate(ritual.payday)}`;
     box.innerHTML = `<div class="card payday-card">
         <div class="payday-card-top">
-            <span class="payday-card-icon">${icon("calendar-days")}</span>
+            <span class="payday-card-icon">${icon(irregular ? "hand-coins" : "calendar-days")}</span>
             <div class="payday-card-text">
-                <span class="payday-card-label">Payday · ${escapeHtml(formatShortDate(ritual.payday))}</span>
-                <strong>Your 2-minute payday steps</strong>
+                <span class="payday-card-label">${escapeHtml(label)}</span>
+                <strong>${irregular ? "Your 2-minute money-in steps" : "Your 2-minute payday steps"}</strong>
                 <span>${count} to do: ${escapeHtml(summary)} · ${formatCurrencyWhole(ritual.openTotal)}</span>
             </div>
         </div>
@@ -402,10 +445,12 @@ function renderPaydayRitualSheet() {
     paydayRitualStep = step;
     const dots = [...sections.map(s => s.title), "Done"].map((title, index) =>
         `<span class="payday-dot${index < step ? " is-past" : ""}${index === step ? " is-on" : ""}">${escapeHtml(title)}</span>`).join("");
-    const title = `Payday · ${formatShortDate(ritual.payday)}`;
+    const title = getPaydayRitualTitle(ritual);
 
     if (!sections.length) {
-        openDetailSheet(title, `<p class="payday-lead">Nothing to do this payday: no bills due before ${escapeHtml(formatShortDate(ritual.nextPayday))} and no regular transfers yet. Add a monthly amount to a goal and it shows here.</p>`);
+        openDetailSheet(title, ritual.cycle.irregular
+            ? `<p class="payday-lead">Nothing to do with this week's money: no bills due in the next 30 days and no goal with a monthly amount yet. Add a monthly amount to a goal and it shows here.</p>`
+            : `<p class="payday-lead">Nothing to do this payday: no bills due before ${escapeHtml(formatShortDate(ritual.nextPayday))} and no regular transfers yet. Add a monthly amount to a goal and it shows here.</p>`);
         return;
     }
 
@@ -416,7 +461,7 @@ function renderPaydayRitualSheet() {
 
     const section = sections[step];
     const open = section.items.filter(item => !item.done && !item.skipped);
-    const rows = section.items.map(renderPaydayRitualItem).join("");
+    const rows = section.items.map(item => renderPaydayRitualItem(item, ritual.cycle)).join("");
     const next = step + 1 < last ? sections[step + 1].title : "Finish";
     openDetailSheet(title, `
         <div class="payday-steps">${dots}</div>
@@ -424,7 +469,7 @@ function renderPaydayRitualSheet() {
             <span class="payday-section-icon">${icon(section.iconName)}</span>
             <div>
                 <strong>${step + 1}. ${escapeHtml(section.title)}</strong>
-                <span>${escapeHtml(section.lead)}</span>
+                <span>${escapeHtml(getPaydaySectionLead(section, ritual.cycle))}</span>
             </div>
         </div>
         <div class="payday-list">${rows}</div>
@@ -435,7 +480,7 @@ function renderPaydayRitualSheet() {
         </div>`);
 }
 
-function renderPaydayRitualItem(item) {
+function renderPaydayRitualItem(item, cycle = null) {
     const id = escapeHtml(item.id);
     const doneWord = item.kind === "bill" || item.budgetType === "Debt" ? "Paid" : item.kind === "tracked" ? "Added" : "Moved";
     const saving = typeof paydaySaving !== "undefined" && paydaySaving.has(item.id);
@@ -451,7 +496,7 @@ function renderPaydayRitualItem(item) {
     const extra = !item.done && !item.skipped
         ? `<div class="payday-item-links">
             ${item.kind === "move" ? `<button type="button" class="payday-link" onclick="paydayRitualChange('${id}')">Change amount</button><span aria-hidden="true">·</span>` : ""}
-            <button type="button" class="payday-link" onclick="paydayRitualSkip('${id}')">Skip this payday</button>
+            <button type="button" class="payday-link" onclick="paydayRitualSkip('${id}')">${cycle && cycle.irregular ? "Skip this time" : "Skip this payday"}</button>
         </div>`
         : "";
     return `<div class="payday-item${item.done ? " is-done" : ""}${item.skipped ? " is-skipped" : ""}${item.advice ? " is-advice" : ""}">
@@ -483,15 +528,20 @@ function renderPaydayRitualFinish(ritual) {
         ? Number(brief.safeToSpend || 0)
         : (typeof getSafeToSpend === "function" ? getSafeToSpend().safeToSpend : 0);
     const days = Math.max(1, Number(ritual.cycle.daysRemaining) || 1);
+    const irregular = !!ritual.cycle.irregular;
+    const lead = irregular
+        ? `That's about ${formatCurrencyWhole(Math.floor(safe / days * 7))} a week. Come back the next time money comes in.`
+        : `That's about ${formatCurrencyWhole(Math.floor(safe / days))} a day. See you on ${escapeHtml(formatShortDate(ritual.nextPayday))}.`;
     return `<div class="payday-finish">
         <span class="payday-finish-icon">${icon(left ? "clock" : "party-popper")}</span>
-        <strong>${left ? `${left} still open` : "Payday done"}</strong>
+        <strong>${left ? `${left} still open` : irregular ? "All set" : "Payday done"}</strong>
         <div class="payday-finish-rows">
+            ${irregular ? `<div><span>Money in this week</span><strong>${formatCurrencyWhole(ritual.moneyIn)}</strong></div>` : ""}
             <div><span>Bills paid</span><strong>${formatCurrencyWhole(paid)}</strong></div>
             <div><span>Saved and invested</span><strong>${formatCurrencyWhole(saved)}</strong></div>
-            <div><span>Safe to spend until ${escapeHtml(formatShortDate(ritual.nextPayday))}</span><strong>${formatCurrencyWhole(safe)}</strong></div>
+            <div><span>Safe to spend ${escapeHtml(describeCycleEnd(ritual.cycle))}</span><strong>${formatCurrencyWhole(safe)}</strong></div>
         </div>
-        <p class="payday-lead">That's about ${formatCurrencyWhole(Math.floor(safe / days))} a day. See you on ${escapeHtml(formatShortDate(ritual.nextPayday))}.</p>
+        <p class="payday-lead">${lead}</p>
         <button type="button" class="btn-primary" onclick="finishPaydayRitual()">${icon("check")}<span>Finish</span></button>
     </div>`;
 }
@@ -707,7 +757,9 @@ function finishPaydayRitual() {
     if (getDueReminder(ritual.cycle)) setPaydayReminder(null);
     closeDetailSheet();
     renderPaydayRitualCard();
-    if (typeof showStatus === "function") showStatus("Payday done. See you next payday.", "success");
+    if (typeof showStatus === "function") {
+        showStatus(ritual.cycle.irregular ? "All set. See you next time money comes in." : "Payday done. See you next payday.", "success");
+    }
 }
 
 // ---------- Remind me on payday (under the advice) ----------
@@ -717,7 +769,8 @@ function renderPaydayReminderButton(headline) {
     if (reminder && reminder.headline === String(headline || "").trim()) {
         return `<button type="button" class="advisor-decision is-on" onclick="togglePaydayReminder()" aria-pressed="true">${icon("bell", "ico-sm")} Reminder for ${escapeHtml(formatShortDate(new Date(...reminder.payday.split("-").map((n, i) => Number(n) - (i === 1 ? 1 : 0)))))}</button>`;
     }
-    return `<button type="button" class="advisor-decision" onclick="togglePaydayReminder()" aria-pressed="false">${icon("bell", "ico-sm")} Remind me on payday</button>`;
+    const when = typeof isIrregularIncome === "function" && isIrregularIncome() ? "next week" : "on payday";
+    return `<button type="button" class="advisor-decision" onclick="togglePaydayReminder()" aria-pressed="false">${icon("bell", "ico-sm")} Remind me ${when}</button>`;
 }
 
 function togglePaydayReminder() {
@@ -730,14 +783,18 @@ function togglePaydayReminder() {
         if (typeof showStatus === "function") showStatus("Reminder removed.", "success");
     } else {
         const cycle = getCurrentPayCycle();
+        // Irregular income: next week's steps (Monday).
+        const remindOn = cycle.irregular ? cycle.nextWeek : cycle.nextPayday;
         setPaydayReminder({
             headline,
             title: typeof getAdviceTitle === "function" ? getAdviceTitle(headline) : headline,
-            payday: paydayDateKey(cycle.nextPayday),
+            payday: paydayDateKey(remindOn),
             createdAt: new Date().toISOString()
         });
         if (typeof showStatus === "function") {
-            showStatus(`We'll bring this up in your payday steps on ${formatShortDate(cycle.nextPayday)}.`, "success");
+            showStatus(cycle.irregular
+                ? `We'll bring this up in your steps from ${formatShortDate(remindOn)}.`
+                : `We'll bring this up in your payday steps on ${formatShortDate(remindOn)}.`, "success");
         }
     }
     if (typeof loadAdvisorDashboard === "function") loadAdvisorDashboard();

@@ -148,7 +148,9 @@ function buildSetupState(options = {}) {
         goals,
         income: {
             takeHome: Number(profile.takeHome || 0),
-            frequency: paydays.length > 1 ? "twice" : "monthly",
+            frequency: typeof isIrregularIncome === "function" && isIrregularIncome()
+                ? "irregular"
+                : paydays.length > 1 ? "twice" : "monthly",
             paydays: paydays.length > 1 ? paydays : [paydays[0], 30],
             stability: INCOME_STABILITY[profile.stability] ? profile.stability : "some"
         },
@@ -354,6 +356,9 @@ function getSetupProfile() {
 
 async function finishSetupProfile() {
     saveProfile(getSetupProfile());
+    if (typeof setIncomePattern === "function") {
+        setIncomePattern(setupState.income.frequency === "irregular" ? "irregular" : "paydays", { quiet: true });
+    }
     if (setupState.dirty && typeof loadData === "function") await loadData();
     setupState.dirty = false;
     if (typeof refreshUI === "function") await refreshUI();
@@ -640,16 +645,18 @@ function renderSetupIncome() {
 
     return `
         <h1 class="setup-h1">Income and bills</h1>
-        <label class="setup-flabel" for="setupTakeHome">Monthly take-home pay</label>
+        <label class="setup-flabel" for="setupTakeHome">${income.frequency === "irregular" ? "Usual monthly income, a rough average" : "Monthly take-home pay"}</label>
         <div class="setup-input-wrap"><span class="setup-pre">₱</span><input id="setupTakeHome" class="setup-input" type="text" inputmode="decimal" placeholder="0"
             value="${setupMoneyInput(income.takeHome)}" oninput="setupIncome('takeHome', this.value)"><span class="setup-suf">after tax</span></div>
         <div class="setup-flabel">${labelWithHelp("You're paid", "payFrequency")}</div>
-        ${renderSegment("frequency", [["monthly", "Once a month"], ["twice", "Twice a month"]], income.frequency)}
+        ${renderSegment("frequency", [["monthly", "Once a month"], ["twice", "Twice a month"], ["irregular", "It varies"]], income.frequency)}
+        ${income.frequency === "irregular" ? `
+        <p class="setup-note">${icon("hand-coins")} No fixed payday. Safe to Spend keeps back 30 days of bills, and your steps start in any week money comes in.</p>` : `
         <div class="setup-flabel">${income.frequency === "twice" ? "Paydays (day of the month)" : "Payday (day of the month)"}</div>
         <div class="setup-two">
             <input class="setup-input" type="number" min="1" max="31" inputmode="numeric" aria-label="First payday" value="${income.paydays[0]}" oninput="setupIncome('payday0', this.value)">
             ${income.frequency === "twice" ? `<input class="setup-input" type="number" min="1" max="31" inputmode="numeric" aria-label="Second payday" value="${income.paydays[1]}" oninput="setupIncome('payday1', this.value)">` : "<span></span>"}
-        </div>
+        </div>`}
         <div class="setup-flabel">${labelWithHelp("How steady is your income?", "incomeStability")}</div>
         ${renderSegment("stability", Object.entries(INCOME_STABILITY).map(([key, meta]) => [key, meta.label]), income.stability)}
         <div class="setup-sh"><span>Monthly bills</span><span class="setup-sh-right">${formatCurrencyWhole(total)}${share ? ` · ${share}% of pay` : ""}</span></div>
@@ -840,14 +847,17 @@ function renderSetupPlan() {
             <div class="setup-kv"><span class="setup-k">Spare cash</span><span class="setup-v">${split.join(" / ")}
                 <span class="setup-bar">${order.map((key, index) => `<i class="tone-bg-${tones[key]}" style="flex:${split[index]}"></i>`).join("")}</span>
                 <small>${order.map(key => PRIORITY_ITEMS[key].short).join(" / ")}, from your ranking</small></span></div>
-            <div class="setup-kv"><span class="setup-k">Paydays</span><span class="setup-v">${targets.paydays.map(setupOrdinal).join(" and ")}<small>Bills due before payday are kept back first</small></span></div>
+            ${setupState.income.frequency === "irregular"
+                ? `<div class="setup-kv"><span class="setup-k">Income</span><span class="setup-v">Comes in at different times<small>30 days of bills are kept back first</small></span></div>`
+                : `<div class="setup-kv"><span class="setup-k">Paydays</span><span class="setup-v">${targets.paydays.map(setupOrdinal).join(" and ")}<small>Bills due before payday are kept back first</small></span></div>`}
             ${plan.protectedTotal > 0 ? `<div class="setup-kv"><span class="setup-k">Protected</span><span class="setup-v">${formatCurrencyWhole(plan.protectedTotal)}<small>${escapeHtml(plan.protectedNames.join(" and "))} ${plan.protectedNames.length === 1 ? "is" : "are"} never counted as spare</small></span></div>` : ""}
         </div>
         ${plan.headline ? `<div class="setup-card">
             <div class="setup-label">First move</div>
             <div class="setup-n" style="font-size:15.5px;margin-top:6px">${escapeHtml(plan.headline)}</div>
             ${plan.reason ? `<div class="setup-m" style="margin-top:6px;line-height:1.5">${plan.reason}</div>` : ""}
-        </div>` : ""}`;
+        </div>` : ""}
+        <p class="setup-note">${icon("info")} ${escapeHtml(ADVICE_NOTICE_SHORT)} The full notice is in Profile &amp; Settings &gt; Help.</p>`;
 }
 
 // ---------- Welcome ----------
@@ -870,6 +880,7 @@ function renderSetupWelcome() {
         <div class="setup-steps">${steps.map(([title, text], index) => `
             <div class="setup-steps-li"><span class="setup-steps-no">${index + 1}</span><span><span class="setup-n">${title}</span><span class="setup-m">${text}</span></span></div>`).join("")}
         </div>
+        ${typeof renderBankPasswordPromise === "function" ? renderBankPasswordPromise("card") : ""}
         <p class="setup-note">${icon("lock")} Your figures stay private. You can change any answer later in Profile &amp; Settings.</p>`;
 }
 

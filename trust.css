@@ -1,0 +1,78 @@
+/* Trust (trust.js): Download my data, the bank password promise,
+   "About the advice", and "How money comes in" in Settings.
+   Colours come from theme.css tokens, so light and dark both work. */
+
+.trust-sheet { display: flex; flex-direction: column; gap: var(--space-4, 16px); }
+.trust-lead { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--text-soft); }
+.trust-note {
+    display: flex; gap: 8px; align-items: flex-start; margin: 0;
+    font-size: 12.5px; line-height: 1.45; color: var(--text-muted);
+}
+.trust-note .ico { flex: none; margin-top: 2px; }
+
+.trust-counts {
+    list-style: none; margin: 0; padding: 4px 14px;
+    border: 1px solid var(--border); border-radius: 14px; background: var(--surface-sunken);
+}
+.trust-counts li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; font-size: 13.5px; color: var(--text-soft);
+    border-top: 1px solid var(--border);
+}
+.trust-counts li:first-child { border-top: 0; }
+.trust-counts strong { color: var(--text-main); font-weight: 600; font-variant-numeric: tabular-nums; }
+.trust-counts strong .ico { color: var(--wp-opportunity); }
+
+.trust-actions { display: grid; gap: 10px; }
+.trust-actions button {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 48px; white-space: normal;
+}
+.trust-actions button small { opacity: 0.65; font-size: 12px; font-weight: 500; }
+.trust-actions button[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+.trust-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.trust-points li {
+    display: flex; gap: 10px; align-items: flex-start;
+    font-size: 12.5px; line-height: 1.5; color: var(--text-muted);
+}
+.trust-points li .ico { flex: none; margin-top: 2px; color: var(--text-soft); }
+.trust-points.roomy { gap: 14px; }
+.trust-points.roomy li { font-size: 13.5px; color: var(--text-soft); }
+.trust-points.roomy strong { display: block; color: var(--text-main); font-weight: 600; margin-bottom: 2px; }
+
+/* The promise card (setup welcome) */
+.trust-promise {
+    display: flex; gap: 12px; align-items: flex-start; margin-top: 22px;
+    padding: 14px 16px; border-radius: 16px;
+    border: 1px solid var(--opportunity-line, var(--border));
+    background: color-mix(in srgb, var(--wp-opportunity) 8%, transparent);
+}
+.trust-promise-icon {
+    flex: none; width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center;
+    color: var(--wp-opportunity);
+    background: color-mix(in srgb, var(--wp-opportunity) 16%, transparent);
+}
+.trust-promise-icon .ico { width: 18px; height: 18px; }
+.trust-promise-text { display: flex; flex-direction: column; gap: 4px; }
+.trust-promise-text strong { font-size: 14.5px; color: var(--text-main); font-weight: 600; }
+.trust-promise-text span { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+
+/* Footer lines */
+.trust-footer {
+    margin-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    text-transform: none; letter-spacing: 0; font-size: 12px;
+}
+.trust-promise-line {
+    display: inline-flex; gap: 6px; align-items: center; justify-content: center; margin: 0;
+    color: var(--text-soft); text-align: center;
+}
+.trust-promise-line .ico { color: var(--wp-opportunity); flex: none; }
+.advice-notice-line { margin: 0; color: var(--text-muted); line-height: 1.5; }
+.advice-notice-link { text-decoration: underline; text-underline-offset: 3px; color: var(--text-soft); margin-left: 4px; }
+
+/* Settings: "How money comes in" with its two choices underneath */
+.settings-row.income-pattern-row { flex-wrap: wrap; }
+.settings-row.income-pattern-row .settings-desc { white-space: normal; line-height: 1.45; }
+.settings-row.income-pattern-row .segmented { flex: 1 1 100%; margin-left: 44px; }

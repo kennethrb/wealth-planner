@@ -1732,6 +1732,11 @@ function getPaydayInMonth(year, month, day) {
 }
 
 function getCurrentPayCycle() {
+    // Money comes in at different times: no payday to count on
+    // (incomePattern.js).
+    if (typeof isIrregularIncome === "function" && isIrregularIncome()) {
+        return getIrregularPayCycle();
+    }
     const today = new Date();
     const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const candidates = [];

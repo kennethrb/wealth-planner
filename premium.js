@@ -161,14 +161,27 @@ function renderSafeToSpendCard(executiveBrief, cycle, third) {
     const total = setAside + Number(executiveBrief.safeToSpend || 0);
     const asidePct = total > 0 ? Math.round((setAside / total) * 100) : 0;
     const thirdKey = third.label === "Reserve Gap" ? "reserveGap" : "spareCash";
+    // Money that comes in at different times (incomePattern.js):
+    // 30 days of bills held back, shown as an amount a week, with
+    // this week's money in.
+    const irregular = !!cycle.irregular;
+    const until = irregular
+        ? tapLabel("next 30 days", "irregularIncome")
+        : `until ${tapLabel(formatPayday(cycle.nextPayday), "payCycle")}`;
+    const pill = irregular
+        ? `${formatCurrencyWhole(Math.floor((executiveBrief.safeToSpend || 0) / days * 7))} a week`
+        : `${formatCurrencyWhole(perDay)} a day`;
+    const footRight = irregular
+        ? `Money in this week ${formatCurrencyWhole(getMoneyInThisWeek().total)}`
+        : `${cycle.daysRemaining} days left`;
 
     return `<div class="card spend-card">
         <div class="spend-card-top">
             <div>
-                <div class="spend-card-label">${tapLabel("Safe to Spend", "safeToSpend")} <span class="spend-card-until">until ${tapLabel(formatPayday(cycle.nextPayday), "payCycle")}</span></div>
+                <div class="spend-card-label">${tapLabel("Safe to Spend", "safeToSpend")} <span class="spend-card-until">${until}</span></div>
                 <div class="spend-card-value money">${formatCurrencyWhole(executiveBrief.safeToSpend)}</div>
             </div>
-            <span class="spend-card-pill">${formatCurrencyWhole(perDay)} a day</span>
+            <span class="spend-card-pill">${pill}</span>
         </div>
         <div class="spend-bar" aria-hidden="true">
             <i class="spend-bar-aside" style="width:${asidePct}%"></i>
@@ -176,7 +189,7 @@ function renderSafeToSpendCard(executiveBrief, cycle, third) {
         </div>
         <div class="spend-card-foot">
             <span>Bills and buffer set aside ${formatCurrencyWhole(setAside)}</span>
-            <span>${cycle.daysRemaining} days left</span>
+            <span>${footRight}</span>
         </div>
         <div class="spend-card-third tone-${third.tone}">
             <span>${tapLabel(third.label, thirdKey)}</span>

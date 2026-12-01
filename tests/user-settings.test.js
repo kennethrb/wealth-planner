@@ -72,5 +72,6 @@ test("Ask the advisor shows the not-financial-advice line", async () => {
     await sb.refresh();
     const html = sb.run("renderAskAdvisorBox()");
     assert.match(html, /class="ask-notice"/);
-    assert.match(html, /not professional financial advice/);
+    assert.match(html, /not financial advice/);
+    assert.match(html, /About the advice/);
 });
