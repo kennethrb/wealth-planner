@@ -212,6 +212,23 @@ const GUIDE_TERMS = [
         }
     },
     {
+        key: "irregularIncome",
+        title: "Money that comes in at different times",
+        group: "advisor",
+        icon: "hand-coins",
+        short: "For freelance, commission or business income",
+        what: "When your income has no fixed payday, Safe to Spend keeps back every bill due in the next 30 days, and shows what's left as an amount a week. Your steps start in any week money comes in.",
+        why: "There's no payday to count on, so a whole month of bills is covered first. Goals get a share of each amount you bring in.",
+        example: "₱40,000 in this week, usually ₱80,000 a month: a goal with ₱10,000 a month gets ₱5,000.",
+        related: ["safeToSpend", "payCycle"],
+        live: () => {
+            if (typeof isIrregularIncome !== "function" || !isIrregularIncome()) {
+                return { label: "Your setting", value: "Fixed paydays", note: "Change it in Profile & Settings" };
+            }
+            return { label: "Money in this week", value: guidePeso(getMoneyInThisWeek().total), note: "" };
+        }
+    },
+    {
         key: "netWorth",
         title: "Net worth",
         group: "advisor",
@@ -946,7 +963,8 @@ const GUIDE_TERMS = [
         related: ["payCycle"],
         options: [
             { label: "Once a month", what: "One payday a month.", when: "Your whole salary arrives on one day.", example: "₱45,000 every 30th." },
-            { label: "Twice a month", what: "Two paydays a month (kinsenas).", when: "You're paid on the 15th and the 30th, or two other days.", example: "₱22,500 on the 15th and ₱22,500 on the 30th." }
+            { label: "Twice a month", what: "Two paydays a month (kinsenas).", when: "You're paid on the 15th and the 30th, or two other days.", example: "₱22,500 on the 15th and ₱22,500 on the 30th." },
+            { label: "It varies", what: "No fixed payday: money comes in at different times. Safe to Spend covers 30 days of bills, and your steps start when money comes in.", when: "Freelance, commission, a business, tips or projects.", example: "₱15,000 one week, ₱60,000 the next, nothing the week after." }
         ]
     },
     {

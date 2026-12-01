@@ -22,6 +22,7 @@ const ROOT = path.join(__dirname, "..");
 const SCRIPTS = [
     "api.js",
     "userSettings.js",
+    "incomePattern.js",
     "protection.config.js",
     "cashflow.config.js",
     "advisor.config.js",
@@ -63,6 +64,7 @@ const SCRIPTS = [
     "opportunityCards.js",
     "premium.js", "quickEntry.js",
     "setup.js",
+    "trust.js",
     "guideTour.js",
     "receiptImage.js",
     "receipt.js",

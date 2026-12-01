@@ -92,6 +92,7 @@ None of these needed a Code.gs change, except the bright account colours in PR #
 | **Offline-first on the phone:** opens with no connection; activity and advice Done/Later/Skip made offline wait on the phone and send themselves; "Offline / 2 waiting / All saved" status; Remove my data from this phone | #49 |
 | **Only fetch what changed:** a save gets back just the changed row or tab instead of reloading the Sheet (save 5.0 s to 2.5 s, 162 KB to 0.4 KB in tests). Needs the new Code.gs pasted | #49 |
 | App lock: fingerprint, face or a 4 or 6-digit PIN, locks on open and after time away, hides the app in the app switcher | #51 |
+| Download my data, the "never ask for your bank password" promise, irregular income (money in this week), plain-words advice notice | #52 |
 
 ### Later (after logins and payments)
 
@@ -113,9 +114,9 @@ These are part of L1, so people feel safe putting their money picture in the app
 |---|---|---|
 | **Sign in with Google or an email code.** No passwords to create or forget. | Faster sign-up, and no password for anyone to steal. | With logins |
 | **Optional app lock** with fingerprint, face or a PIN. | Keeps the app private if someone else picks up your phone. | ✅ Done, PR #51 (no Code.gs). A lock on this phone's copy for now; with logins the same PIN and fingerprint/face key guard the sign-in on this phone. |
-| **Download my data** button. | Your data is yours to keep. Also part of the privacy law (RA 10173). | To do |
+| **Download my data** button. | Your data is yours to keep. Also part of the privacy law (RA 10173). | ✅ Done, PR #52 (no Code.gs). Settings > Data: everything as .json, activity as .csv, made on the phone. |
 | **"Signed in on these devices"** list, with a way to sign a device out. | You can see where you're signed in and remove a lost phone. | With logins |
-| **"We never ask for your bank password"** promise on the front page. | Turns "no bank syncing" into a reason to trust the app. | To do |
+| **"We never ask for your bank password"** promise on the front page. | Turns "no bank syncing" into a reason to trust the app. | ✅ Done, PR #52. On the welcome screen, Settings > Security, statement import and the footer. |
 
 ### Open items from the money stages plan
 
@@ -124,9 +125,9 @@ These come from the Money Stages plan (living doc: https://claude.ai/artifact/VU
 | Item | What it needs | When |
 |---|---|---|
 | **Taglish** | Choose English or Taglish for advice lines, per user | With L2 |
-| **Irregular and daily income** | Safe to spend and payday steps based on "money in this week", not the 15th and 30th | With L2 |
+| **Irregular and daily income** | Safe to spend and payday steps based on "money in this week", not the 15th and 30th | ✅ Done, PR #52. Settings > How money comes in: Paydays (default) or It varies. |
 | **Privacy (RA 10173, Data Privacy Act)** | Privacy notice, consent on sign-up, a "delete my data" button (the phone side exists since PR #49: Remove my data from this phone; L1 adds deleting the account itself and clears the phone on sign-out) | With L1 (must be ready before strangers sign up) |
-| **"Not financial advice" wording** | A clear notice in plain words | With L2 |
+| **"Not financial advice" wording** | A clear notice in plain words | ✅ Done, PR #52. Short line where advice is given, full "About the advice" sheet. |
 | **Crisis help** | Point to SSS and Pag-IBIG calamity loans and debt counseling | With L2 |
 | **Free vs Premium list** | Final list of what each plan gets | Before L2 |
 | **AI Ask (with an API key)** | A smarter "Ask the advisor" using real AI, offered **as a premium feature later**. Today's Ask uses smart rules, no AI. | After L2 |
@@ -156,3 +157,4 @@ Apply these whenever a screen is touched.
 | 2026-12-01 | Added offline-first on the phone and "only fetch what changed" (PR #49) to "Since then" and to Where we are. L1 now carries the offline-first rules (phone first, server is the truth, phone-made IDs, last edit wins with history, clear on sign-out). Privacy and cheap-phone items note what #49 already covers. |
 | 2026-12-01 | Added "L1 trust and security": sign in with Google or an email code (no passwords), optional app lock (fingerprint, face or PIN), Download my data, a "signed in on these devices" list, and the "We never ask for your bank password" promise on the front page. |
 | 2026-12-01 | App lock built (PR #51): marked done in L1 trust and security and added to "Since then". |
+| 2026-12-01 | PR #52: Download my data and the bank password promise marked done in L1; irregular income and the "not financial advice" wording marked done in open items; added to "Since then". |

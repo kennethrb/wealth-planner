@@ -152,15 +152,24 @@ function renderEmptyState({ iconName = "inbox", title, text = "", actionLabel = 
     </div>`;
 }
 
-// The "not financial advice" notice. Short line under Ask the
-// advisor; the full text in Profile & Settings > Help.
+// The "not financial advice" notice, in plain words. The short
+// line goes where advice is given (Ask the advisor, the footer,
+// the plan at the end of setup), with "About the advice" opening
+// the full text and the points below (trust.js). Profile &
+// Settings > Help opens the same.
 const ADVICE_NOTICE_SHORT =
-    "General guidance from your own numbers, not professional financial advice.";
+    "General guidance from your own numbers, not financial advice.";
 const ADVICE_NOTICE_FULL =
-    "The advisor gives general guidance worked out from the numbers you enter. "
-    + "It is not professional financial, investment, tax or legal advice, and it does not know "
-    + "everything about your situation. Check big decisions, such as investing, borrowing or insurance, "
-    + "with a licensed professional.";
+    "Wealth Planner's advisor works from the numbers you enter and simple, published rules. "
+    + "It's general guidance to help you decide, not professional financial, investment, tax or legal advice. "
+    + "The decision, and the result, are always yours.";
+const ADVICE_NOTICE_POINTS = [
+    ["calculator", "It only knows what you enter.", " Missing accounts, bills or income change the answer, so keep your numbers up to date."],
+    ["users", "It isn't a licensed adviser.", " It doesn't know your whole situation, your health, your family or the tax rules that apply to you."],
+    ["trending-up", "Returns are estimates.", " Interest, growth and \"you could have\" figures use assumed rates. Real results can be lower, and investments can lose money."],
+    ["shield-check", "Ask a professional for big decisions.", " Before investing a large amount, borrowing, buying insurance or making a tax choice, check with a licensed professional where you live."],
+    ["shield", "We don't sell products.", " The advisor isn't paid to suggest any bank, fund or insurer."]
+];
 
 function showStatus(message, type = "success") {
     const status = document.getElementById("globalStatus");

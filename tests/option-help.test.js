@@ -91,7 +91,7 @@ test("the guide explains exactly the choices each dropdown offers", () => {
     same("accountRoles", JSON.parse(sb.get("JSON.stringify(Object.values(ACCOUNT_ROLES).map(r => r.label))")));
     same("investingStyle", JSON.parse(sb.get("JSON.stringify(Object.values(RISK_LEVELS).map(r => r.label))")));
     same("incomeStability", JSON.parse(sb.get("JSON.stringify(Object.values(INCOME_STABILITY).map(r => r.label))")));
-    same("payFrequency", ["Once a month", "Twice a month"]);
+    same("payFrequency", ["Once a month", "Twice a month", "It varies"]);
     same("appearance", ["Auto", "Light", "Dark"]);
     // Bill and category forms offer a subset of the five types.
     const five = JSON.parse(guideOptions(sb, "budgetType"));

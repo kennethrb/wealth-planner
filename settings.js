@@ -90,6 +90,7 @@ function renderSettings() {
                 text: getProfileSummary(),
                 action: "openProfileSetup()"
             })}
+            ${renderIncomePatternRow()}
             ${renderSettingsRow({
                 iconName: "landmark",
                 title: "Accounts",
@@ -138,6 +139,13 @@ function renderSettings() {
 
         <div class="settings-group-label">Security</div>
         <div class="settings-group">
+            ${typeof renderBankPasswordPromise === "function" ? `<div class="settings-row static settings-notice">
+                <span class="settings-icon">${icon("shield-check")}</span>
+                <span class="settings-text">
+                    <span class="settings-title">${escapeHtml(BANK_PASSWORD_PROMISE)}</span>
+                    <span class="settings-desc">${escapeHtml(BANK_PASSWORD_PROMISE_DETAIL)}</span>
+                </span>
+            </div>` : ""}
             ${typeof renderAppLockSettings === "function" ? renderAppLockSettings() : ""}
         </div>
 
@@ -153,6 +161,12 @@ function renderSettings() {
             })}
             ${isTest ? renderDemoProfileRow() : ""}
             ${renderSyncRow()}
+            ${renderSettingsRow({
+                iconName: "download",
+                title: "Download my data",
+                text: "A full copy of your accounts, activity, bills, goals and settings, as a file",
+                action: "openDownloadMyData()"
+            })}
             ${renderSettingsRow({
                 iconName: "trash-2",
                 title: "Remove my data from this phone",
@@ -175,17 +189,40 @@ function renderSettings() {
                 text: "The four things to know on the Advisor page",
                 action: "closeSettings(); startGuideTour()"
             })}
-            <div class="settings-row static settings-notice">
-                <span class="settings-icon">${icon("info")}</span>
-                <span class="settings-text">
-                    <span class="settings-title">Not financial advice</span>
-                    <span class="settings-desc">${escapeHtml(ADVICE_NOTICE_FULL)}</span>
-                </span>
-            </div>
+            ${renderSettingsRow({
+                iconName: "info",
+                title: "About the advice",
+                text: ADVICE_NOTICE_SHORT,
+                action: "openAdviceNotice()"
+            })}
         </div>
 
         <p class="settings-footnote">Your money profile, display choices, card interest rates and receipt helpers are saved on this device only for now.</p>
     `;
+}
+
+// Fixed paydays (the default) or money that comes in at
+// different times (incomePattern.js).
+function renderIncomePatternRow() {
+    if (typeof getIncomePattern !== "function") return "";
+    const current = getIncomePattern();
+    const choices = [["paydays", "Paydays"], ["irregular", "It varies"]];
+    const note = current === "irregular"
+        ? "Freelance, commission or business income: 30 days of bills kept back, steps when money comes in"
+        : "Fixed paydays: bills due before the next payday are kept back";
+    return `<div class="settings-row static income-pattern-row">
+        <span class="settings-icon">${icon(current === "irregular" ? "hand-coins" : "calendar-days")}</span>
+        <span class="settings-text">
+            <span class="settings-title">${labelWithHelp("How money comes in", "irregularIncome")}</span>
+            <span class="settings-desc">${escapeHtml(note)}</span>
+        </span>
+        <div class="segmented" role="radiogroup" aria-label="How money comes in">
+            ${choices.map(([value, label]) => `<button type="button" role="radio"
+                aria-checked="${value === current ? "true" : "false"}"
+                class="${value === current ? "on" : ""}"
+                onclick="setIncomePattern('${value}')">${label}</button>`).join("")}
+        </div>
+    </div>`;
 }
 
 // Saving status: everything saved, or how many changes wait on
@@ -229,6 +266,9 @@ function getProfileSummary() {
     const profile = getSavedProfile();
     if (!profile) return "Not set up yet · the advisor uses standard rules";
     const targets = getProfileTargets(profile);
+    if (typeof isIrregularIncome === "function" && isIrregularIncome()) {
+        return `${targets.riskLabel} · ${targets.reserveMonths}-month cushion · income varies`;
+    }
     const paydays = targets.paydays.map(day => {
         const suffix = day % 100 >= 11 && day % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[day % 10] || "th");
         return `${day}${suffix}`;

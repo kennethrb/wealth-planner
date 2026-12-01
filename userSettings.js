@@ -42,7 +42,8 @@ const USER_SETTINGS = {
     balanceCheck: "wpBalanceCheck",
     accountIcons: "wpAccountIcons",
     paydayRitual: "wpPaydayRitual",
-    paydayReminder: "wpPaydayReminder"
+    paydayReminder: "wpPaydayReminder",
+    incomePattern: "wpIncomePattern"
 };
 
 function userSettingStorageName(name) {

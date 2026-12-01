@@ -676,7 +676,7 @@ function renderStatementImport() {
         ${password}
         ${error}
         ${account}
-        <p class="statement-privacy">${icon("lock")} Read on this phone only. Nothing is uploaded, and we never ask for your bank login.</p>`);
+        <p class="statement-privacy">${icon("lock")} Read on this phone only. Nothing is uploaded, and we never ask for your bank password.</p>`);
 }
 
 function loadStatementPdfReader() {

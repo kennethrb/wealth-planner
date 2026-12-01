@@ -496,9 +496,10 @@ function renderAdvisorDetailHints(executiveBrief, cycle, third) {
 
     setHint("hint-safeToSpend", "After bills and buffer",
         { value: formatCurrencyWhole(executiveBrief.safeToSpend) });
-    setHint("hint-payCycle", `Next payday ${formatPayday(cycle.nextPayday)}`,
+    setHint("hint-payCycle", cycle.irregular ? "Bills covered for 30 days" : `Next payday ${formatPayday(cycle.nextPayday)}`,
         { value: String(cycle.daysRemaining), caption: cycle.daysRemaining === 1 ? "day left" : "days left" });
-    setHint("hint-upcomingBills", billsDue > 0 ? "Due before payday" : "Nothing due before payday",
+    const dueWhen = cycle.irregular ? "in the next 30 days" : "before payday";
+    setHint("hint-upcomingBills", billsDue > 0 ? `Due ${dueWhen}` : `Nothing due ${dueWhen}`,
         billsDue > 0 ? { value: formatCurrencyWhole(billsDue), tone: "attention" } : null);
     setHint("hint-bufferVsInvest",
         `${third.label}: ${third.value}`);

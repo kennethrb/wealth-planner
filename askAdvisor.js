@@ -1250,6 +1250,30 @@ function answerCash(ask) {
     const safe = getSafeToSpend();
     const days = Math.max(1, cycle.daysRemaining);
     const perDay = roundMoney(safe.safeToSpend / days);
+    if (cycle.irregular) {
+        // Money comes in at different times (incomePattern.js).
+        const perWeek = roundMoney(safe.safeToSpend / days * 7);
+        const moneyIn = getMoneyInThisWeek().total;
+        return askAnswer(AskType.CASH, {
+            tone: safe.safeToSpend > 0 ? "info" : "attention",
+            badge: "Next 30 days",
+            title: safe.safeToSpend > 0
+                ? `${askMoney(safe.safeToSpend)} for the next 30 days.`
+                : "Hold off on extra spending until more money comes in.",
+            body: safe.safeToSpend > 0
+                ? `That's about ${askMoney(perWeek)} a week, after every bill due in the next 30 days and your safety buffer. Your income comes in at different times, so a whole month of bills is kept back.`
+                : "Bills due in the next 30 days and your safety buffer need all your cash right now.",
+            facts: [
+                { label: "Safe To Spend", value: askMoney(safe.safeToSpend), tone: "info" },
+                { label: "Per week", value: askMoney(perWeek) },
+                { label: "Bills next 30 days", value: askMoney(safe.protectedBills) },
+                { label: "Money in this week", value: askMoney(moneyIn) }
+            ],
+            note: "Same figure as the Safe To Spend card on Home.",
+            readAs: ["Cash and payday", "Safe To Spend"],
+            followUps: [{ text: "Which bills are due before payday?", ask: "Which bills are due before payday?" }]
+        });
+    }
     return askAnswer(AskType.CASH, {
         tone: safe.safeToSpend > 0 ? "info" : "attention",
         badge: `${askPlural(cycle.daysRemaining, "day")} left`,
@@ -1482,7 +1506,7 @@ function renderAskAdvisorBox() {
             <input type="text" id="advisorQuestion" placeholder="Ask about your money…" autocomplete="off" aria-label="Ask the advisor" value="${escapeHtml(typed)}">
             <button type="submit" class="ask-send" aria-label="Ask">${icon("send")}</button>
         </form>
-        <p class="ask-notice">${escapeHtml(ADVICE_NOTICE_SHORT)}</p>
+        <p class="ask-notice">${escapeHtml(ADVICE_NOTICE_SHORT)} <button type="button" class="term-link advice-notice-link" onclick="openAdviceNotice()">About the advice</button></p>
     </div>`;
 }
 
