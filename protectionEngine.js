@@ -68,9 +68,19 @@ function getUnifiedProtectionStatus(
           availableCapital
       );
 
+  // A gap between your next pay and what falls due right after it
+  // is held from today's cash (fix 3).
+  const nextPayday =
+      getNextPaydayCheck();
+
   return {
       state,
       totalCash,
+
+      nextPayday,
+
+      nextPayShortfall:
+          nextPayday.shortfall || 0,
   
       requiredProtection:
           protectionRequirement,
@@ -160,13 +170,171 @@ function getTier1Protection() {
 
             }, 0);
 
+    // Cash needs (gas, market, allowance) due before payday are
+    // held like bills, at their usual amount less what you already
+    // spent on them this cycle (fix 2).
+    const cashNeeds =
+        getCycleCashNeeds();
+
+    const cashNeedsHeld =
+        cashNeeds.reduce((sum, need) => sum + need.left, 0);
+
     return {
         tier: "TIER_1",
         name: "Outstanding Obligations",
         totalDue,
         coveredBySetAside,
+        cashNeeds,
+        cashNeedsHeld,
         requiredAmount:
-            Math.max(0, totalDue - coveredBySetAside)
+            Math.max(0, totalDue - coveredBySetAside) + cashNeedsHeld
+    };
+}
+
+// ---------- cash needs (fix 2) ----------
+
+// Cash needs you've chosen not to hold (per item, on this device).
+function getCashNeedsOff() {
+    return typeof readUserSettingObject === "function"
+        ? (readUserSettingObject("cashNeedsOff", {}) || {})
+        : {};
+}
+
+function isCashNeedHeld(bill) {
+    return !getCashNeedsOff()[bill.billId];
+}
+
+function setCashNeedHeld(billId, held) {
+    const off = { ...getCashNeedsOff() };
+    if (held) delete off[billId];
+    else off[billId] = true;
+    writeUserSettingObject("cashNeedsOff", off);
+}
+
+// What you spent on a cash need in a pay cycle: its category,
+// or payments linked to it.
+function getCashNeedSpent(bill, cycle) {
+    const start = cycle.cycleStart;
+    const end = new Date(cycle.cycleEnd.getFullYear(), cycle.cycleEnd.getMonth(), cycle.cycleEnd.getDate(), 23, 59, 59, 999);
+    const category = String(bill.budgetPosition || "").trim().toLowerCase();
+    return (appData.transactions || []).reduce((sum, tx) => {
+        const type = String(tx.budgetType || tx["Budget Type"] || "");
+        if (type !== "Expense") return sum;
+        const date = new Date(tx.Date || tx.date);
+        if (date < start || date > end) return sum;
+        const linked = String(tx.recurringBillId || tx["Recurring Bill ID"] || "").trim() === String(bill.billId);
+        const position = String(tx.budgetPosition || tx["Budget Position"] || "").trim().toLowerCase();
+        if (linked || (category && position === category)) {
+            return sum + Number(tx.Amount || tx.amount || 0);
+        }
+        return sum;
+    }, 0);
+}
+
+// Cash needs due in a pay cycle, each with what is left to hold.
+function getCycleCashNeeds(cycle = getCurrentPayCycle(), { includeOff = false } = {}) {
+    return (appData.recurringBills || [])
+        .filter(bill =>
+            bill.active !== false &&
+            String(bill.commitmentType || "").toUpperCase() === "CASH_REQUIREMENT" &&
+            Number(bill.defaultAmount || 0) > 0
+        )
+        .filter(bill => {
+            const due = getCycleDueDate(bill, cycle);
+            return due >= cycle.cycleStart && due <= cycle.cycleEnd;
+        })
+        .map(bill => {
+            const amount = Number(bill.defaultAmount || 0);
+            const spent = Math.round(getCashNeedSpent(bill, cycle) * 100) / 100;
+            const held = isCashNeedHeld(bill);
+            return {
+                bill,
+                billId: bill.billId,
+                name: bill.billName,
+                amount,
+                spent,
+                held,
+                left: held ? Math.max(0, Math.round((amount - spent) * 100) / 100) : 0
+            };
+        })
+        .filter(need => includeOff || need.held);
+}
+
+// ---------- next payday check (fix 3) ----------
+
+// The pay cycle after this one: next payday to the day before the
+// one after it.
+function getNextPayCycle(cycle = getCurrentPayCycle()) {
+    const start = new Date(cycle.nextPayday);
+    const days = typeof getPaydayDays === "function" ? getPaydayDays() : [15];
+    const candidates = [];
+    [0, 1, 2].forEach(offset => days.forEach(day =>
+        candidates.push(getPaydayInMonth(start.getFullYear(), start.getMonth() + offset, day))
+    ));
+    candidates.sort((a, b) => a - b);
+    const following = candidates.find(date => date > start);
+    const end = new Date(following);
+    end.setDate(end.getDate() - 1);
+    return { cycleStart: start, cycleEnd: end, nextPayday: following };
+}
+
+// Does your next pay cover what falls due before the payday after
+// it (bills, card statements, loan payments, cash needs)? A bill
+// due right after payday (Meralco on the 1st, a card due on the
+// 3rd) is paid from the next pay, so when that pay is too small
+// the gap must come from today's cash. Any gap is held in Safe to
+// Spend with this reason. Skipped when money comes in at
+// different times (no payday to count on).
+function getNextPaydayCheck() {
+    const cycle = getCurrentPayCycle();
+    if (cycle.irregular) return { skipped: true, reason: "irregular", shortfall: 0, items: [] };
+    const next = getNextPayCycle(cycle);
+    const items = [];
+    (appData.recurringBills || [])
+        .filter(bill => bill.active !== false && ["BILL", "DEBT"].includes(String(bill.commitmentType || "").toUpperCase()))
+        .forEach(bill => {
+            if (!isBillDueInCycle(bill, next)) return;
+            let amount;
+            let estimate = false;
+            const due = typeof getLinkedDebtDue === "function" ? getLinkedDebtDue(bill, next) : null;
+            if (due) {
+                amount = due.left;
+                estimate = !!due.estimate;
+            } else {
+                const billed = typeof getBilledAmount === "function" ? getBilledAmount(bill, next) : null;
+                amount = billed !== null
+                    ? billed
+                    : typeof getBillWatchInfo === "function"
+                        ? getBillWatchInfo(bill).protect
+                        : Number(bill.defaultAmount || 0);
+                estimate = billed === null && String(bill.amountType || "").toLowerCase() === "variable";
+            }
+            if (amount > 0) {
+                items.push({ name: bill.billName, amount, dueDate: getCycleDueDate(bill, next), estimate, kind: due ? "debt" : "bill" });
+            }
+        });
+    getCycleCashNeeds(next).forEach(need => {
+        items.push({ name: need.name, amount: need.amount, dueDate: getCycleDueDate(need.bill, next), estimate: false, kind: "cash" });
+    });
+    items.sort((a, b) => a.dueDate - b.dueDate);
+    const total = Math.round(items.reduce((s, i) => s + i.amount, 0) * 100) / 100;
+    const profile = typeof getSavedProfile === "function" ? getSavedProfile() : null;
+    const takeHome = Number(profile && profile.takeHome) || 0;
+    const paydaysPerMonth = (typeof getPaydayDays === "function" ? getPaydayDays() : [15]).length || 1;
+    const pay = Math.round(takeHome / paydaysPerMonth * 100) / 100;
+    if (!(takeHome > 0)) {
+        return { skipped: false, needsTakeHome: true, payday: next.cycleStart, until: next.cycleEnd, items, total, pay: 0, shortfall: 0 };
+    }
+    return {
+        skipped: false,
+        needsTakeHome: false,
+        payday: next.cycleStart,
+        until: next.cycleEnd,
+        items,
+        total,
+        pay,
+        covered: total <= pay,
+        shortfall: Math.round(Math.max(0, total - pay) * 100) / 100
     };
 }
 

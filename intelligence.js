@@ -306,9 +306,13 @@ function getCapitalPosition() {
     const reserveStillNeeded =
         bufferShortfall;
 
+    const nextPayShortfall =
+        protection.nextPayShortfall || 0;
+
     const heldBack =
         billsBeforePayday +
         protectedGoalMoney +
+        nextPayShortfall +
         Math.max(safetyBuffer, reserveStillNeeded);
 
     const excessCash =
@@ -342,6 +346,8 @@ function getCapitalPosition() {
         safetyBuffer,
 
         protectedGoalMoney,
+
+        nextPayShortfall,
 
         reserveStillNeeded,
 
@@ -1984,6 +1990,11 @@ function getSafeToSpend() {
 
     const strategicProtection =
         protection.tier3.requiredAmount;
+
+    // What your next pay can't cover of the bills due right after
+    // payday (fix 3).
+    const nextPayShortfall =
+        protection.nextPayShortfall || 0;
     
     const safeToSpend =
         Math.round(
@@ -1992,7 +2003,8 @@ function getSafeToSpend() {
                 availableCash -
                 protectedBills -
                 protectedBuffer -
-                strategicProtection
+                strategicProtection -
+                nextPayShortfall
             ) * 100
         ) / 100;
 
@@ -2000,6 +2012,8 @@ function getSafeToSpend() {
         availableCash,
         protectedBills,
         protectedBuffer,
+        strategicProtection,
+        nextPayShortfall,
         safeToSpend
     };
 }

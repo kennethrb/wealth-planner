@@ -64,6 +64,11 @@ function endEngineMemo() {
     engineMemoStore = null;
 }
 
+// Data changed in the middle of a redraw: forget what was kept.
+function clearEngineMemo() {
+    if (engineMemoStore) engineMemoStore = new Map();
+}
+
 function engineMemo(key, compute) {
     if (!engineMemoStore) return compute();
     if (engineMemoStore.has(key)) return engineMemoStore.get(key);
@@ -556,3 +561,34 @@ function suggestDebtSetup(account) {
         linkBillId: bill ? bill.billId : ""
     };
 }
+
+// ---------- run each engine once per redraw (fix 7) ----------
+//
+// During refreshUI, these engines are asked for the same numbers
+// by many cards. Wrapping them in the memo means each runs once
+// per redraw. A call with other data than appData (tests, what-if
+// answers) always runs fresh.
+(function memoizeEngines() {
+    const scope = typeof window !== "undefined" ? window : globalThis;
+    const usesAppData = (name, args) => {
+        if (!args.length) return true;
+        if (name === "getUnifiedProtectionStatus") {
+            return args[0] === appData.accounts &&
+                args[1] === appData.recurringBills &&
+                args[2] === appData.goals;
+        }
+        return false;
+    };
+    ["getUnifiedProtectionStatus", "getCommitmentSummary", "getCapitalPosition", "getSafeToSpend", "getSpareCash", "getNextPaydayCheck"]
+        .forEach(name => {
+            const original = scope[name];
+            if (typeof original !== "function" || original.memoized) return;
+            const wrapped = function (...args) {
+                if (!engineMemoStore || !usesAppData(name, args)) return original.apply(this, args);
+                return engineMemo(`engine:${name}`, () => original.apply(this, args));
+            };
+            wrapped.memoized = true;
+            wrapped.original = original;
+            scope[name] = wrapped;
+        });
+})();
