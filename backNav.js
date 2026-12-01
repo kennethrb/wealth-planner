@@ -84,6 +84,15 @@ function backNavState(depth) {
     return { ...state, wpLayer: depth };
 }
 
+// A pop-up that was already open moved to the top (popupStack.js):
+// Back and Escape now close it first. The number of entries is
+// the same, so history needs no change.
+function raiseBackLayer(id) {
+    if (!backNavStack.includes(id)) return;
+    backNavStack = backNavStack.filter(item => item !== id);
+    backNavStack.push(id);
+}
+
 // Runs fn now, or once the app has finished taking an entry off.
 // tabs.js uses it so a new tab is never added in the middle.
 function whenBackNavSettled(fn) {
@@ -199,9 +208,20 @@ function backInsideSetup() {
 // Escape themselves, so they are left to it.
 const ESCAPE_HANDLED_ELSEWHERE = ["featureGuideModal", "quickEntrySheet", "setupFlow", "appLock", "guideTour", "adviceMenu", "receiptViewer"];
 
+// The top pop-up as the key went down, before any pop-up's own
+// Escape handler ran. Without it, a pop-up that closes itself on
+// Escape (the ? guide over Ask your advisor) left the one under
+// it on top by the time this handler ran, and both closed.
+let backNavEscapeTop = null;
+
+function noteBackNavEscapeTop(event) {
+    if (event.key === "Escape") backNavEscapeTop = backNavStack[backNavStack.length - 1] || null;
+}
+
 function onBackNavEscape(event) {
     if (event.key !== "Escape" || event.defaultPrevented) return;
-    const top = backNavStack[backNavStack.length - 1];
+    const top = backNavEscapeTop;
+    backNavEscapeTop = null;
     if (!top || ESCAPE_HANDLED_ELSEWHERE.includes(top)) return;
     const layer = BACK_LAYERS.find(item => item.id === top);
     if (!layer || !isBackLayerOpen(layer)) return;
@@ -215,6 +235,7 @@ function onBackNavEscape(event) {
 
 if (typeof window !== "undefined" && typeof history !== "undefined" && typeof MutationObserver !== "undefined") {
     window.addEventListener("popstate", onBackNavPopState);
+    window.addEventListener("keydown", noteBackNavEscapeTop, true);
     document.addEventListener("keydown", onBackNavEscape);
     document.addEventListener("DOMContentLoaded", () => {
         // A reload with a pop-up open: nothing is open now.

@@ -1092,9 +1092,6 @@ let editingCategoryId = null;
 
 function openCategoryModal() {
 
-    document.getElementById("categoryModal")
-        ?.classList.toggle("is-over-receipt", getCategoryFormContext() === "receipt");
-
     const budgetType =
         document.getElementById(
             "txBudgetType"
@@ -1474,8 +1471,6 @@ function getCategoryFormContext()
 function openCategoryManagerModal()
 {
     categoryManagerContext = getCategoryFormContext();
-    document.getElementById("categoryManagerModal")
-        ?.classList.toggle("is-over-receipt", categoryManagerContext === "receipt");
     renderCategoryManager();
 
     document

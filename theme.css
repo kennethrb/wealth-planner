@@ -2849,11 +2849,9 @@ html.setup-open, html.setup-open body { overflow: hidden; }
     will-change: transform; pointer-events: none;
 }
 
-/* Manage Categories and Create Category opened from Scan Receipt
-   sit on top of it (it comes later in the page); a confirm dialog
-   stays on top of both. */
-.modal-overlay.is-over-receipt { z-index: 1000000; }
-.confirm-modal { z-index: 1000001; }
+/* Which pop-up sits on top is set by popupStack.js: the one
+   opened last is always on top (Manage Categories over Scan
+   Receipt, a confirm over its form, and so on). */
 .receipt-card .category-action-bar { margin-top: 8px; }
 
 /* Manage Categories: add a category right at the top */
@@ -2903,7 +2901,6 @@ html.setup-open, html.setup-open body { overflow: hidden; }
 }
 .label-with-help { display: inline-flex; align-items: center; gap: 0; }
 
-#featureGuideModal { z-index: 100001; }
 #featureGuideModal .sheet-card { padding-top: 20px; }
 .guide-head { display: flex; align-items: center; gap: 10px; min-height: 36px; }
 .guide-head .guide-kicker { flex: 1; margin: 0; }
@@ -3012,7 +3009,7 @@ html.setup-open, html.setup-open body { overflow: hidden; }
 
 /* First-run tour */
 .guide-tour-spot {
-    position: fixed; z-index: 100002;
+    position: fixed; z-index: 900000;
     border-radius: 12px;
     box-shadow: 0 0 0 9999px var(--overlay);
     outline: 2px solid var(--wp-opportunity); outline-offset: 2px;
@@ -3020,7 +3017,7 @@ html.setup-open, html.setup-open body { overflow: hidden; }
     transition: all 0.2s var(--ease);
 }
 .guide-tour-coach {
-    position: fixed; z-index: 100003;
+    position: fixed; z-index: 900001;
     left: 16px; right: 16px; max-width: 420px; margin: 0 auto;
     background: var(--surface);
     border: 1px solid var(--border-strong); border-radius: 14px;

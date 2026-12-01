@@ -312,7 +312,9 @@ function renderGuideView() {
 
 function showGuideSheet() {
     const modal = document.getElementById("featureGuideModal");
-    if (modal) modal.classList.add("show");
+    if (!modal) return;
+    modal.classList.add("show");
+    if (typeof bringPopupToFront === "function") bringPopupToFront(modal);
 }
 
 function showFeatureGuide(key) {
