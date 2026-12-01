@@ -795,6 +795,7 @@ async function refreshUI() {
 
     if (typeof renderBalanceCheckCard === "function") renderBalanceCheckCard();
     if (typeof renderPaydayRitualCard === "function") renderPaydayRitualCard();
+    if (typeof renderBillWatchCard === "function") renderBillWatchCard();
     if (typeof renderHomeSummary === "function") renderHomeSummary();
     if (typeof renderPlanReviewCard === "function") renderPlanReviewCard();
     if (typeof renderActivitySummary === "function") renderActivitySummary();

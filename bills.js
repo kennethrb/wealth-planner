@@ -498,6 +498,7 @@ function loadRecurringBills() {
     if (!bills.length) {
 
         container.innerHTML = `
+            ${typeof renderBillWatchPlanBlock === "function" ? renderBillWatchPlanBlock() : ""}
             ${renderEmptyState({
                 iconName: "repeat",
                 title: "No recurring bills yet",
@@ -607,9 +608,9 @@ function loadRecurringBills() {
                             </div>
 
                             <div class="commitment-amount">
-                                ${formatCurrency(
-                                    bill.defaultAmount
-                                )}
+                                ${typeof renderBillWatchAmount === "function"
+                                    ? renderBillWatchAmount(bill)
+                                    : formatCurrency(bill.defaultAmount)}
                             </div>
 
                         </div>
@@ -619,6 +620,8 @@ function loadRecurringBills() {
                             <div class="commitment-due">
                                 ${formatDueDay(bill.dueDay)}
                             </div>
+
+                            ${typeof renderBillWatchTag === "function" ? renderBillWatchTag(bill) : ""}
 
                         </div>
 
@@ -684,7 +687,14 @@ function loadRecurringBills() {
         typeof getOutstandingCycleBills === "function" &&
         getOutstandingCycleBills().length > 0;
 
-    container.innerHTML = hasDueBills
+    // Bill watch sits above the list, so a bill that changed is
+    // seen even while the list is folded (billWatch.js).
+    const watchHtml =
+        typeof renderBillWatchPlanBlock === "function"
+            ? renderBillWatchPlanBlock()
+            : "";
+
+    container.innerHTML = watchHtml + (hasDueBills
         ? renderFold(
             "allMonthlyBills",
             `<span class="bills-fold-label">All monthly bills</span>
@@ -692,7 +702,7 @@ function loadRecurringBills() {
             allBillsHtml,
             "fold bills-fold"
         )
-        : allBillsHtml;
+        : allBillsHtml);
 }
 
 // One bill as label and value rows, with Edit and Delete in

@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="saving.css">
   <link rel="stylesheet" href="appLock.css">
   <link rel="stylesheet" href="trust.css">
+  <link rel="stylesheet" href="billWatch.css">
   <link rel="stylesheet" href="formCheck.css">
 </head>
 <body data-tab="home">
@@ -121,6 +122,8 @@
       <button type="button" class="quick-action" onclick="quickAddActivity('Income')"><span class="quick-action-icon"><span class="ico-wrap" data-icon="hand-coins"></span></span><span>Log income</span></button>
       <button type="button" class="quick-action" onclick="quickAddActivity('Transfer')"><span class="quick-action-icon"><span class="ico-wrap" data-icon="arrow-left-right"></span></span><span>Transfer</span></button>
     </nav>
+    <!-- Bill watch: bills that changed, or payments that aren't bills yet (billWatch.js) -->
+    <div id="billWatchCard"></div>
     <!-- Net worth trend and "your advice is paying off" (premium.js) -->
     <div id="homeSummary" class="home-summary"></div>
     <!-- Monthly 2-minute balance check, when due (balanceCheck.js) -->
@@ -1351,6 +1354,7 @@
   <script src="goals.js"></script>
   <script src="transactions.js"></script>
   <script src="bills.js"></script>
+  <script src="billWatch.js"></script>
   <script src="dashboard.js"></script>
   <script src="opportunityCards.js"></script>
   <script src="premium.js"></script>

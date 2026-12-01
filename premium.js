@@ -188,7 +188,7 @@ function renderSafeToSpendCard(executiveBrief, cycle, third) {
             <i class="spend-bar-free" style="width:${100 - asidePct}%"></i>
         </div>
         <div class="spend-card-foot">
-            <span>Bills and buffer set aside ${formatCurrencyWhole(setAside)}</span>
+            <button type="button" class="spend-card-aside" onclick="openSafeToSpendBreakdown()">Bills and buffer set aside <span class="money">${formatCurrencyWhole(setAside)}</span></button>
             <span>${footRight}</span>
         </div>
         <div class="spend-card-third tone-${third.tone}">

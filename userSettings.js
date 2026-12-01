@@ -43,7 +43,8 @@ const USER_SETTINGS = {
     accountIcons: "wpAccountIcons",
     paydayRitual: "wpPaydayRitual",
     paydayReminder: "wpPaydayReminder",
-    incomePattern: "wpIncomePattern"
+    incomePattern: "wpIncomePattern",
+    billWatch: "wpBillWatch"
 };
 
 function userSettingStorageName(name) {
