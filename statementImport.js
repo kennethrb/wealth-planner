@@ -16,14 +16,22 @@
  * The to-check list lives on this device (localStorage
  * wpStatementInbox, per data mode), like the receipt memory.
  *
- * Reading a PDF uses pdf.js, fetched the first time a PDF is
- * opened, so it never slows down opening the app.
+ * Reading a PDF uses pdf.js, which ships with the app
+ * (vendor/pdfjs/) so nothing is loaded from another site. It is
+ * loaded the first time a PDF is opened, so it never slows down
+ * opening the app, and sw.js keeps it on the phone for offline use.
+ *
+ * On Android a statement can also be shared to the app (Share →
+ * Wealth Planner from email or Files): shareReceipt.js opens it
+ * here with startStatementFromFile.
  *
  * ============================================================
  */
 
-const STATEMENT_PDF_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
-const STATEMENT_PDF_WORKER_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+// pdf.js 3.11.174, bundled with the app. sw.js keeps these on
+// the phone too (must match its list).
+const STATEMENT_PDF_URL = "vendor/pdfjs/pdf.min.js";
+const STATEMENT_PDF_WORKER_URL = "vendor/pdfjs/pdf.worker.min.js";
 const STATEMENT_INBOX_KEY = "wpStatementInbox";
 
 // A card statement lists the posting date, a few days after you
@@ -676,6 +684,8 @@ function renderStatementImport() {
         ${password}
         ${error}
         ${account}
+        ${parsed || state.reading || state.needsPassword || !isStatementShareDevice() ? "" : `
+        <p class="receipt-share-tip statement-share-tip">${icon("share-2")}<span>Statement in your email or Files app? Tap Share on it and choose Wealth Planner. It opens here, ready to read.</span></p>`}
         <p class="statement-privacy">${icon("lock")} Read on this phone only. Nothing is uploaded, and we never ask for your bank password.</p>`);
 }
 
@@ -687,7 +697,7 @@ function loadStatementPdfReader() {
             script.src = STATEMENT_PDF_URL;
             script.async = true;
             script.onload = () => {
-                try { pdfjsLib.GlobalWorkerOptions.workerSrc = STATEMENT_PDF_WORKER_URL; } catch (error) { /* main-thread fallback */ }
+                try { pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(STATEMENT_PDF_WORKER_URL, document.baseURI).href; } catch (error) { /* main-thread fallback */ }
                 resolve(pdfjsLib);
             };
             script.onerror = () => {
@@ -741,6 +751,13 @@ async function readStatementFile(file, password = "") {
         const isPdf = /\.pdf$/i.test(file.name || "") || file.type === "application/pdf";
         let parsed;
         let text;
+        if (isStatementSpreadsheet(file)) {
+            statementImport.reading = false;
+            statementImport.needsPassword = false;
+            statementImport.error = "This is an Excel file. Download the CSV or PDF version of the statement instead, or save it as CSV first.";
+            renderStatementImport();
+            return;
+        }
         if (isPdf) {
             const data = new Uint8Array(await file.arrayBuffer());
             const lines = await readStatementPdfLines(data, password);
@@ -774,6 +791,28 @@ async function readStatementFile(file, password = "") {
         renderStatementImport();
         if (statementImport.needsPassword) setTimeout(() => document.getElementById("statementPassword")?.focus(), 40);
     }
+}
+
+// Sharing a file to the app works on Android only.
+function isStatementShareDevice() {
+    return typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent || "");
+}
+
+// An Excel file (.xls/.xlsx) can't be read here, only its CSV.
+// Some apps label a CSV "application/vnd.ms-excel", so the name
+// decides.
+function isStatementSpreadsheet(file) {
+    return /\.xlsx?$/i.test(file?.name || "") ||
+        (!/\.(csv|txt|pdf)$/i.test(file?.name || "") && /spreadsheetml/i.test(file?.type || ""));
+}
+
+// A statement shared to the app (Android Share → Wealth Planner):
+// opens Import a statement and reads it straight away. A PDF with
+// a password shows the password box, like choosing it by hand.
+function startStatementFromFile(file) {
+    if (!file) return;
+    openStatementImport();
+    readStatementFile(file);
 }
 
 function retryStatementPassword() {

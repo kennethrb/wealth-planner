@@ -5598,3 +5598,4 @@ main > section { margin-bottom: var(--space-3); }
         border-top: 1px solid var(--border);
     }
 }
+.statement-share-tip { margin: var(--space-3) 0 0; }
