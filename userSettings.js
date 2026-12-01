@@ -40,7 +40,9 @@ const USER_SETTINGS = {
     hideOnOpen: "wpHideOnOpen",
     displayName: "wpDisplayName",
     balanceCheck: "wpBalanceCheck",
-    accountIcons: "wpAccountIcons"
+    accountIcons: "wpAccountIcons",
+    paydayRitual: "wpPaydayRitual",
+    paydayReminder: "wpPaydayReminder"
 };
 
 function userSettingStorageName(name) {

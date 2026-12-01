@@ -65,7 +65,9 @@ const SCRIPTS = [
     "receiptImage.js",
     "receipt.js",
     "bankText.js",
+    "statementImport.js",
     "balanceCheck.js",
+    "paydayRitual.js",
     "qa-utils.js",
     "app.js"
 ];

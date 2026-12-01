@@ -192,6 +192,7 @@ function renderQuickEntry() {
         <div class="qe-sources" role="group" aria-label="Fill it in from">
             <button type="button" class="qe-source" onclick="closeQuickEntry(); openReceiptFlow()">${icon("scan-line")}<span>Scan receipt</span></button>
             <button type="button" class="qe-source${state.pasting || state.parsed ? " is-on" : ""}" onclick="pasteIntoQuickEntry()">${icon("clipboard-list")}<span>Paste text</span></button>
+            <button type="button" class="qe-source" onclick="openStatementImport()">${icon("file-text")}<span>Statement</span></button>
             <button type="button" class="qe-source" onclick="openQuickEntryFullForm()">${icon("square-pen")}<span>Full form</span></button>
         </div>
         ${pasteBox}

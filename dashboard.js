@@ -342,18 +342,25 @@ function renderAdviceButtons(record, headline) {
     if (!record && note) return note;
     const action = getAdviceAction(headline);
     if (!action) return renderAdvisorDecisionButtons(record, headline);
-    if (!record) return renderAdviceActionButton(record, headline);
-    const id = escapeHtml(record.recommendationId);
+    // The payday reminder (paydayRitual.js) sits in the ··· menu
+    // too, so the card keeps one main button.
+    const reminder = typeof renderPaydayReminderButton === "function"
+        ? renderPaydayReminderButton(headline).replace('class="advisor-decision', 'role="menuitem" class="advice-more-item')
+        : "";
+    if (!record && !reminder) return renderAdviceActionButton(record, headline);
+    const id = record ? escapeHtml(record.recommendationId) : "";
+    const choices = record ? `
+                    <button type="button" role="menuitem" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">${icon("clock", "ico-sm")} Later</button>
+                    <button type="button" role="menuitem" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">${icon("check", "ico-sm")} Already done</button>
+                    <hr>
+                    <button type="button" role="menuitem" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.IGNORED)">${icon("x", "ico-sm")} Skip this advice</button>` : "";
     return `<div class="advice-actions">
             ${renderAdviceActionButton(record, headline)}
             <div class="advice-more">
                 <button type="button" class="advice-more-btn" aria-haspopup="menu" aria-expanded="false"
                     aria-label="More choices" onclick="toggleAdviceMore(event)">${icon("ellipsis")}</button>
                 <div class="advice-more-menu" role="menu" hidden>
-                    <button type="button" role="menuitem" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">${icon("clock", "ico-sm")} Later</button>
-                    <button type="button" role="menuitem" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">${icon("check", "ico-sm")} Already done</button>
-                    <hr>
-                    <button type="button" role="menuitem" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.IGNORED)">${icon("x", "ico-sm")} Skip this advice</button>
+                    ${reminder}${reminder && record ? "<hr>" : ""}${choices}
                 </div>
             </div>
         </div>`;

@@ -185,14 +185,41 @@ test("the tour shows once per device, only after setup and with accounts", () =>
     assert.equal(sb.get("hasSeenGuideTour()"), true);
     assert.equal(sb.context.localStorage.getItem("wpGuideTourDone"), "1");
 
-    // Steps adapt to the third tile: Reserve Gap or Spare Cash.
+    // The Safe to Spend step adapts to the third line: Reserve Gap
+    // or Spare Cash.
     const gapBox = createSandbox();
     gapBox.load(SCENARIOS.protectionGap());
-    assert.match(gapBox.get("getGuideTourSteps()[1].title"), /Reserve Gap/);
+    assert.match(gapBox.get("getGuideTourSteps()[1].note"), /Reserve Gap/);
     const spareBox = createSandbox();
     spareBox.load(SCENARIOS.idleCash());
-    assert.match(spareBox.get("getGuideTourSteps()[1].title"), /Spare Cash/);
-    assert.equal(spareBox.get("getGuideTourSteps().length"), 4);
+    assert.match(spareBox.get("getGuideTourSteps()[1].note"), /Spare Cash/);
+});
+
+test("the tour walks the current screens: Home, then Plan, Activity, Wealth and Ask", async () => {
+    const sb = await open("idleCash");
+    const steps = JSON.parse(sb.get("JSON.stringify(getGuideTourSteps())"));
+    assert.deepEqual(steps.map(step => step.title), [
+        "Your one next step",
+        "What you can spend until payday",
+        "Add an expense in seconds",
+        "Plan: your month on one page",
+        "Activity: where your money went",
+        "Wealth: watch it grow",
+        "Ask, or tap any ?"
+    ]);
+    // Home steps point at what renderWealthAdvisor and index.html
+    // draw; tab bar steps point at the nav links in index.html.
+    const html = require("fs").readFileSync(require("path").join(__dirname, "..", "index.html"), "utf8");
+    assert.ok(html.includes('data-tab-link="plan"'));
+    assert.ok(html.includes('data-tab-link="activity"'));
+    assert.ok(html.includes('data-tab-link="wealth"'));
+    assert.ok(html.includes('nav-item nav-ask'));
+    assert.ok(html.includes('class="quick-action"'));
+    const home = sb.elements.wealthAdvisor.innerHTML;
+    assert.ok(home.includes("spend-card"));
+    assert.ok(home.includes("advisor-hero-title"));
+    // No step still talks about the old Advisor page.
+    steps.forEach(step => assert.doesNotMatch(`${step.title} ${step.text} ${step.note}`, /Advisor page|money mode/i));
 });
 
 test("a ? stays glued to the last word of its label", () => {
