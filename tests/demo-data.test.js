@@ -204,12 +204,31 @@ test("no money appears from nowhere: asset accounts never start below zero", () 
     });
 });
 
-test("dates run up to today and no further, over six months", () => {
+test("dates run up to today and no further, over twelve months", () => {
     const data = demo.demoBuildDataset_(new Date(2026, 11, 8, 10), "GROWING");
     const dates = data.Transactions.map(row => row.Date).sort();
-    assert.equal(dates[0].slice(0, 7), "2026-07");
+    assert.equal(dates[0].slice(0, 7), "2026-01");
     assert.ok(dates[dates.length - 1] <= "2026-12-08");
-    assert.ok(data.Transactions.length > 250);
+    assert.ok(data.Transactions.length > 500);
+});
+
+test("bill watch story: Meralco jumps, Netflix price changes, PLDT isn't a bill", () => {
+    const data = demo.demoBuildDataset_(new Date(2026, 11, 8, 10), "GROWING");
+    const paid = id => data.Transactions.filter(row => row["Recurring Bill ID"] === id).map(row => row.Amount);
+    assert.deepEqual(paid("RB005").slice(-3), [2960, 3080, 4380]);
+    assert.equal(paid("RB007").slice(-1)[0], 619);
+    assert.ok(paid("RB007").slice(0, -1).every(amount => amount === 549));
+    assert.ok(!data.RecurringBills.some(bill => /pldt/i.test(bill["Bill Name"])));
+    const pldt = data.Transactions.filter(row => row.Details === "PLDT Fibr");
+    assert.equal(pldt.length, 11, "Jan to Nov: December's is due on the 12th");
+    assert.ok(pldt.every(row => row.Amount === 1899 && !row["Recurring Bill ID"]));
+});
+
+test("every demo account has a coloured badge the app understands", () => {
+    const data = demo.demoBuildDataset_(new Date(2026, 11, 8, 10), "GROWING");
+    data.Accounts.forEach(account => {
+        assert.match(account.Icon, /^(auto|icon:[a-z-]+)\|[a-z]+$/, account["Account Name"]);
+    });
 });
 
 test("main story: pay off a card, invest, finish a goal, every day of the month", async () => {

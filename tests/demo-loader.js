@@ -28,6 +28,7 @@ function toAppData(rows) {
             lastReconciledBalance: 0,
             protected: String(r["Protected"]).toLowerCase() === "true",
             minimumBalance: Number(r["Minimum Balance"] || 0),
+            icon: r["Icon"] !== undefined ? String(r["Icon"] || "") : null,
             reconciled: false
         })),
         categories: rows.Categories.map(r => ({

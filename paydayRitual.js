@@ -242,7 +242,9 @@ function getPaydayRitual(cycle = getCurrentPayCycle()) {
             billId: bill.billId,
             title: bill.billName,
             note: `${formatBillDue(due)}${bill.accountId ? ` · from ${accountLabel(bill.accountId)}` : ""}`,
-            amount: Number(bill.defaultAmount || 0),
+            // A changing bill (Meralco) gets an amount box: what you paid.
+            changing: typeof isChangingBill === "function" && isChangingBill(bill),
+            amount: typeof getBillRecordAmount === "function" ? getBillRecordAmount(bill) : Number(bill.defaultAmount || 0),
             done: isBillPaidThisCycle(bill),
             sort: due.getTime()
         });
@@ -507,7 +509,10 @@ function renderPaydayRitualItem(item, cycle = null) {
                 <span>${escapeHtml(item.note)}</span>
             </div>
             <div class="payday-amount-col">
-                <span class="payday-amount">${formatCurrencyWhole(item.amount)}</span>
+                ${item.kind === "bill" && item.changing && !item.done && !item.skipped
+                    ? `<input type="text" inputmode="decimal" data-money data-payday-paid="${escapeHtml(item.id)}" class="payday-paid-input"
+                        value="${Number(item.amount).toFixed(2)}" aria-label="Amount you paid for ${escapeHtml(item.title)}">`
+                    : `<span class="payday-amount">${formatCurrencyWhole(item.amount)}</span>`}
                 ${badge}
             </div>
         </div>
@@ -562,7 +567,12 @@ function sendPaydaySave(action, params) {
 // again (for Undo), or null when it can't be taken back here.
 async function recordPaydayItem(item) {
     if (item.kind === "bill") {
-        await sendPaydaySave("generateSingleBill", { billId: item.billId, mode: appMode });
+        const paid = Number(item.paidAmount || (item.changing ? item.amount : 0));
+        await sendPaydaySave("generateSingleBill", {
+            billId: item.billId,
+            mode: appMode,
+            ...(paid > 0 ? { amount: paid.toFixed(2) } : {})
+        });
         return null;
     }
     if (item.kind === "tracked") {
@@ -637,6 +647,15 @@ async function paydayRitualDone(itemId, options = {}) {
         paydayRitualChange(uncovered.id);
         return;
     }
+    // What was typed in a changing bill's amount box, read before
+    // the list redraws.
+    items.forEach(item => {
+        if (item.kind !== "bill" || !item.changing) return;
+        const box = [...document.querySelectorAll("input[data-payday-paid]")]
+            .find(el => el.dataset.paydayPaid === item.id);
+        const typed = box ? Number(typeof cleanMoneyText === "function" ? cleanMoneyText(box.value) : box.value) : 0;
+        if (typed > 0) item.paidAmount = typed;
+    });
     const ids = items.map(item => item.id);
     const bulk = items.length > 1;
     ids.forEach(id => paydaySaving.add(id));

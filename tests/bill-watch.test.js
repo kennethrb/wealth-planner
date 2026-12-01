@@ -150,11 +150,15 @@ test("bill watch: finds a payee paid 3 months in a row that isn't a bill", async
     assert.equal(converge.fixed, true);
     assert.equal(converge.budgetPosition, "Internet");
     assert.deepEqual(converge.months.map(m => m.label), ["Nov", "Oct", "Sep"]);
-    // The same monthly allowance counts too.
-    assert.ok(found.some(f => f.name === "Allowance for Mama and Papa"));
-    // Bills you already have (PLDT Fibr, Globe...) and card
+    // The monthly allowance is a bill in the demo, so it isn't.
+    assert.ok(!found.some(f => f.name === "Allowance for Mama and Papa"));
+    // The demo leaves PLDT Fibr off the bills list on purpose.
+    const pldt = found.find(f => f.name === "PLDT Fibr");
+    assert.equal(pldt.amount, 1899);
+    assert.equal(pldt.dueDay, 12);
+    // Bills you already have (Globe, Meralco...) and card
     // payments between your own accounts aren't suggested.
-    assert.ok(!found.some(f => /pldt|globe|meralco|bdo visa/i.test(f.name)));
+    assert.ok(!found.some(f => /globe|meralco|bdo visa/i.test(f.name)));
 });
 
 test("bill watch: Add creates the bill, Not a bill hides it for good", async () => {
@@ -180,11 +184,11 @@ test("bill watch: Home card lists up to 3 items and hides when there's nothing t
     assert.match(card, /See all 4 on Plan/);
     assert.match(card, /Meralco is up/);
     assert.match(card, /Netflix price went up/);
-    assert.match(card, /(Converge|Allowance for Mama and Papa) isn't a bill yet/);
+    assert.match(card, /(Converge|PLDT Fibr) isn't a bill yet/);
     assert.match(card, /Safe to Spend already protects the higher amounts/);
 
     const quietData = billWatchData({ meralco: [2800, 2800, 2800], netflixNov: 549, converge: false });
-    quietData.transactions = quietData.transactions.filter(tx => tx.Details !== "Allowance for Mama and Papa");
+    quietData.transactions = quietData.transactions.filter(tx => !["Allowance for Mama and Papa", "PLDT Fibr"].includes(tx.Details));
     const quiet = await open(quietData);
     quiet.run("renderBillWatchCard()");
     assert.equal(quiet.elements.billWatchCard.innerHTML, "");

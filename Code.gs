@@ -185,7 +185,7 @@ function doGet(e) {
     }
 
     const params = e && e.parameter ? e.parameter : {};
-    return routeRequest(params);
+    return routeWithSaveLock(params);
   } catch (err) {
     return createJsonResponse({ error: err.toString() });
   }
@@ -226,7 +226,7 @@ function doPost(e) {
     const wantChanges = params.returnChanges === "1";
     delete params.returnChanges;
 
-    const output = routeRequest(params);
+    const output = routeWithSaveLock(params);
 
     return wantChanges ? addSaveChanges(output, params) : output;
   } catch (err) {
@@ -353,6 +353,66 @@ function routeRequest(params) {
 }
 
 /* ===================================================
+    2b. ONE SAVE AT A TIME
+    Saves that add or change rows wait their turn, so two
+    saves arriving together (a double tap, or the phone
+    sending waiting saves while you save something new) can't
+    both miss each other's row and add it twice.
+=================================================== */
+
+// These already take the same lock inside, so they skip it here.
+const SELF_LOCKING_ACTIONS = [
+  "saveAdvisorRecommendations",
+  "recordAdvisorOutcomes",
+  "saveMonthlyPlan",
+  "updateMonthlyPlanStep"
+];
+
+function routeWithSaveLock(params) {
+  const action = String(params.action || "");
+  const isRead = /^get/.test(action);
+
+  if (
+    isRead ||
+    SELF_LOCKING_ACTIONS.indexOf(action) !== -1 ||
+    typeof LockService === "undefined"
+  ) {
+    return routeRequest(params);
+  }
+
+  const lock = LockService.getScriptLock();
+
+  if (!lock.tryLock(20000)) {
+    return createJsonResponse({
+      success: false,
+      busy: true,
+      error: "The sheet is busy with another save. Please try again in a moment."
+    });
+  }
+
+  try {
+    return routeRequest(params);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ===================================================
+    2c. TEXT STAYS TEXT
+    Google Sheets treats typed text that starts with = + - or @
+    as a formula or a number ("+63 917..." loses its +, and
+    "=..." would run as a formula). Statement import and
+    screenshot scanning bring in text nobody typed, so names
+    and details get a leading ' : Sheets hides it and keeps the
+    text exactly as written.
+=================================================== */
+function sheetText(value) {
+  if (value === null || value === undefined) return value;
+  const text = String(value);
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
+}
+
+/* ===================================================
     2a. WHAT A SAVE CHANGED
     After a save the app used to reload every tab of the Sheet
     (getAllData). Now the save's answer carries only what it
@@ -367,7 +427,7 @@ const SAVE_CHANGES = {
   updateTransaction: { table: "transactions", row: true },
   deleteTransaction: { table: "transactions", row: true },
   generateBills: { table: "transactions" },
-  generateSingleBill: { table: "transactions" },
+  generateSingleBill: { table: "transactions", row: true },
   addAccount: { table: "accounts" },
   updateAccount: { table: "accounts" },
   archiveAccount: { table: "accounts" },
@@ -590,7 +650,7 @@ function addGoal(data) {
 
   if (cols["Goal"])
       row[cols["Goal"] - 1] =
-          data.goal || "";
+          sheetText(data.goal || "");
 
   if (cols["Target"])
       row[cols["Target"] - 1] =
@@ -703,7 +763,7 @@ function updateGoal(data) {
       sheet.getRange(
           rowIndex,
           cols["Goal"]
-      ).setValue(data.goal);
+      ).setValue(sheetText(data.goal));
 
   if (cols["Target"])
       sheet.getRange(
@@ -1086,7 +1146,7 @@ function addAccount(data) {
   if (iconCol) row[iconCol - 1] = cleanAccountIcon(data.icon);
 
   if (cols["Account ID"]) row[cols["Account ID"] - 1] = accountId;
-  if (cols["Account Name"]) row[cols["Account Name"] - 1] = data.name || data.accountName || "";
+  if (cols["Account Name"]) row[cols["Account Name"] - 1] = sheetText(data.name || data.accountName || "");
   if (cols["Net Worth Type"]) row[cols["Net Worth Type"] - 1] = data.netWorthType || "Asset";
   if (cols["Type"]) row[cols["Type"] - 1] = data.type || data.assetClass || "Cash";
   if (cols["Asset Class"]) row[cols["Asset Class"] - 1] = data.assetClass || "Cash";
@@ -1131,7 +1191,7 @@ function updateAccount(data) {
 
   const accountName = data.name !== undefined ? data.name : data.accountName;
   if (cols["Account Name"] && accountName !== undefined) {
-    sheet.getRange(rowIndex, cols["Account Name"]).setValue(accountName);
+    sheet.getRange(rowIndex, cols["Account Name"]).setValue(sheetText(accountName));
   }
   if (cols["Net Worth Type"] && data.netWorthType !== undefined) {
     sheet.getRange(rowIndex, cols["Net Worth Type"]).setValue(data.netWorthType);
@@ -1347,19 +1407,57 @@ function getRecurringBills(mode)
         }));
 }
 
+// Records one bill payment as activity.
+// Optional from the app:
+//   amount  what you actually paid (a changing bill like Meralco);
+//           otherwise the bill's usual amount
+//   date    the day you paid (yyyy-MM-dd); otherwise today
+//   id      an ID made on the phone, so sending it twice adds it once
+// The same bill recorded twice on the same day (a double tap, or a
+// retry after a dropped connection) is saved once.
 function generateSingleBill(params)
 {
     const mode = params.mode;
-    const billId = params.billId;
+    const billId = String(params.billId || "").trim();
 
     const bill = getRecurringBills(mode)
-        .find(b => b.billId === billId);
+        .find(b => String(b.billId).trim() === billId);
 
     if (!bill)
     {
         throw new Error(
             "Bill not found: " + billId
         );
+    }
+
+    const paidAmount = Number(params.amount);
+    const amount =
+        params.amount !== undefined && params.amount !== "" &&
+        isFinite(paidAmount) && paidAmount > 0 && paidAmount < 1e9
+            ? Math.round(paidAmount * 100) / 100
+            : bill.defaultAmount;
+
+    const today = Utilities.formatDate(
+        new Date(),
+        Session.getScriptTimeZone(),
+        "yyyy-MM-dd"
+    );
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(params.date || ""))
+        ? String(params.date)
+        : today;
+
+    const alreadyToday = getTransactions(mode).find(tx =>
+        String(tx.recurringBillId).trim() === billId &&
+        billDayKey(tx.Date) === date
+    );
+
+    if (alreadyToday && params.again !== "1")
+    {
+        return {
+            success: true,
+            alreadySaved: true,
+            id: alreadyToday.transactionId
+        };
     }
 
     let transferToAccount = "";
@@ -1384,16 +1482,11 @@ function generateSingleBill(params)
         }
     }
 
-    const today = new Date();
-
-    addTransaction({
+    const saved = JSON.parse(addTransaction({
         mode: mode,
-        date: Utilities.formatDate(
-            today,
-            Session.getScriptTimeZone(),
-            "yyyy-MM-dd"
-        ),
-        amount: bill.defaultAmount,
+        id: params.id,
+        date: date,
+        amount: amount,
         details: bill.billName,
         account: bill.accountId,
         budgetType: bill.budgetType,
@@ -1401,11 +1494,21 @@ function generateSingleBill(params)
         transferToAccount: transferToAccount,
         transferToAccountId: transferToAccountId,
         recurringBillId: bill.billId
-    });
+    }).getContent());
 
     return {
-        success: true
+        success: saved.success !== false,
+        id: saved.id,
+        amount: amount
     };
+}
+
+// A sheet date (a Date, or text) as yyyy-MM-dd, for comparing days.
+function billDayKey(value) {
+    if (value instanceof Date || Object.prototype.toString.call(value) === "[object Date]") {
+        return Utilities.formatDate(value, Session.getScriptTimeZone(), "yyyy-MM-dd");
+    }
+    return String(value || "").trim().slice(0, 10);
 }
 
 
@@ -2434,9 +2537,9 @@ function addTransaction(data) {
   if (cols["Transaction ID"]) newRow[cols["Transaction ID"] - 1] = id;
   if (cols["Date"]) newRow[cols["Date"] - 1] = txDate;
   if (cols["Amount"]) newRow[cols["Amount"] - 1] = txAmount;
-  if (cols["Details"]) newRow[cols["Details"] - 1] = txDetails;
+  if (cols["Details"]) newRow[cols["Details"] - 1] = sheetText(txDetails);
   if (cols["Budget Type"]) newRow[cols["Budget Type"] - 1] = txBudgetType;
-  if (cols["Budget Position"]) newRow[cols["Budget Position"] - 1] = txBudgetPosition;
+  if (cols["Budget Position"]) newRow[cols["Budget Position"] - 1] = sheetText(txBudgetPosition);
   if (cols["Recurring Bill ID"]) newRow[cols["Recurring Bill ID"] - 1] = txRecurringBillId;
   if (cols["Account"])
       newRow[cols["Account"] - 1] = txAccountName;
@@ -2512,9 +2615,9 @@ function updateTransaction(data) {
 
   if (cols["Date"]) sheet.getRange(rowIndexToUpdate, cols["Date"]).setValue(data.date);
   if (cols["Amount"]) sheet.getRange(rowIndexToUpdate, cols["Amount"]).setValue(data.amount);
-  if (cols["Details"]) sheet.getRange(rowIndexToUpdate, cols["Details"]).setValue(data.details);
+  if (cols["Details"]) sheet.getRange(rowIndexToUpdate, cols["Details"]).setValue(sheetText(data.details));
   if (cols["Budget Type"]) sheet.getRange(rowIndexToUpdate, cols["Budget Type"]).setValue(data.budgetType);
-  if (cols["Budget Position"]) sheet.getRange(rowIndexToUpdate, cols["Budget Position"]).setValue(data.budgetPosition);
+  if (cols["Budget Position"]) sheet.getRange(rowIndexToUpdate, cols["Budget Position"]).setValue(sheetText(data.budgetPosition));
   if (cols["Account"])
       sheet.getRange(
           rowIndexToUpdate,
@@ -2598,8 +2701,8 @@ function addCategory(request) {
 
   row[cols["Category ID"] - 1] = categoryId;
   row[cols["Budget Type"] - 1] = request.budgetType;
-  row[cols["Group"] - 1] = request.group;
-  row[cols["Category Name"] - 1] = request.categoryName;
+  row[cols["Group"] - 1] = sheetText(request.group);
+  row[cols["Category Name"] - 1] = sheetText(request.categoryName);
   const fundingSourceId =
       request.preferredFundingSource || "";
 
@@ -2658,12 +2761,12 @@ function updateCategory(request) {
             sheet.getRange(
                 i + 1,
                 cols["Group"]
-            ).setValue(request.group);
+            ).setValue(sheetText(request.group));
 
             sheet.getRange(
                 i + 1,
                 cols["Category Name"]
-            ).setValue(request.categoryName);
+            ).setValue(sheetText(request.categoryName));
 
             const fundingSourceId =
                 request.preferredFundingSource || "";
@@ -2935,7 +3038,7 @@ function addRecurringBill(params) {
     );
 
   row[cols["Bill ID"] - 1] = billId;
-  row[cols["Bill Name"] - 1] = params.billName;
+  row[cols["Bill Name"] - 1] = sheetText(params.billName);
     if (cols["Commitment Type"]) {
         row[cols["Commitment Type"] - 1] =
             params.commitmentType || "BILL";
@@ -3011,7 +3114,7 @@ function updateRecurringBill(request) {
           row,
           cols["Bill Name"]
         ).setValue(
-          request.billName || ""
+          sheetText(request.billName || "")
         );
       }
 
@@ -3388,6 +3491,82 @@ function getGoalStatus(goal) {
 
 }
 
+
+/* ===================================================
+    6. WEEKLY BACKUP OF YOUR PERSONAL SHEET
+    Every Sunday between 3 and 4 AM a copy of the Personal
+    spreadsheet is saved in the Google Drive folder
+    "Wealth Planner backups". The newest 8 copies are kept
+    (two months); older ones go to the Drive bin.
+
+    Turn it on once: in the Apps Script editor pick
+    setupWeeklyBackup in the dropdown next to Debug and press
+    Run. It also makes the first copy straight away.
+    Run backupPersonalSheet any time for an extra copy, and
+    stopWeeklyBackup to turn the weekly copy off.
+
+    To bring a backup back: open the copy in Drive, then put
+    its ID in the Script Property PERSONAL_SPREADSHEET_ID.
+=================================================== */
+const BACKUP_FOLDER_NAME = "Wealth Planner backups";
+const BACKUP_FILE_PREFIX = "Wealth Planner backup ";
+const BACKUPS_TO_KEEP = 8;
+
+function backupPersonalSheet() {
+  const spreadsheet = getSpreadsheet("PERSONAL");
+  const folders = DriveApp.getFoldersByName(BACKUP_FOLDER_NAME);
+  const folder = folders.hasNext()
+    ? folders.next()
+    : DriveApp.createFolder(BACKUP_FOLDER_NAME);
+
+  const stamp = Utilities.formatDate(
+    new Date(),
+    Session.getScriptTimeZone(),
+    "yyyy-MM-dd HH:mm"
+  );
+  const copy = DriveApp
+    .getFileById(spreadsheet.getId())
+    .makeCopy(BACKUP_FILE_PREFIX + stamp, folder);
+
+  // Keep the newest copies, bin the rest.
+  const copies = [];
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const file = files.next();
+    if (file.getName().indexOf(BACKUP_FILE_PREFIX) === 0) copies.push(file);
+  }
+  copies
+    .sort((a, b) => b.getDateCreated() - a.getDateCreated())
+    .slice(BACKUPS_TO_KEEP)
+    .forEach(file => file.setTrashed(true));
+
+  const message =
+    "Backup saved: \"" + copy.getName() + "\" in the Drive folder \"" +
+    BACKUP_FOLDER_NAME + "\" (" + Math.min(copies.length, BACKUPS_TO_KEEP) +
+    " copies kept).";
+  Logger.log(message);
+  return message;
+}
+
+function setupWeeklyBackup() {
+  stopWeeklyBackup();
+  ScriptApp.newTrigger("backupPersonalSheet")
+    .timeBased()
+    .onWeekDay(ScriptApp.WeekDay.SUNDAY)
+    .atHour(3)
+    .create();
+  const first = backupPersonalSheet();
+  const message = "Weekly backup is on (Sundays, 3 to 4 AM). " + first;
+  Logger.log(message);
+  return message;
+}
+
+function stopWeeklyBackup() {
+  ScriptApp.getProjectTriggers()
+    .filter(trigger => trigger.getHandlerFunction() === "backupPersonalSheet")
+    .forEach(trigger => ScriptApp.deleteTrigger(trigger));
+  Logger.log("Weekly backup is off. Existing copies stay in Drive.");
+}
 
 // Global entry points exposed to Apps Script UI & Execution Menu
 function resetAndSeedGoldenDataset() {

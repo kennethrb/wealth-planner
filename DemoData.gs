@@ -15,9 +15,16 @@
    and a condo down payment, and invests in Pag-IBIG MP2 and an
    index fund.
 
-   Every date is counted back from the day you run it (six months
-   of history up to today), so the demo never looks stale. Run it
-   again before each demo or screenshot session.
+   Every date is counted back from the day you run it (twelve
+   months of history up to today, so the 1Y net worth chart is
+   full), so the demo never looks stale. Run it again before each
+   demo or screenshot session.
+
+   Bill watch has a story too: Meralco jumps last month (a change
+   alert), Netflix raised its price (a fixed bill that changed),
+   and PLDT Fibr is paid every month but isn't on the bills list
+   yet (a forgotten bill: "Add it?"). Accounts have coloured
+   badges.
 
    HOW TO USE
    1. Once on each phone or computer: in the app, turn on Use test
@@ -59,7 +66,7 @@ var WP_DEMO_TAB_HEADERS = {
     "Account ID", "Account Name", "Type", "Asset Class",
     "Opening Balance", "Active", "Net Worth Type",
     "Last Reconciled Date", "Last Reconciled Balance",
-    "Protected", "Minimum Balance"
+    "Protected", "Minimum Balance", "Icon"
   ],
   Categories: [
     "Category ID", "Budget Type", "Group", "Category Name",
@@ -285,6 +292,10 @@ function demoLastDay_(year, month) {
   return new Date(year, month + 1, 0).getDate();
 }
 
+// Months of history, ending this month (12 = a full year for the
+// 1Y net worth chart).
+var WP_DEMO_MONTHS = 12;
+
 // Builds every row for every tab. `today` is a Date; `story` one
 // of WP_DEMO_STORIES. Returns { Accounts, Categories, Goals,
 // RecurringBills, Transactions, AdvisorMemory, MonthlyPlans },
@@ -293,38 +304,45 @@ function demoBuildDataset_(today, story) {
   story = WP_DEMO_STORIES[story] ? story : WP_DEMO_STORIES.GROWING;
 
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const firstMonth = new Date(todayStart.getFullYear(), todayStart.getMonth() - 5, 1);
-  const random = demoRandom_(20261130);
+  const firstMonth = new Date(todayStart.getFullYear(), todayStart.getMonth() - (WP_DEMO_MONTHS - 1), 1);
+  // The last six months use the same random numbers as the
+  // six-month demo before, so their shops and amounts stay the
+  // same; the older months get their own.
+  let random = demoRandom_(20261129);
   const pick = list => list[Math.floor(random() * list.length)];
   const between = (low, high) => demoRound_(low + random() * (high - low));
   const A = WP_DEMO_ACCOUNT;
 
   /* ----- Accounts ----- */
+  // icon: the badge (accountIcons.js). "auto|bank" = the bank's
+  // initials in its own colour; "icon:<name>|<colour>" = a line icon.
   const accountDefs = [
-    { id: A.BPI, name: "BPI Payroll", cls: "Checking", nw: "Asset" },
-    { id: A.GCASH, name: "GCash", cls: "Cash", nw: "Asset" },
-    { id: A.CASH, name: "Cash Wallet", cls: "Cash", nw: "Asset" },
-    { id: A.EMERGENCY, name: "UnionBank Emergency Fund", cls: "Savings", nw: "Asset", protected: true },
-    { id: A.TRAVEL, name: "CIMB Travel Fund", cls: "Savings", nw: "Asset", protected: true },
-    { id: A.MP2, name: "Pag-IBIG MP2", cls: "Investment", nw: "Asset" },
-    { id: A.INDEX, name: "COL Index Fund", cls: "Investment", nw: "Asset" },
-    { id: A.BDO, name: "BDO Visa Platinum", cls: "Credit Card", nw: "Liability" },
-    { id: A.METRO, name: "Metrobank Mastercard", cls: "Credit Card", nw: "Liability" },
-    { id: A.CAR, name: "Car Loan · Vios", cls: "Car Loan", nw: "Liability" }
+    { id: A.BPI, name: "BPI Payroll", cls: "Checking", nw: "Asset", icon: "auto|bank" },
+    { id: A.GCASH, name: "GCash", cls: "Cash", nw: "Asset", icon: "auto|bank" },
+    { id: A.CASH, name: "Cash Wallet", cls: "Cash", nw: "Asset", icon: "icon:wallet|green" },
+    { id: A.EMERGENCY, name: "UnionBank Emergency Fund", cls: "Savings", nw: "Asset", protected: true, icon: "icon:shield|orange" },
+    { id: A.TRAVEL, name: "CIMB Travel Fund", cls: "Savings", nw: "Asset", protected: true, icon: "icon:plane|purple" },
+    { id: A.MP2, name: "Pag-IBIG MP2", cls: "Investment", nw: "Asset", icon: "auto|bank" },
+    { id: A.INDEX, name: "COL Index Fund", cls: "Investment", nw: "Asset", icon: "icon:trending-up|teal" },
+    { id: A.BDO, name: "BDO Visa Platinum", cls: "Credit Card", nw: "Liability", icon: "auto|bank" },
+    { id: A.METRO, name: "Metrobank Mastercard", cls: "Credit Card", nw: "Liability", icon: "auto|bank" },
+    { id: A.CAR, name: "Car Loan · Vios", cls: "Car Loan", nw: "Liability", icon: "icon:car|rose" }
   ];
   const accountName = {};
   accountDefs.forEach(def => { accountName[def.id] = def.name; });
 
   /* ----- Recurring bills ----- */
+  // PLDT Fibr (RB003 before) is left off on purpose: it is paid
+  // every month below, so Bill watch finds it as a forgotten bill.
   const bills = [
     { id: "RB001", name: "Condo Rent", type: "BILL", budget: "Expense", position: "Rent", amountType: "Fixed", amount: 22000, day: 5, account: A.BPI },
     { id: "RB002", name: "Car Loan", type: "DEBT", budget: "Debt", position: "Car Loan", amountType: "Fixed", amount: 14850, day: 8, account: A.BPI, to: A.CAR },
-    { id: "RB003", name: "PLDT Fibr", type: "BILL", budget: "Expense", position: "Internet", amountType: "Fixed", amount: 1899, day: 12, account: A.BPI },
     { id: "RB004", name: "Globe Postpaid", type: "BILL", budget: "Expense", position: "Mobile", amountType: "Fixed", amount: 1299, day: 18, account: A.BPI },
     { id: "RB005", name: "Meralco", type: "BILL", budget: "Expense", position: "Electricity", amountType: "Variable", amount: 3200, day: 22, account: A.BPI },
     { id: "RB006", name: "Life Insurance", type: "BILL", budget: "Expense", position: "Insurance", amountType: "Fixed", amount: 3500, day: 2, account: A.BPI },
     { id: "RB007", name: "Netflix", type: "BILL", budget: "Expense", position: "Subscriptions", amountType: "Fixed", amount: 549, day: 10, account: A.BDO },
     { id: "RB008", name: "Spotify", type: "BILL", budget: "Expense", position: "Subscriptions", amountType: "Fixed", amount: 279, day: 14, account: A.BDO },
+    { id: "RB010", name: "Allowance for Mama and Papa", type: "BILL", budget: "Expense", position: "Family Support", amountType: "Fixed", amount: 5000, day: 16, account: A.BPI },
     { id: "RB009", name: "Groceries", type: "LIFESTYLE", budget: "Expense", position: "Groceries", amountType: "Variable", amount: 12000, day: 20, account: A.BPI }
   ];
 
@@ -346,8 +364,10 @@ function demoBuildDataset_(today, story) {
     ["Expense", "Transport", "Grab Rides", A.GCASH],
     ["Expense", "Transport", "Fuel", A.METRO],
     ["Expense", "Transport", "Parking & Tolls", A.CASH],
+    ["Expense", "Transport", "Car Upkeep", A.BPI],
     ["Expense", "Lifestyle", "Shopping", A.BDO],
     ["Expense", "Lifestyle", "Entertainment", A.BDO],
+    ["Expense", "Lifestyle", "Travel", A.BPI],
     ["Expense", "Lifestyle", "Subscriptions", A.BDO],
     ["Expense", "Health", "Health & Pharmacy", A.BPI],
     ["Expense", "Lifestyle", "Personal Care", A.CASH],
@@ -400,15 +420,16 @@ function demoBuildDataset_(today, story) {
   };
 
   const months = [];
-  for (let m = 0; m < 6; m++) {
+  for (let m = 0; m < WP_DEMO_MONTHS; m++) {
     months.push(new Date(firstMonth.getFullYear(), firstMonth.getMonth() + m, 1));
   }
 
   // The emergency fund is finished two months before today in
   // the main stories, so recent paydays go to the trip instead.
-  const reserveDoneMonth = story === WP_DEMO_STORIES.BUILDING ? 99 : 4;
+  const reserveDoneMonth = story === WP_DEMO_STORIES.BUILDING ? 99 : WP_DEMO_MONTHS - 2;
 
   months.forEach((monthStart, monthIndex) => {
+    if (monthIndex === WP_DEMO_MONTHS - 6) random = demoRandom_(20261130);
     const y = monthStart.getFullYear();
     const mo = monthStart.getMonth();
     const last = demoLastDay_(y, mo);
@@ -420,13 +441,13 @@ function demoBuildDataset_(today, story) {
 
     // Mid-year bonus, once, five months ago (older than the
     // windfall window, so it is history, not a card).
-    if (monthIndex === 1) {
+    if (monthIndex === WP_DEMO_MONTHS - 5) {
       add(day(16), 30000, "Mid-year bonus", "Income", "Bonus", A.BPI);
       add(day(17), 25000, "Mid-year bonus to index fund", "Savings", "COL Index Fund", A.BPI, A.INDEX);
     }
 
     // A small freelance job now and then.
-    if (monthIndex === 2 || monthIndex === 4) {
+    if ([2, 5, WP_DEMO_MONTHS - 4, WP_DEMO_MONTHS - 2].indexOf(monthIndex) !== -1) {
       add(day(21), 8500, "Freelance · process consulting", "Income", "Freelance", A.BPI);
     }
 
@@ -450,8 +471,9 @@ function demoBuildDataset_(today, story) {
     add(day(16), 5000, "MP2 monthly savings", "Savings", "Pag-IBIG MP2", A.BPI, A.MP2);
     add(day(last), 3000, "Index fund top-up", "Savings", "COL Index Fund", A.BPI, A.INDEX);
 
-    // Family.
-    add(day(16), 5000, "Allowance for Mama and Papa", "Expense", "Family Support", A.BPI);
+    // PLDT Fibr: paid every month, same amount, not a bill yet.
+    add(day(12), 1899, "PLDT Fibr", "Expense", "Internet", A.BPI);
+
 
     // Cards. BDO carries a balance and gets ₱9,500 a month (a
     // debt payment). Metrobank is only for fuel and is cleared in
@@ -461,7 +483,7 @@ function demoBuildDataset_(today, story) {
 
     // E-wallet and cash top-ups.
     [1, 16].forEach(d => add(day(d), 2000, "Cash in to GCash", "Transfer", "", A.BPI, A.GCASH));
-    add(day(6), 1500, "ATM withdrawal", "Transfer", "", A.BPI, A.CASH);
+    add(day(6), 1200, "ATM withdrawal", "Transfer", "", A.BPI, A.CASH);
 
     // Everyday spending.
     [4, 11, 19, 27].forEach(d => {
@@ -494,7 +516,12 @@ function demoBuildDataset_(today, story) {
     }
     add(day(11), between(250, 1400), pick(merchants.health), "Expense", "Health & Pharmacy", A.BPI);
     add(day(20), between(350, 700), pick(merchants.care), "Expense", "Personal Care", A.CASH);
-    if (monthIndex === 3) add(day(12), 3850, "Birthday gift for Ate Joy", "Expense", "Gifts", A.BDO);
+    if (monthIndex === WP_DEMO_MONTHS - 3) add(day(12), 3850, "Birthday gift for Ate Joy", "Expense", "Gifts", A.BDO);
+
+    // Bigger one-off spending earlier in the year: real life, and
+    // it keeps the payroll account believable over twelve months.
+    if (monthIndex === 1) add(day(10), 18600, "LTO registration and car insurance", "Expense", "Car Upkeep", A.BPI);
+    if (monthIndex === 3) add(day(2), 28500, "Holy Week trip · Siargao", "Expense", "Travel", A.BPI);
   });
 
   // 13th month pay three days ago (BONUS story).
@@ -504,6 +531,17 @@ function demoBuildDataset_(today, story) {
   }
 
   tx.sort((a, b) => (a.date - b.date) || (a.order - b.order));
+
+  // Bill watch: Meralco jumps on the latest bill (about 36% over
+  // the 3-month average), and Netflix's latest charge is the new
+  // price, so the app shows a change alert and a price change.
+  const billPayments = id => tx.filter(item => item.billId === id);
+  const meralco = billPayments("RB005");
+  [2960, 3080, 4380].slice(-meralco.length).forEach((amount, i, list) => {
+    meralco[meralco.length - list.length + i].amount = amount;
+  });
+  const netflix = billPayments("RB007");
+  if (netflix.length) netflix[netflix.length - 1].amount = 619;
 
   // Metrobank: each payment clears what was charged before it.
   let metroOwed = 0;
@@ -596,7 +634,8 @@ function demoBuildDataset_(today, story) {
       "Last Reconciled Date": "",
       "Last Reconciled Balance": "",
       "Protected": def.protected ? true : false,
-      "Minimum Balance": def.id === A.BPI ? 2000 : 0
+      "Minimum Balance": def.id === A.BPI ? 2000 : 0,
+      "Icon": def.icon || ""
     };
   });
 
