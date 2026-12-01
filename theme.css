@@ -2710,6 +2710,13 @@ html.setup-open, html.setup-open body { overflow: hidden; }
     margin: 14px 0 4px; font-size: 12px; color: var(--text-muted);
 }
 .receipt-privacy .ico { width: 13px; height: 13px; }
+.receipt-share-tip {
+    display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; padding: 12px 14px;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface-sunken);
+    font-size: 13px; line-height: 1.45; color: var(--text-soft); text-align: left;
+}
+.receipt-share-tip[hidden] { display: none; }
+.receipt-share-tip .ico { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--text-main); }
 .modal-card .receipt-link {
     display: block; margin: 6px auto 0; padding: 8px 10px; background: transparent; border: 0;
     color: var(--text-soft); font-size: 13px; font-weight: 500; text-decoration: underline;

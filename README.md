@@ -22,6 +22,12 @@ Script backend over Google Sheets.
   category and account are shown for checking before anything is saved.
   Reads shop receipts and BDO-style card terminal slips; the card's last
   4 digits pick the account
+- Share to the app (Android): in GCash, Maya or the gallery, Share →
+  Wealth Planner opens the screenshot in Scan Receipt. Wallet screenshots
+  have their own reading rules ("Paid to", "Total Amount Sent",
+  "Recipient", the wallet picks the account). Needs the app installed on
+  the home screen (`manifest.webmanifest` share target, `sw.js`,
+  `shareReceipt.js`)
 - Real interest rates for each credit card and loan (a month or a year),
   used by the Debt Reduction card and Ask the advisor debt answers
 - Hide every amount with one tap, and light or dark appearance that
@@ -54,6 +60,10 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
 - `receipt.js`: Scan Receipt (Take photo / Upload, reading rules for PH card
   terminal slips, a second closer reading when unsure, review step with only
   doubtful fields marked, zoomable photo, save)
+- `shareReceipt.js`: Share → Wealth Planner (picks up the shared picture
+  or text) and the reading rules for GCash / Maya screenshots
+- `sw.js`: service worker that only catches shared screenshots; it never
+  stores the app's own files, so updates still show straight away
 - `receiptImage.js`: cleans up a receipt photo on the phone before it is read
   (crop to the paper, straighten, flatten curl, even out shadows, size, sharpen)
 - `tests/tools/receipt-ocr-check.js`: scorecard on the real sample receipts in
