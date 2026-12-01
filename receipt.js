@@ -168,6 +168,9 @@ const RECEIPT_KNOWN_STORES = [
     { pattern: /seaoil/i, name: "Seaoil", kind: "fuel" },
     { pattern: /meralco/i, name: "Meralco", kind: "utilities" },
     { pattern: /maynilad|manila\s+water/i, name: "Water bill", kind: "utilities" },
+    { pattern: /\bpldt\b/i, name: "PLDT", kind: "internet" },
+    { pattern: /\bconverge\s+ict\b/i, name: "Converge", kind: "internet" },
+    { pattern: /\batome\b/i, name: "Atome", kind: "debt" },
     { pattern: /national\s+book\s*store/i, name: "National Book Store", kind: "shopping" },
     { pattern: /ace\s+hardware/i, name: "Ace Hardware", kind: "shopping" },
     { pattern: /uniqlo/i, name: "Uniqlo", kind: "shopping" },
@@ -183,7 +186,11 @@ const RECEIPT_CATEGORY_WORDS = {
     health: ["health", "medic", "pharma", "drug", "optical"],
     fuel: ["fuel", "gas", "transport", "car"],
     utilities: ["utilit", "electric", "water", "bill"],
-    shopping: ["shopping", "personal", "household", "clothing"]
+    shopping: ["shopping", "personal", "household", "clothing"],
+    phone: ["load", "phone", "mobile", "telco", "internet", "communication", "utilit", "bill"],
+    internet: ["internet", "wifi", "phone", "telco", "communication", "utilit", "bill"],
+    education: ["educat", "school", "tuition", "learning", "kids", "child"],
+    debt: ["atome", "pay later", "installment", "loan", "debt"]
 };
 
 // Swaps look-alike letters for digits ("G.383.34" → "6.383.34").
@@ -1378,8 +1385,11 @@ function setReceiptTag(field, source) {
     const info = RECEIPT_SOURCE_TAGS[source] || RECEIPT_SOURCE_TAGS.check;
     const last4 = receiptState.parsed?.card?.last4;
     const guess = receiptState.suggestion?.source?.cardGuess;
+    // A bank app screenshot names the account it came from
+    // ("Security Bank ••9803"), not a card.
+    const what = receiptState.parsed?.card?.account ? "Account" : "Card";
     tag.textContent = source === "card" && (guess || last4)
-        ? `Card ••${guess || last4}${guess ? "?" : ""}`
+        ? `${what} ••${guess || last4}${guess ? "?" : ""}`
         : (source === "text" && receiptState.parsed?.wallet ? "From screenshot" : info.text);
     const unsure = info.tone || (source === "card" && guess ? "check" : "");
     tag.className = `receipt-tag${unsure ? ` is-${unsure}` : ""}`;
