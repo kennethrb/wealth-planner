@@ -106,13 +106,19 @@ function getTier1Protection() {
     const outstandingBills =
         getOutstandingCycleBills();
 
+    // Bill watch (billWatch.js): a bill that changes is protected
+    // at the higher of its 3-month average and last month, never
+    // less than the amount typed.
+    const billAmount = bill =>
+        typeof getProtectedBillAmount === "function"
+            ? getProtectedBillAmount(bill)
+            : Number(bill.defaultAmount || 0);
+
     const totalDue =
         outstandingBills.reduce(
             (sum, bill) =>
                 sum +
-                Number(
-                    bill.defaultAmount || 0
-                ),
+                billAmount(bill),
             0
         );
 
@@ -132,7 +138,7 @@ function getTier1Protection() {
         ) {
             dueBySetAsideAccount[account.accountId] =
                 (dueBySetAsideAccount[account.accountId] || 0) +
-                Number(bill.defaultAmount || 0);
+                billAmount(bill);
         }
     });
 

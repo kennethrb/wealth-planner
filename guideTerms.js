@@ -821,6 +821,17 @@ const GUIDE_TERMS = [
         example: "Category Helper's Salary, funding source Cash Wallet: its ₱8,000 is added to Cash to Withdraw."
     },
     {
+        key: "billWatch",
+        title: "Bill watch",
+        group: "records",
+        icon: "gauge",
+        short: "Keeps each bill's protected amount close to what you really pay",
+        what: "Bill watch compares each bill with what you actually paid. For a bill that changes, like electricity or water, Safe to Spend protects the higher of your 3-month average and last month, and never less than the amount you typed. It tells you when a bill moves more than 10%, when a fixed bill changes price, and when you've paid the same payee 3 months in a row without it being a bill.",
+        why: "A hot month or a price increase shouldn't leave a bill short before payday.",
+        example: "Meralco set at ₱2,800, but you paid ₱2,650, ₱2,900 and ₱3,600: Safe to Spend protects ₱3,600 and asks if you want to update the bill.",
+        related: ["safeToSpend", "amountType"]
+    },
+    {
         key: "amountType",
         title: "Amount type",
         group: "records",
