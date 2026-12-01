@@ -97,13 +97,76 @@ function getWealthFlowSummary() {
                 goalMode === "PROTECTED"
             );
         }).reduce((sum, goal) => sum + Number(goal.monthlyContribution || 0), 0);
-    const monthlySurplus = income - expense - debt - goalFunding;
+    // One formula everywhere (fix 4): what you kept after spending
+    // and debt payments. Money moved to goals is still yours, so it
+    // is part of the surplus, not taken from it.
+    const monthlySurplus = income - expense - debt;
     return {
         income,
         expense,
         debt,
         goalFunding,
         monthlySurplus
+    };
+}
+
+// Income, spending and debt payments for one calendar month.
+function getMonthFlow(year, monthIndex) {
+    let income = 0;
+    let expense = 0;
+    let debt = 0;
+    (appData.transactions || []).forEach(tx => {
+        const date = new Date(tx.Date || tx.date);
+        if (date.getFullYear() !== year || date.getMonth() !== monthIndex) return;
+        const amount = Number(tx.Amount || tx.amount || 0);
+        const type = String(tx["Budget Type"] || tx.budgetType || "");
+        if (type === "Income") income += amount;
+        if (type === "Expense") expense += amount;
+        if (type === "Debt") debt += amount;
+    });
+    return { income, expense, debt };
+}
+
+// A steady month for the health check (fix 4). Early in a month
+// only part of it has happened (often no salary yet), which made
+// the savings rate swing. So the health check reads the average
+// of the last 3 full months that had income, or the last full
+// month, and only falls back to this month when there is no
+// earlier month at all.
+function getSteadyFlowSummary() {
+    const today = new Date();
+    const months = [];
+    for (let back = 1; back <= 3; back++) {
+        const date = new Date(today.getFullYear(), today.getMonth() - back, 1);
+        const flow = getMonthFlow(date.getFullYear(), date.getMonth());
+        if (flow.income > 0) months.push({ ...flow, date });
+    }
+    if (!months.length) {
+        return { ...getWealthFlowSummary(), basis: "THIS_MONTH", months: 0 };
+    }
+    const avg = key => roundMoney(months.reduce((s, m) => s + m[key], 0) / months.length);
+    const income = avg("income");
+    const expense = avg("expense");
+    const debt = avg("debt");
+    return {
+        income,
+        expense,
+        debt,
+        goalFunding: 0,
+        monthlySurplus: roundMoney(income - expense - debt),
+        basis: months.length > 1 ? "AVERAGE" : "LAST_MONTH",
+        months: months.length
+    };
+}
+
+// What you owe now, and what you paid on debts this calendar
+// month: the health check shows both, so "debt" isn't only the
+// payments (fix 4).
+function getDebtPicture() {
+    const today = new Date();
+    return {
+        owed: roundMoney(typeof getTotalDebt === "function" ? getTotalDebt() : 0),
+        paidThisMonth: roundMoney(getMonthFlow(today.getFullYear(), today.getMonth()).debt)
     };
 }
 
@@ -1941,6 +2004,66 @@ function getSafeToSpend() {
     };
 }
 
+// "Can I buy this?" (fix 1): ONE answer used by Ask, the
+// purchase check and Home. It reads Safe to Spend, the same
+// number on the Home card:
+//   YES            fits in Safe to Spend with room to spare.
+//   WAIT_FOR_BILL  fits, but a bill that changes (Meralco) hasn't
+//                  arrived yet and could eat the room left. Tap
+//                  "Bill arrived" when it comes, then check again.
+//   TIGHT          goes past Safe to Spend: bills before payday
+//                  are still covered, but the small buffer or
+//                  protected goal money gets used.
+//   NO             would leave too little for bills before payday.
+// The emergency reserve is advice, never a blocker: when the
+// price is more than spare cash, the answer says how much the
+// reserve still needs.
+function evaluatePurchase(amount) {
+    const price = Math.max(0, Number(amount || 0));
+    const status = getUnifiedProtectionStatus(appData.accounts, appData.recurringBills, appData.goals, []);
+    const safe = getSafeToSpend().safeToSpend;
+    const cash = Number(status.totalCash || 0);
+    const billsHeld = Number(status.tier1.requiredAmount || 0);
+    const estimateBills = getOutstandingCycleBills()
+        .filter(bill => typeof isEstimateBill === "function" && isEstimateBill(bill))
+        .map(bill => {
+            const held = typeof getProtectedBillAmount === "function"
+                ? getProtectedBillAmount(bill)
+                : Number(bill.defaultAmount || 0);
+            return { billId: bill.billId, name: bill.billName, amount: held };
+        });
+    // How much an estimate could still move: a fifth of what it
+    // holds (bills that change rarely jump more than that).
+    const margin = roundMoney(estimateBills.reduce((sum, b) => sum + b.amount * 0.2, 0));
+    const leftAfter = roundMoney(safe - price);
+    let verdict = "YES";
+    if (price > 0 && cash - price < billsHeld) {
+        verdict = "NO";
+    } else if (price > safe) {
+        verdict = "TIGHT";
+    } else if (estimateBills.length && leftAfter < margin) {
+        verdict = "WAIT_FOR_BILL";
+    }
+    const position = getCapitalPosition();
+    const spare = position.excessCash;
+    const reserveGap = Math.max(0, Number(position.bufferShortfall || 0));
+    return {
+        verdict,
+        amount: price,
+        safeToSpend: safe,
+        leftAfter,
+        cash,
+        billsHeld,
+        shortBy: roundMoney(Math.max(0, price - safe)),
+        estimateBills,
+        margin,
+        spare,
+        // The price dips into money your reserve still needs.
+        usesReserveMoney: verdict !== "NO" && reserveGap > 0 && price > spare,
+        reserveGap
+    };
+}
+
 function getProtectionStatus() {
 
     const result =
@@ -2894,6 +3017,13 @@ async function loadNetWorthVelocity() {
 }
 
 
+// Plain words for what the health check is based on.
+function describeHealthBasis(flow) {
+    if (flow.basis === "AVERAGE") return `Based on your last ${flow.months} full months (average).`;
+    if (flow.basis === "LAST_MONTH") return "Based on your last full month.";
+    return "Based on this month so far (no full month recorded yet).";
+}
+
 /*---ADVISOR---*/
 async function loadFinancialHealthAdvisor() {
 
@@ -2902,8 +3032,13 @@ async function loadFinancialHealthAdvisor() {
             "financialHealthAdvisor"
         );
 
+    // A steady month (last full month or a 3-month average), not
+    // a half-finished one (fix 4).
     const flow =
-        getWealthFlowSummary();
+        getSteadyFlowSummary();
+
+    const debtPicture =
+        getDebtPicture();
 
     const income =
         flow.income;
@@ -3008,6 +3143,12 @@ async function loadFinancialHealthAdvisor() {
         monthlySurplus,
         savingsGapAmount,
         wealthImpact,
+
+        // What the numbers are based on, and the debt picture.
+        basis: flow.basis,
+        basisMonths: flow.months,
+        debtOwed: debtPicture.owed,
+        debtPaidThisMonth: debtPicture.paidThisMonth,
 
         evidence
 
@@ -3122,6 +3263,8 @@ async function loadFinancialHealthAdvisor() {
             <h2>
                 ${icon("target")} Financial Health Evidence
             </h2>
+
+            <p class="health-basis">${describeHealthBasis(flow)} Debt: ${formatCurrencyWhole(debtPicture.owed)} owed, ${formatCurrencyWhole(debtPicture.paidThisMonth)} paid this month.</p>
 
             <div class="advisor-action priority">
 
@@ -3735,6 +3878,31 @@ async function loadPurchaseEvaluator(testAmount = null) {
     const coversBillsDue =
         cashAfterPurchase >= billsDueBeforePayday;
 
+    // The one purchase answer (evaluatePurchase), mapped to the
+    // card's states: YES → SAFE, TIGHT or WAIT_FOR_BILL → STRETCH,
+    // NO → RISK.
+    const purchaseCheck =
+        evaluatePurchase(purchaseAmount);
+
+    if (
+        purchaseCheck.verdict === "WAIT_FOR_BILL"
+    ) {
+
+        purchaseState =
+            "PURCHASE_STRETCH";
+
+        confidence = purchaseConfidence.PURCHASE_STRETCH;
+
+        evidence.push({
+            type: "ESTIMATE_BILL_PENDING",
+            severity: "MEDIUM",
+            confidence: CONFIG.advisor.evidenceConfidence.SAFE_SPEND_EXCEEDED,
+            message:
+                "A bill that changes hasn't arrived yet; wait for it before buying."
+        });
+
+    }
+
     if (
         purchaseAmount >
         safeSpend.safeToSpend
@@ -3818,6 +3986,11 @@ async function loadPurchaseEvaluator(testAmount = null) {
             ),
 
         purchaseState,
+
+        verdict:
+            purchaseCheck.verdict,
+
+        purchaseCheck,
 
         confidence,
 

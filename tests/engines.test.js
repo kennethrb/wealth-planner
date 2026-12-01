@@ -277,14 +277,17 @@ test("3-year benefit is investment growth, not the money moved", async () => {
 
 test("purchase check: safe, stretch and risk are all reachable", async () => {
     const sb = await open("idleCash");
-    // Safe to spend 998,400; bills due before payday 43,000;
-    // cash 1,050,000.
+    // Safe to spend 598,400; bills due before payday 43,000;
+    // everyday cash 650,000.
     await sb.run("loadPurchaseEvaluator(100000)");
     assert.equal(sb.get("qaPurchase.purchaseState"), "PURCHASE_SAFE");
-    await sb.run("loadPurchaseEvaluator(1000000)");
+    assert.equal(sb.get("qaPurchase.verdict"), "YES");
+    await sb.run("loadPurchaseEvaluator(600000)");
     assert.equal(sb.get("qaPurchase.purchaseState"), "PURCHASE_STRETCH");
-    await sb.run("loadPurchaseEvaluator(1020000)");
+    assert.equal(sb.get("qaPurchase.verdict"), "TIGHT");
+    await sb.run("loadPurchaseEvaluator(620000)");
     assert.equal(sb.get("qaPurchase.purchaseState"), "PURCHASE_RISK");
+    assert.equal(sb.get("qaPurchase.verdict"), "NO");
 });
 
 test("purchase check: a what-if amount is not saved as real advice", async () => {
