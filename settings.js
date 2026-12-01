@@ -18,6 +18,7 @@
 function openSettings() {
     renderSettings();
     document.getElementById("settingsSheet")?.classList.add("show");
+    if (typeof bringPopupToFront === "function") bringPopupToFront("settingsSheet");
 }
 
 function closeSettings() {

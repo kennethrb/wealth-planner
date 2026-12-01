@@ -351,6 +351,8 @@ function openDetailSheet(title, bodyHtml) {
     if (titleEl) titleEl.textContent = title;
     body.innerHTML = bodyHtml;
     sheet.classList.add("show");
+    // Opened again from a pop-up above it: it comes to the top.
+    if (typeof bringPopupToFront === "function") bringPopupToFront(sheet);
     sheet.querySelector(".sheet-card")?.scrollTo?.(0, 0);
 }
 

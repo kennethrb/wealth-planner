@@ -141,6 +141,7 @@ function openAskSheet(question) {
     const body = document.getElementById("askSheetBody");
     if (body && !body.childElementCount) renderAskSheet();
     sheet.classList.add("show");
+    if (typeof bringPopupToFront === "function") bringPopupToFront(sheet);
     document.body.classList.add("ask-open");
     if (question && typeof askAdvisorQuestion === "function") {
         askAdvisorQuestion(question);
