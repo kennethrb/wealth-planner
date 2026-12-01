@@ -870,7 +870,7 @@ function renderAppLockSettings() {
                 <span class="settings-title">Lock again</span>
                 <span class="settings-desc">${escapeHtml(`Locks ${choice.long}, or after ${getIdleLimitSeconds(lock) / 60} minutes with no taps`)}</span>
             </span>
-            <div class="segmented" role="radiogroup" aria-label="Lock again">
+            <div class="segmented segmented-fill" role="radiogroup" aria-label="Lock again">
                 ${WP_LOCK_AFTER_CHOICES.map(item => `<button type="button" role="radio"
                     aria-checked="${item.seconds === after ? "true" : "false"}"
                     class="${item.seconds === after ? "on" : ""}"

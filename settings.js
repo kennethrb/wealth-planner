@@ -216,7 +216,7 @@ function renderIncomePatternRow() {
             <span class="settings-title">${labelWithHelp("How money comes in", "irregularIncome")}</span>
             <span class="settings-desc">${escapeHtml(note)}</span>
         </span>
-        <div class="segmented" role="radiogroup" aria-label="How money comes in">
+        <div class="segmented segmented-fill" role="radiogroup" aria-label="How money comes in">
             ${choices.map(([value, label]) => `<button type="button" role="radio"
                 aria-checked="${value === current ? "true" : "false"}"
                 class="${value === current ? "on" : ""}"

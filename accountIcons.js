@@ -187,7 +187,7 @@ function renderAccountIconPicker() {
     const kinds = [["initials", "Initials"], ["icon", "Icon"], ["plain", "Plain"]];
     const kind = accountIconDraft.kind === "auto" ? "initials" : accountIconDraft.kind;
     box.innerHTML = `
-        <div class="segmented account-icon-kinds" role="radiogroup" aria-label="Show as">
+        <div class="segmented segmented-fill account-icon-kinds" role="radiogroup" aria-label="Show as">
             ${kinds.map(([key, label]) => `<button type="button" role="radio"
                 aria-checked="${key === kind ? "true" : "false"}" class="${key === kind ? "on" : ""}"
                 onclick="setAccountIconKind('${key}')">${label}</button>`).join("")}
