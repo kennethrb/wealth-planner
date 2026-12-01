@@ -341,6 +341,7 @@ function renderAdviceButtons(record, headline) {
         <div class="advice-secondary">
             <button type="button" class="advisor-decision" onclick="openAdviceWhy()">${icon("info", "ico-sm")} Why this?</button>
             ${record ? `<button type="button" class="advisor-decision" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">${icon("clock", "ico-sm")} Later</button>` : ""}
+            ${typeof renderPaydayReminderButton === "function" ? renderPaydayReminderButton(headline) : ""}
         </div>
         ${record ? `<div class="advice-quiet">
             <button type="button" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">Already done</button>
