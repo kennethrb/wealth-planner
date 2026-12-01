@@ -214,13 +214,43 @@ function getBillWatchInfo(bill) {
 // What Safe to Spend sets aside for a bill (protectionEngine.js).
 function getProtectedBillAmount(bill) {
     if (!bill) return 0;
+    // A set-up debt holds what is left to pay on it (debts.js).
+    if (typeof getLinkedDebtDue === "function") {
+        const due = getLinkedDebtDue(bill);
+        if (due) return due.left;
+    }
+    // The bill arrived: hold its real amount for that due date.
+    const billed = getBilledAmount(bill);
+    if (billed !== null) return billed;
     const info = getBillWatchInfo(bill);
     return info ? info.protect : Number(bill.defaultAmount || 0);
+}
+
+// The amount typed with "Bill arrived" for the due date in this
+// pay cycle, or null (fix 5).
+function getBilledAmount(bill, cycle) {
+    if (!bill || bill.billedAmount === null || bill.billedAmount === undefined || bill.billedAmount === "") return null;
+    const amount = Number(bill.billedAmount);
+    if (!Number.isFinite(amount) || amount < 0) return null;
+    const billedDue = String(bill.billedDueDate || "").slice(0, 10);
+    if (!billedDue || typeof getCycleDueDate !== "function") return null;
+    const due = getCycleDueDate(bill, cycle || getCurrentPayCycle());
+    return typeof debtYmd === "function" && debtYmd(due) === billedDue ? amount : null;
+}
+
+// An unpaid bill that changes each month, due before payday, with
+// no real amount yet: Safe to Spend is holding an estimate.
+function isEstimateBill(bill) {
+    if (!bill || getBilledAmount(bill) !== null) return false;
+    if (typeof getDebtForBill === "function" && getDebtForBill(bill)) return false;
+    return String(bill.amountType || "").toLowerCase() === "variable";
 }
 
 function getBillWatchAlerts() {
     return (appData.recurringBills || [])
         .filter(bill => bill.active !== false)
+        // Card and loan payments follow the debt, not a pattern.
+        .filter(bill => !(typeof getDebtForBill === "function" && getDebtForBill(bill)))
         .map(getBillWatchInfo)
         .filter(info => info && info.alert)
         .sort((a, b) => Math.abs(b.alert.to - b.alert.from) - Math.abs(a.alert.to - a.alert.from));

@@ -19,7 +19,7 @@ function household() {
     return {
         accounts: [
             account("ACC_CHK", "Checking", "Checking", "Asset", 420000),
-            account("ACC_SAV", "Savings", "Savings", "Asset", 150000),
+            account("ACC_SAV", "Savings", "Savings", "Asset", 350000, { protected: true }),
             account("ACC_BPI", "BPI Credit Card", "Credit Card", "Liability", 42300),
             account("ACC_CAR", "Car Loan", "Car Loan", "Liability", 300000)
         ],

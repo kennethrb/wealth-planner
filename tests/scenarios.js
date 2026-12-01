@@ -94,7 +94,7 @@ const SCENARIOS = {
     idleCash: () => ({
         accounts: [
             account("ACC_CHK", "Checking", "Checking", "Asset", 600000),
-            account("ACC_SAV", "Savings", "Savings", "Asset", 400000),
+            account("ACC_SAV", "Savings", "Savings", "Asset", 400000, { protected: true }),
             account("ACC_INV", "Index Fund", "Investment", "Asset", 100000),
             account("ACC_CAR", "Car Loan", "Car Loan", "Liability", 300000)
         ],
@@ -120,7 +120,7 @@ const SCENARIOS = {
     goalNearCompletion: () => ({
         accounts: [
             account("ACC_CHK", "Checking", "Checking", "Asset", 600000),
-            account("ACC_SAV", "Savings", "Savings", "Asset", 400000),
+            account("ACC_SAV", "Savings", "Savings", "Asset", 400000, { protected: true }),
             account("ACC_TRV", "Travel Fund", "Savings", "Asset", 95000),
             account("ACC_CAR", "Car Loan", "Car Loan", "Liability", 300000)
         ],
@@ -139,7 +139,7 @@ const SCENARIOS = {
     overspending: () => ({
         accounts: [
             account("ACC_CHK", "Checking", "Checking", "Asset", 600000),
-            account("ACC_SAV", "Savings", "Savings", "Asset", 400000),
+            account("ACC_SAV", "Savings", "Savings", "Asset", 400000, { protected: true }),
             account("ACC_CAR", "Car Loan", "Car Loan", "Liability", 300000)
         ],
         recurringBills: standardBills(),
@@ -155,7 +155,7 @@ const SCENARIOS = {
     noDebt: () => ({
         accounts: [
             account("ACC_CHK", "Checking", "Checking", "Asset", 900000),
-            account("ACC_SAV", "Savings", "Savings", "Asset", 400000)
+            account("ACC_SAV", "Savings", "Savings", "Asset", 400000, { protected: true })
         ],
         recurringBills: [
             bill("BILL1", "Rent", "BILL", "Expense", 25000, 1),
@@ -216,7 +216,7 @@ const SCENARIOS = {
     beforePayday: () => ({
         accounts: [
             account("ACC_CHK", "Checking", "Checking", "Asset", 600000),
-            account("ACC_SAV", "Savings", "Savings", "Asset", 400000)
+            account("ACC_SAV", "Savings", "Savings", "Asset", 400000, { protected: true })
         ],
         recurringBills: [
             bill("BILL1", "Rent", "BILL", "Expense", 25000, 1)

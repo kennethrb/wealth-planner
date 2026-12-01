@@ -97,26 +97,26 @@ for (const name of Object.keys(SCENARIOS)) {
 }
 
 test("spare cash keeps back bills due before payday, not just the reserve", async () => {
-    // 200,000 everyday cash, 300,000 protected emergency fund,
-    // 318,000 reserve target, 43,000 of bills due before payday.
-    // Reserve still needed from everyday cash: 18,000 (more than
-    // the 8,600 buffer). 200,000 - 43,000 - 18,000 = 139,000.
+    // 200,000 everyday cash, 300,000 protected emergency fund
+    // (the Emergency goal's 300,000 target is met), 43,000 of
+    // bills due before payday and the 8,600 buffer:
+    // 200,000 - 43,000 - 8,600 = 148,400.
     // (It used to say 182,000 here, ignoring the bills.)
     const sb = await open("protectedEmergencyAccount");
     const spare = sb.get("getSpareCash()");
     assert.equal(spare.billsBeforePayday, 43000);
-    assert.equal(spare.reserveStillNeeded, 18000);
-    assert.equal(spare.amount, 139000);
+    assert.equal(spare.reserveStillNeeded, 0);
+    assert.equal(spare.amount, 148400);
 });
 
 test("no 70% haircut: spare cash is all of what's left after protections", async () => {
-    // 1,050,000 everyday cash - 43,000 bills - 318,000 reserve
-    // (larger than the 8,600 buffer) = 689,000. Payday Plan used
-    // to show 70% of the excess (512,400) while Wealth Sweep showed
-    // 732,000.
+    // 650,000 everyday cash - 43,000 bills - 8,600 buffer (the
+    // 400,000 protected savings covers the reserve) = 598,400.
+    // Payday Plan used to show 70% of the excess while Wealth
+    // Sweep showed all of it.
     const sb = await open("idleCash");
-    assert.equal(sb.get("getSpareCash().amount"), 689000);
-    assert.match(text(sb, "paydayPlan"), /Spare Cash ₱689,000/);
+    assert.equal(sb.get("getSpareCash().amount"), 598400);
+    assert.match(text(sb, "paydayPlan"), /Spare Cash ₱598,400/);
 });
 
 test("protected accounts (emergency fund, loan set-aside) are never spare cash", async () => {
@@ -134,17 +134,21 @@ test("protected accounts (emergency fund, loan set-aside) are never spare cash",
 });
 
 test("emergency goal money in everyday cash isn't held back twice", async () => {
-    // 100,000 of the 1,050,000 is an emergency goal. It is held
-    // back as protected goal money AND counts toward the reserve,
-    // so only 218,000 more reserve is needed:
-    // 1,050,000 - 43,000 - 100,000 - 218,000 = 689,000.
+    // 100,000 of everyday cash is an Emergency goal of 150,000.
+    // It is held back as protected goal money AND counts toward
+    // that goal (plus the 400,000 protected savings), so no more
+    // reserve is held: 650,000 - 43,000 - 100,000 - 8,600.
     const data = SCENARIOS.idleCash();
-    data.goals = [goal("GOAL_EF", "Rainy Day", 100000, 100000, { protectionRole: "EMERGENCY" })];
+    data.goals = [goal("GOAL_EF", "Rainy Day", 150000, 100000, { protectionRole: "EMERGENCY" })];
+    data.accounts.find(a => a.accountId === "ACC_SAV").protected = false;
+    data.accounts.find(a => a.accountId === "ACC_SAV").openingBalance = 0;
     const sb = await open(data);
     const spare = sb.get("getSpareCash()");
     assert.equal(spare.protectedGoalMoney, 100000);
-    assert.equal(spare.reserveStillNeeded, 218000);
-    assert.equal(spare.amount, 689000);
+    // 150,000 target - 100,000 saved: 50,000 still needed, held
+    // once (not 150,000).
+    assert.equal(spare.reserveStillNeeded, 50000);
+    assert.equal(spare.amount, 650000 - 43000 - 100000 - 50000);
 });
 
 test("split: 30% goals, 20% debt, 50% investing when all apply", async () => {
@@ -152,10 +156,10 @@ test("split: 30% goals, 20% debt, 50% investing when all apply", async () => {
     data.goals = [goal("GOAL_CAR", "New Car", 900000, 100000)];
     const sb = await open(data);
     const split = sb.get("getSpareCash().split");
-    assert.equal(split.total, 689000);
-    assert.equal(split.goals, 206700);
-    assert.equal(split.debtReduction, 137800);
-    assert.equal(split.investments, 344500);
+    assert.equal(split.total, 598400);
+    assert.equal(split.goals, 179520);
+    assert.equal(split.debtReduction, 119680);
+    assert.equal(split.investments, 299200);
 });
 
 test("split: no goal to fund and no debt sends everything to investing", async () => {

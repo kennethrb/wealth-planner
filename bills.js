@@ -835,6 +835,14 @@ function isBillPaidThisCycle(bill) {
 
     const cycle = getCurrentPayCycle();
 
+    // A bill paying a set-up debt is paid once what is due on the
+    // debt is covered: payments TO the card or loan count, even
+    // when they weren't linked to the bill (debts.js).
+    if (typeof getLinkedDebtDue === "function") {
+        const due = getLinkedDebtDue(bill, cycle);
+        if (due) return due.left <= 0;
+    }
+
     return (appData.transactions || [])
         .some(tx => {
 

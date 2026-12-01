@@ -167,15 +167,18 @@ test("windfall: no debt means the debt share is invested", async () => {
 });
 
 test("windfall: the reserve gap it leaves behind is filled first", async () => {
-    // fourMonthsCash is 6,000 short of its reserve before the bonus.
+    // fourMonthsCash keeps all its money in everyday cash, so the
+    // whole 318,000 reserve is still to save. The bonus fills as
+    // much of it as it can first.
     const before = await open("fourMonthsCash");
     const gapBefore = before.get("getCapitalPosition().bufferShortfall");
     assert.ok(gapBefore > 0);
 
     const sb = await open(withWindfall("fourMonthsCash", 60000));
     const split = opp(sb, "WINDFALL").details;
-    assert.equal(cents(split.reserve), cents(gapBefore));
-    assert.equal(cents(split.rest), cents(60000 - gapBefore));
+    const reserve = Math.min(60000, gapBefore);
+    assert.equal(cents(split.reserve), cents(reserve));
+    assert.equal(cents(split.rest), cents(60000 - reserve));
 });
 
 test("windfall: the parts always add up to the total", async () => {

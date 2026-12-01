@@ -55,6 +55,7 @@ const SCRIPTS = [
     "opportunityRanking.js",
     "monthlyWealthPlanEngine.js",
     "intelligence.js",
+    "debts.js",
     "advisorMemory.js",
     "askAdvisor.js",
     "accounts.js",
