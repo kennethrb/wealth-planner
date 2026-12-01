@@ -1756,6 +1756,18 @@ async function saveReceiptExpense() {
         return;
     }
 
+    if (typeof saveActivityInstantly === "function") {
+        rememberReceiptCard(receiptState.parsed?.card?.last4, form.payload.account);
+        if (receiptState.parsed) {
+            rememberStore(receiptState.parsed.merchant, form.payload);
+            rememberScannedReceipt(receiptState.parsed, form.payload);
+        }
+        closeReceiptModal();
+        return saveActivityInstantly(form.payload, {
+            successText: `Expense saved: ${formatCurrency(Number(form.payload.amount))} · ${form.payload.details}`
+        });
+    }
+
     setReceiptSaving(true);
     try {
         const result = await apiPost("addTransaction", form.payload);

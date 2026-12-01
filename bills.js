@@ -90,68 +90,63 @@ async function addRecurringBill() {
         return;
     }
 
-        if (editingBillId) {
-        
-            await apiPost("updateRecurringBill", {
-                mode: appMode,
-                billId: editingBillId,
-                billName,
-                commitmentType,
-                budgetType,
-                budgetPosition,
-                amountType,
-                amount,
-                dueDay,
-                account
-            });
-        
-        } else {
-    
-        await apiPost("addRecurringBill", {
-            mode: appMode,
-            billName,
-            commitmentType,
-            budgetType,
-            budgetPosition,
-            amountType,
-            amount,
-            dueDay,
-            account
-        });
-    
-    }
-
-    await loadData();
-    loadRecurringBills();
-    
+    // The button spins and the form locks until the Sheet answers;
+    // a failure keeps the form open with "Try again" (saving.js).
     const wasEditing = !!editingBillId;
-    
-    await loadData();
-    loadRecurringBills();
-    await refreshFinancialViews();
-    
+    const params = {
+        mode: appMode,
+        billName,
+        commitmentType,
+        budgetType,
+        budgetPosition,
+        amountType,
+        amount,
+        dueDay,
+        account
+    };
+    if (wasEditing) params.billId = editingBillId;
+
+    const outcome = await runVisibleSave({
+        button: document.getElementById("billFormSubmitBtn"),
+        key: "billForm",
+        save: () => apiSave(wasEditing ? "updateRecurringBill" : "addRecurringBill", params)
+    });
+    if (!outcome.ok) return;
+
     cancelRecurringBillEdit();
-    
+
     showStatus(
         wasEditing
             ? "Recurring bill updated"
             : "Recurring bill created",
         "success"
     );
+
+    refreshAfterSave();
 }
 
 async function deleteRecurringBill(billId) {
     const confirmed = await showConfirmDialog("Delete Recurring Bill", "Delete this recurring bill?");
     if (!confirmed) return;
-    await apiPost("deleteRecurringBill", {
-        mode: appMode,
-        billId
-    });
-    await loadData();
-    loadRecurringBills();
-    await refreshFinancialViews();
-    showStatus("Recurring Bill Deleted", "success");
+    await sendRecurringBillDelete(billId);
 }
+
+async function sendRecurringBillDelete(billId) {
+    showStatus("Deleting bill…", "info");
+    try {
+        await apiSave("deleteRecurringBill", {
+            mode: appMode,
+            billId
+        });
+    } catch (error) {
+        console.error("deleteRecurringBill error:", error);
+        showActionToast("Couldn't delete the bill. Check your connection.", "error", "Retry", () => sendRecurringBillDelete(billId), 8000);
+        return;
+    }
+    showStatus("Recurring bill deleted", "success");
+    refreshAfterSave();
+}
+
 
 // Edit recurring bill amount
 
@@ -217,18 +212,20 @@ async function generateBills() {
   const confirmed = await showConfirmDialog("Generate Bills","Generate transactions from all active recurring bills?");
   if (!confirmed) return;
 
-    const response =
-        await apiPost("generateBills", {
-            mode: appMode
-        });
-  const result = await response.json();
-
-  await loadData();
-
-  loadTransactions();
-  await refreshFinancialViews();
+  showStatus("Recording bills…", "info");
+  let result;
+  try {
+      result = await apiSave("generateBills", {
+          mode: appMode
+      });
+  } catch (error) {
+      console.error("generateBills error:", error);
+      showActionToast("Couldn't record the bills. Check your connection.", "error", "Retry", () => generateBills(), 8000);
+      return;
+  }
 
   showStatus(`${result.count} bills generated`,"success");
+  refreshAfterSave();
 }
 
 function loadUpcomingBills() {
@@ -1000,22 +997,37 @@ async function generateSelectedBills() {
         return;
     }
 
-    for (const billId of selectedIds) {
-
-        await apiPost("generateSingleBill", {
-            billId,
-            mode: appMode
-        });
-
+    // One after another, with "Recording 2 of 5…" on the button.
+    const button = findButton('button[onclick*="generateSelectedBills"]');
+    let done = 0;
+    try {
+        for (const billId of selectedIds) {
+            setButtonProgress(button, done, selectedIds.length, "Recording");
+            await apiSave("generateSingleBill", {
+                billId,
+                mode: appMode
+            });
+            done += 1;
+        }
+    } catch (error) {
+        console.error("generateSingleBill error:", error);
+        clearButtonProgress(button);
+        showStatus(
+            done
+                ? `Recorded ${done} of ${selectedIds.length}. Couldn't save the rest; tick them and try again.`
+                : "Couldn't record the payments. Check your connection and try again.",
+            "error"
+        );
+        refreshAfterSave();
+        return;
     }
-
-    await loadData();
-    await refreshUI();
+    clearButtonProgress(button);
 
     showStatus(
-        "Bills Generated",
+        done === 1 ? "Payment recorded" : `${done} payments recorded`,
         "success"
     );
+    refreshAfterSave();
 }
 
 function openBillCategoryModal() {

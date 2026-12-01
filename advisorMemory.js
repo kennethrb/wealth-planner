@@ -530,13 +530,20 @@ async function updateAdvisorStatus(
 
         console.error("Failed to update recommendation:", error);
 
-        showStatus(
-            "Couldn't save that recommendation status. Please try again.",
-            "warning"
-        );
+        // saving.js shows the failure with a Retry button.
+        if (typeof setAdviceStatusInstantly !== "function") {
+            showStatus(
+                "Couldn't save that recommendation status. Please try again.",
+                "warning"
+            );
+        }
+
+        loadAdvisorDashboard();
+        return false;
     }
 
     loadAdvisorDashboard();
+    return true;
 }
 
 // Monthly Plan tie-in: finishing every step of a plan marks the

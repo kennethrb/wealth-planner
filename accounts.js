@@ -427,49 +427,36 @@ async function handleAccountFormSubmit(event) {
     const accountIcon = typeof getAccountIconFormValue === "function" ? getAccountIconFormValue() : "";
     const mode = getCurrentMode();
 
-    if (editingAccountId) {
-        // --- UPDATE ROUTE ---
-        showStatus("Updating account...", "info");
-        try {
-            const params = new URLSearchParams({
-                action: "updateAccount",
-                mode: mode,
-                accountId: editingAccountId,
-                name: name,
-                netWorthType: netWorthType,
-                assetClass: assetClass,
-                type: assetClass,
-                protected: isProtected,
-                minimumBalance: minimumBalance,
-                icon: accountIcon
-            });
-
-            const response = await apiPostSearchParams(params);
-            const result = await response.json();
-
-            if (result.success) {
+    // The button spins and the form locks until the Sheet answers;
+    // a failure keeps the form open with "Try again" (saving.js).
+    const button = document.getElementById("accountFormSubmitBtn");
+    const wasEditing = !!editingAccountId;
+    const outcome = await runVisibleSave({
+        button,
+        key: "accountForm",
+        save: async () => {
+            if (wasEditing) {
+                // --- UPDATE ROUTE ---
+                const params = {
+                    mode: mode,
+                    accountId: editingAccountId,
+                    name: name,
+                    netWorthType: netWorthType,
+                    assetClass: assetClass,
+                    type: assetClass,
+                    protected: isProtected,
+                    minimumBalance: minimumBalance,
+                    icon: accountIcon
+                };
+                await apiSave("updateAccount", params);
                 await adjustEditedBalance(editingAccountId, balance);
                 saveDebtRate(editingAccountId, rateField.entry);
                 setAccountCardLast4(editingAccountId, cardLast4);
                 if (typeof setAccountIconLocal === "function") setAccountIconLocal(editingAccountId, accountIcon);
-                showStatus("Account updated successfully", "success");
-                cancelAccountEdit();
-                closeAccountModal();
-                if (typeof loadData === "function") await loadData();
-                if (typeof refreshUI === "function") await refreshUI();
-            } else {
-                showStatus("Update failed: " + (result.error || result.message), "error");
+                return;
             }
-        } catch (error) {
-            console.error("updateAccount error:", error);
-            showStatus("Failed to update account", "error");
-        }
-    } else {
-        // --- CREATE ROUTE ---
-        showStatus("Saving new account...", "info");
-        try {
-            const params = new URLSearchParams({
-                action: "addAccount",
+            // --- CREATE ROUTE ---
+            const params = {
                 mode: mode,
                 name: name,
                 netWorthType: netWorthType,
@@ -480,30 +467,21 @@ async function handleAccountFormSubmit(event) {
                 protected: isProtected,
                 minimumBalance: minimumBalance,
                 icon: accountIcon
-            });
-
-            const response = await apiPostSearchParams(params);
-            const result = await response.json();
-
-            if (result.success) {
-                if (result.accountId) {
-                    saveDebtRate(result.accountId, rateField.entry);
-                    setAccountCardLast4(result.accountId, cardLast4);
-                    if (typeof setAccountIconLocal === "function") setAccountIconLocal(result.accountId, accountIcon);
-                }
-                showStatus("Account added successfully", "success");
-                cancelAccountEdit();
-                closeAccountModal();
-                if (typeof loadData === "function") await loadData();
-                if (typeof refreshUI === "function") await refreshUI();
-            } else {
-                showStatus("Backend Error: " + (result.error || result.message), "error");
+            };
+            const result = await apiSave("addAccount", params);
+            if (result.accountId) {
+                saveDebtRate(result.accountId, rateField.entry);
+                setAccountCardLast4(result.accountId, cardLast4);
+                if (typeof setAccountIconLocal === "function") setAccountIconLocal(result.accountId, accountIcon);
             }
-        } catch (error) {
-            console.error("addAccount error:", error);
-            showStatus("Failed to add account: " + error.message, "error");
         }
-    }
+    });
+    if (!outcome.ok) return;
+
+    showStatus(wasEditing ? "Account updated" : "Account added", "success");
+    cancelAccountEdit();
+    closeAccountModal();
+    refreshAfterSave();
 }
 
 /**
@@ -517,7 +495,7 @@ async function deleteAccount(accountId, forceDelete = false) {
         if (!confirmed) return;
     }
 
-    showStatus("Deleting account...", "info");
+    showStatus("Deleting account…", "info");
 
     try {
         const mode = getCurrentMode();
@@ -546,16 +524,15 @@ async function deleteAccount(accountId, forceDelete = false) {
         }
 
         if (result.success) {
-            showStatus("Account deleted successfully", "success");
+            showStatus("Account deleted", "success");
             if (editingAccountId === accountId) cancelAccountEdit();
-            if (typeof loadData === "function") await loadData();
-            if (typeof refreshUI === "function") await refreshUI();
+            refreshAfterSave();
         } else {
             showStatus("Delete failed: " + (result.error || result.message), "error");
         }
     } catch (error) {
         console.error("deleteAccount error:", error);
-        showStatus("Failed to delete account", "error");
+        showActionToast("Couldn't delete the account. Check your connection.", "error", "Retry", () => deleteAccount(accountId, forceDelete), 8000);
     }
 }
 

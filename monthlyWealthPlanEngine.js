@@ -414,10 +414,20 @@ async function toggleMonthlyPlanStep(planId, stepId, completed) {
         plan.executionSteps = previousSteps;
         applyMonthlyPlanProgress(plan);
 
-        showStatus(
-            "Couldn't save that step. Please try again.",
-            "warning"
-        );
+        if (typeof showActionToast === "function") {
+            showActionToast(
+                "Couldn't save that step. Check your connection.",
+                "error",
+                "Retry",
+                () => toggleMonthlyPlanStep(planId, stepId, completed),
+                8000
+            );
+        } else {
+            showStatus(
+                "Couldn't save that step. Please try again.",
+                "warning"
+            );
+        }
     }
 
     await loadMonthlyWealthPlanCard();

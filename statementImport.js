@@ -917,12 +917,16 @@ function getStatementItemPayload(item) {
 
 async function saveStatementItem(item) {
     const payload = getStatementItemPayload(item);
-    const result = await apiPost("addTransaction", payload);
+    const result = typeof apiSave === "function"
+        ? await apiSave("addTransaction", payload)
+        : await apiPost("addTransaction", payload);
     if (result && result.success === false) throw new Error(result.error || result.message || "Not saved");
     setStatementItem(item.id, { status: "added", addedAt: new Date().toISOString() });
     if (item.kind === "Expense" && typeof rememberStore === "function") rememberStore(item.details, payload);
 }
 
+// One tap: ticked at once, saved in the background (saving.js).
+// If the save fails it waits in Activity with "tap to retry".
 async function addStatementItem(id) {
     const item = getStatementInbox().items.find(entry => entry.id === id);
     if (!item || item.status !== "todo") return;
@@ -930,6 +934,16 @@ async function addStatementItem(id) {
         showStatus("Choose a category first.", "warning");
         document.querySelector(`.statement-item[data-id="${id}"] select`)?.focus();
         return;
+    }
+    if (typeof saveActivityInstantly === "function") {
+        const payload = getStatementItemPayload(item);
+        setStatementItem(item.id, { status: "added", addedAt: new Date().toISOString() });
+        if (item.kind === "Expense" && typeof rememberStore === "function") rememberStore(item.details, payload);
+        openStatementInbox();
+        return saveActivityInstantly(payload, {
+            statementItemId: item.id,
+            successText: `Added: ${item.details} ${formatCurrency(item.amount)}`
+        });
     }
     const button = document.querySelector(`.statement-item[data-id="${id}"] .statement-add`);
     if (button) {
@@ -952,26 +966,57 @@ async function addStatementItem(id) {
     }
 }
 
+// Saves them one after another, with "Adding 4 of 12…" on the
+// button and each row ticked as it saves. A failure stops there
+// and keeps the rest for another try.
+let statementAddAllBusy = false;
+
 async function addAllStatementItems() {
+    if (statementAddAllBusy) return;
     const ready = getStatementTodo().filter(item => item.category);
     if (!ready.length) return;
-    const button = document.querySelector(".statement-add-all");
-    if (button) {
-        button.disabled = true;
-        button.textContent = "Adding…";
-    }
+    statementAddAllBusy = true;
+    const findButtonNow = () => document.querySelector(".statement-add-all");
+    const showProgress = done => {
+        const button = findButtonNow();
+        if (typeof setButtonProgress === "function") setButtonProgress(button, done, ready.length, "Adding");
+        else if (button) {
+            button.disabled = true;
+            button.textContent = "Adding…";
+        }
+    };
+    showProgress(0);
     let done = 0;
+    let failure = null;
     for (const item of ready) {
+        const row = document.querySelector(`.statement-item[data-id="${item.id}"]`);
+        if (row && row.classList) row.classList.add("is-saving");
         try {
             await saveStatementItem(item);
             done += 1;
+            if (row && row.classList) {
+                row.classList.remove("is-saving");
+                row.classList.add("is-added");
+            }
+            showProgress(done);
         } catch (error) {
             console.error("Adding statement item failed:", error);
+            if (row && row.classList) row.classList.remove("is-saving");
+            failure = error;
             break;
         }
     }
-    showStatus(done === ready.length ? `Added ${done} from your statement` : `Added ${done} of ${ready.length}. Check your connection and try the rest.`, done === ready.length ? "success" : "error");
+    statementAddAllBusy = false;
     openStatementInbox();
-    await loadData();
-    await refreshUI();
+    if (failure && typeof showActionToast === "function") {
+        showActionToast(`Added ${done} of ${ready.length}. ${ready.length - done} still to add.`, "error", "Try the rest", () => addAllStatementItems(), 8000);
+    } else {
+        showStatus(done === ready.length ? `Added ${done} from your statement` : `Added ${done} of ${ready.length}. Check your connection and try the rest.`, done === ready.length ? "success" : "error");
+    }
+    if (typeof refreshAfterSave === "function") {
+        await refreshAfterSave();
+    } else {
+        await loadData();
+        await refreshUI();
+    }
 }
