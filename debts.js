@@ -571,11 +571,23 @@ function getDebtsToSetUp() {
 // A sensible first setup for one debt, so the form opens filled.
 function suggestDebtSetup(account) {
     const kind = getDebtKind(account);
+    // A DEBT bill whose payments already went to this debt is its
+    // bill (your House Loan bill paying the Housing Loan).
+    const paidHere = billId => (appData.transactions || []).some(tx =>
+        debtTxBillId(tx) === String(billId) && debtTxTo(tx) === account.accountId);
     const bill = (appData.recurringBills || []).find(b =>
         b.active !== false &&
         String(b.commitmentType || "").toUpperCase() === "DEBT" &&
+        !String(b.transferToAccountId || "").trim() &&
+        paidHere(b.billId)
+    ) || (appData.recurringBills || []).find(b =>
+        b.active !== false &&
+        String(b.commitmentType || "").toUpperCase() === "DEBT" &&
         (String(b.transferToAccountId || "") === account.accountId ||
-            (b.budgetPosition && b.budgetPosition === account.assetClass))
+            // An older loan bill matched by its category, only when
+            // it doesn't already pay another debt.
+            (kind === DEBT_KIND.LOAN && !String(b.transferToAccountId || "").trim() &&
+                b.budgetPosition && b.budgetPosition === account.assetClass))
     ) || null;
     const everyday = (appData.accounts || []).find(a =>
         a.netWorthType === "Asset" && !a.protected &&

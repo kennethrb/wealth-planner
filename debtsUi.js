@@ -96,7 +96,7 @@ function renderDebtFields(box, account, accountName) {
           </div>`
         : "";
     const split = st.kind === DEBT_KIND.LOAN
-        ? `<label class="debt-check"><input type="checkbox" id="debtSplitInterest" ${st.splitInterest ? "checked" : ""} onchange="setDebtFormValue('splitInterest', this.checked, true)"> Record the interest part as an expense <small>Needs the interest rate above</small></label>`
+        ? `<label class="debt-check"><input type="checkbox" id="debtSplitInterest" ${st.splitInterest ? "checked" : ""} onchange="setDebtFormValue('splitInterest', this.checked, true)"><span>Record the interest part as an expense<small>Needs the interest rate above</small></span></label>`
         : "";
     box.innerHTML = `<div class="debt-fields" id="debtFields">
         <div class="debt-fields-title">How you pay it</div>
@@ -124,6 +124,7 @@ function setDebtFormValue(name, value, quiet) {
     }
     debtForm[name] = value;
     const box = document.getElementById("debtFields")?.parentElement ||
+        document.getElementById("debtSheetFields") ||
         document.getElementById("debtSetupFields");
     if (quiet) {
         const line = document.getElementById("debtBillLine");
@@ -311,10 +312,14 @@ function openDebtSetup(accountId) {
     const name = account.accountName || account.name;
     openDetailSheet(`How you pay ${name}`, `<div class="debt-sheet" id="debtSetupSheet">
         <p class="debt-lead">You owe <b class="money">${formatCurrencyWhole(getDebtOwed(account))}</b>. ${debtForm.linkBillId ? "Your existing payment bill will be linked to it." : "We'll make one payment bill for it."}</p>
-        <div id="debtSetupFields"></div>
+        <div id="debtSheetFields"></div>
         <button type="button" class="btn-primary debt-save" id="debtSetupSave" onclick="saveDebtSetupSheet('${escapeHtml(accountId)}')">Save</button>
     </div>`);
-    renderDebtFields(document.getElementById("debtSetupFields"), null, name);
+    // One set of fields on the page at a time (the account form
+    // has its own copy).
+    const formBox = document.getElementById("debtSetupFields");
+    if (formBox) formBox.innerHTML = "";
+    renderDebtFields(document.getElementById("debtSheetFields"), null, name);
 }
 
 async function saveDebtSetupSheet(accountId) {

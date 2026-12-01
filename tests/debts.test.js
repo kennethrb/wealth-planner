@@ -376,3 +376,17 @@ test("Code.gs: Bill arrived keeps the real amount with its due date, blank clear
     meralco = table("RecurringBills").find(r => r["Bill ID"] === "RB004");
     assert.equal(meralco["Billed Amount"], "");
 });
+
+test("set up: a loan finds the bill its payments already went to", async () => {
+    const data = household({ loanSetUp: false });
+    const loanBill = data.recurringBills.find(b => b.billId === "RB006");
+    loanBill.transferToAccountId = "";
+    loanBill.budgetPosition = "House Payment";
+    data.transactions.push(tx(sheetDate(2026, 10, 22), 16395.83, "Debt", "ACC_CHK", { transferToAccountId: "ACC_HL", recurringBillId: "RB006", Details: "House Loan" }));
+    const sb = await open(data);
+    const s = plain(sb.get(`suggestDebtSetup(getAccountById("ACC_HL"))`));
+    assert.equal(s.linkBillId, "RB006");
+    assert.equal(s.kind, "LOAN");
+    assert.equal(s.paymentAmount, 16395.83);
+    assert.equal(s.dueDay, 22);
+});
