@@ -191,7 +191,8 @@ function renderHeadlineReserveProgress() {
         const when = new Date();
         when.setDate(1);
         when.setMonth(when.getMonth() + d.monthsToFill);
-        full = `<div class="reserve-full">${icon("calendar-check", "ico-sm")}<span>Full by ${when.toLocaleDateString("en-US", { month: "short", year: "numeric" })} at ${formatCurrencyWhole(d.monthlySurplus)} a month</span></div>`;
+        const months = Number(d.monthsToFill);
+        full = `<div class="reserve-full">${icon("calendar-check", "ico-sm")}<span>About ${months} month${months === 1 ? "" : "s"} at this pace (${formatCurrencyWhole(d.monthlySurplus)} a month), full by ${when.toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span></div>`;
     }
     return `<div class="advisor-reserve-progress">
         ${ring}
