@@ -505,21 +505,34 @@ function renderMonthlyPlanSteps(plan, options) {
             plan.financialYear
         ));
 
+    const nextIndex =
+        plan.executionSteps.findIndex(step => !step.completed);
+
     return plan.executionSteps
-        .map(step => `
-            <label class="plan-step ${step.completed ? "is-done" : ""}">
+        .map((step, index) => {
+            // The first step not done yet is the one to do now.
+            const isNext = !options.readOnly && index === nextIndex;
+            return `
+            <label class="plan-step ${step.completed ? "is-done" : ""} ${isNext ? "is-next" : ""}">
 
                 <input
                     type="checkbox"
                     ${step.completed ? "checked" : ""}
                     ${canEdit ? "" : "disabled"}
                     onchange="toggleMonthlyPlanStep('${plan.planId}', '${step.id}', this.checked)"
+                    aria-label="Step ${index + 1}: ${escapeHtml(plainText(step.label))}"
                 >
 
-                <span>${step.label}</span>
+                <span class="plan-step-num" aria-hidden="true">${step.completed ? icon("check") : index + 1}</span>
+
+                <span class="plan-step-text">
+                    <span class="plan-step-label">${step.label}</span>
+                    ${isNext ? `<span class="plan-step-tag">Up next</span>` : ""}
+                </span>
 
             </label>
-        `)
+        `;
+        })
         .join("");
 }
 
@@ -545,6 +558,44 @@ function renderMonthlyPlanNotice(options) {
     }
 
     return "";
+}
+
+// "Fund Japan Trip with ₱15,500" → name "Fund Japan Trip" and a
+// big amount. Any other wording shows whole, with no big amount.
+function splitPlanPriority(primaryAction) {
+    const text = wholePesoText(plainText(primaryAction || "")).trim();
+    const match = text.match(/^(.+?)\s+with\s+(₱\s?[\d,]+(?:\.\d+)?)$/i);
+    return match
+        ? { title: match[1], amount: match[2] }
+        : { title: text, amount: "" };
+}
+
+// The month's priority as its own panel: what, how much, why, and
+// a ring for the steps done. Display only.
+function renderMonthlyPlanPriority(plan, options, progressPercent) {
+    const { title, amount } = splitPlanPriority(plan.primaryAction);
+    const reason = wholePesoText(plainText(plan.advisorReason || "")).trim();
+    const radius = 27;
+    const circumference = 2 * Math.PI * radius;
+    const offset = circumference * (1 - progressPercent / 100);
+    return `
+        <div class="plan-priority">
+            <div class="plan-priority-main">
+                <span class="plan-priority-label">${options.readOnly ? "Priority that month" : "This month's priority"}</span>
+                <strong class="plan-priority-title">${escapeHtml(title)}</strong>
+                ${amount ? `<div class="plan-priority-amount">${escapeHtml(amount)}</div>` : ""}
+                ${reason ? `<p class="plan-priority-reason">${escapeHtml(reason)}</p>` : ""}
+            </div>
+            <div class="plan-ring" role="img" aria-label="${plan.completedSteps} of ${plan.totalSteps} steps done">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                    <circle class="plan-ring-track" cx="32" cy="32" r="${radius}" fill="none" stroke-width="4"></circle>
+                    <circle class="plan-ring-fill" cx="32" cy="32" r="${radius}" fill="none" stroke-width="4" stroke-linecap="round"
+                        stroke-dasharray="${circumference.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"></circle>
+                </svg>
+                <span class="plan-ring-text">${plan.completedSteps}/${plan.totalSteps}<small>steps</small></span>
+            </div>
+        </div>
+    `;
 }
 
 function renderMonthlyWealthPlanCard(plan, options = {}) {
@@ -628,22 +679,7 @@ function renderMonthlyWealthPlanCard(plan, options = {}) {
             </strong>
         </div>
 
-        <div class="plan-priority">
-            <span>${options.readOnly ? "Priority that month" : "This month's priority"}</span>
-            <strong>${escapeHtml(wholePesoText(plainText(plan.primaryAction)))}</strong>
-        </div>
-
-        <div class="plan-progress-row">
-            <span>${plan.completedSteps} of ${plan.totalSteps} steps done</span>
-            <span>${progressPercent}%</span>
-        </div>
-
-        <div class="progress-bar-bg">
-            <div
-                class="progress-bar-fill"
-                style="width:${progressPercent}%"
-            ></div>
-        </div>
+        ${renderMonthlyPlanPriority(plan, options, progressPercent)}
 
         <div class="plan-steps">
             ${renderMonthlyPlanSteps(plan, options)}

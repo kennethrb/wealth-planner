@@ -561,7 +561,7 @@ function setTransactionFilter(event, type){
                 "active"
             )
         );
-    event.target.classList.add(
+    (event.currentTarget || event.target).classList.add(
         "active"
     );
     transactionDisplayCount = ACTIVITY_PAGE_SIZE;
@@ -574,6 +574,7 @@ function setTransactionAccountFilter(accountId) {
     if (select && select.value !== transactionAccountFilter) {
         select.value = transactionAccountFilter;
     }
+    updateTransactionAccountLabel();
     transactionDisplayCount = ACTIVITY_PAGE_SIZE;
     loadTransactions();
 }
@@ -591,6 +592,16 @@ function loadTransactionAccountFilter() {
         `<option value="ALL">All accounts</option>` +
         accounts.map(a => `<option value="${escapeHtml(a.accountId)}">${escapeHtml(a.accountName || a.name || "Account")}</option>`).join("");
     select.value = transactionAccountFilter;
+    updateTransactionAccountLabel();
+}
+
+// The account button shows the chosen account's name.
+function updateTransactionAccountLabel() {
+    const select = document.getElementById("transactionAccountFilter");
+    const label = document.getElementById("transactionAccountLabel");
+    if (!select || !label) return;
+    const option = select.options && select.options[select.selectedIndex];
+    label.textContent = option ? option.text : "All accounts";
 }
 
 function registerTransactionFilters() {

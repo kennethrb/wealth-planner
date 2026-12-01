@@ -1086,7 +1086,10 @@ function loadCashRequirementPlan() {
     }
     const hint = document.getElementById("hint-cashPlanner");
     if (hint) {
-        hint.textContent = `${formatCurrencyWhole(cashRequirement)} to withdraw this month`;
+        hint.textContent = "To withdraw this month";
+        if (typeof setDetailFigure === "function") {
+            setDetailFigure(hint, { value: formatCurrencyWhole(cashRequirement) });
+        }
     }
 
     fundingContainer.innerHTML = sources.map(

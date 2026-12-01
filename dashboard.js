@@ -483,31 +483,56 @@ function renderAdvisorImpact(text) {
 // Live one-line summaries on the Advisor Details rows, so each
 // row says something useful before it is opened.
 function renderAdvisorDetailHints(executiveBrief, cycle, third) {
-    const setHint = (id, text) => {
+    const setHint = (id, text, figure) => {
         const el = document.getElementById(id);
-        if (el) el.textContent = text;
+        if (!el) return;
+        el.textContent = text;
+        // Kept on the hint too, so every row's figure can be checked.
+        if (el.dataset) el.dataset.figure = figure && figure.value ? figure.value : "";
+        setDetailFigure(el, figure);
     };
     const billsDue = getOutstandingCycleBills()
         .reduce((sum, bill) => sum + Number(bill.defaultAmount || 0), 0);
 
-    setHint("hint-safeToSpend",
-        `${formatCurrencyWhole(executiveBrief.safeToSpend)} after bills and buffer`);
-    setHint("hint-payCycle",
-        `Next payday ${formatPayday(cycle.nextPayday)} · ${cycle.daysRemaining} days left`);
-    setHint("hint-upcomingBills",
-        `${formatCurrencyWhole(billsDue)} due before payday`);
+    setHint("hint-safeToSpend", "After bills and buffer",
+        { value: formatCurrencyWhole(executiveBrief.safeToSpend) });
+    setHint("hint-payCycle", `Next payday ${formatPayday(cycle.nextPayday)}`,
+        { value: String(cycle.daysRemaining), caption: cycle.daysRemaining === 1 ? "day left" : "days left" });
+    setHint("hint-upcomingBills", billsDue > 0 ? "Due before payday" : "Nothing due before payday",
+        billsDue > 0 ? { value: formatCurrencyWhole(billsDue), tone: "attention" } : null);
     setHint("hint-bufferVsInvest",
         `${third.label}: ${third.value}`);
 
     // One spare-cash figure, shown the same on every card that
     // deploys it.
     const spare = formatCurrencyWhole(getSpareCash().amount);
-    const spareHint = getSpareCash().amount > 0
-        ? `${spare} spare cash to put to work`
-        : "No spare cash yet";
-    setHint("hint-paydayPlan", spareHint);
-    setHint("hint-cashFlow", spareHint);
-    setHint("hint-wealthSweep", spareHint);
+    const hasSpare = getSpareCash().amount > 0;
+    const spareText = hasSpare ? "Spare cash to put to work" : "No spare cash yet";
+    const spareFigure = hasSpare ? { value: spare } : null;
+    setHint("hint-paydayPlan", spareText, spareFigure);
+    setHint("hint-cashFlow", spareText, spareFigure);
+    setHint("hint-wealthSweep", spareText, spareFigure);
+}
+
+// The key number of a Details row, on the right of its summary
+// (₱65,880, or 14 "days left"). null clears it.
+function setDetailFigure(hintEl, figure) {
+    const summary = hintEl && hintEl.closest ? hintEl.closest("summary") : null;
+    if (!summary) return;
+    let el = summary.querySelector(".detail-item-figure");
+    if (!figure || !figure.value) {
+        if (el) el.remove();
+        summary.classList.remove("has-figure");
+        return;
+    }
+    if (!el) {
+        el = document.createElement("span");
+        el.className = "detail-item-figure";
+        summary.appendChild(el);
+    }
+    el.classList.toggle("tone-attention", figure.tone === "attention");
+    el.innerHTML = `<span class="detail-item-figure-value">${escapeHtml(figure.value)}</span>${figure.caption ? `<small>${escapeHtml(figure.caption)}</small>` : ""}`;
+    summary.classList.add("has-figure");
 }
 
 function loadAdvisorDashboard() {

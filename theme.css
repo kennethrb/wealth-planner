@@ -2890,7 +2890,7 @@ html.setup-open, html.setup-open body { overflow: hidden; }
 .label-with-help { display: inline-flex; align-items: center; gap: 0; }
 
 #featureGuideModal { z-index: 100001; }
-#featureGuideModal .sheet-card { padding-top: 16px; }
+#featureGuideModal .sheet-card { padding-top: 20px; }
 .guide-head { display: flex; align-items: center; gap: 10px; min-height: 36px; }
 .guide-head .guide-kicker { flex: 1; margin: 0; }
 .guide-kicker {
@@ -5003,3 +5003,481 @@ button.statement-inbox-card:hover { background: var(--surface-hover); }
    advice card and the quick actions). */
 #paydayRitualCard:not(:empty),
 #balanceCheckCard:not(:empty) { margin-bottom: var(--space-3); }
+
+/* =====================================================
+   PREMIUM PAGES (Dec 2026)
+   One spacing rhythm, the Home order, and the premium Plan,
+   Activity and Details looks. Display only.
+   ===================================================== */
+
+/* ---------- Spacing: 12px between cards, 16px inside ---------- */
+.ask-home { padding: var(--space-4); }
+.balance-check-card { padding: var(--space-4); }
+.networth-hero { padding-top: var(--space-4); padding-bottom: var(--space-4); }
+.detail-item-figure { display: none; }
+#planWorkspace,
+#dashboardWorkspace { gap: var(--space-3); margin-bottom: var(--space-3); }
+main > section { margin-bottom: var(--space-3); }
+#planReviewCard { margin-bottom: 0; }
+.networth-hero { margin-bottom: 0; }
+#billsSection { margin-top: 0; }
+#goals.grid-2 { row-gap: var(--space-3); }
+
+/* ---------- Home order (phones and tablets) ----------
+   Payday steps, Do this next, Safe to Spend, quick actions,
+   Opportunities, Net worth, Advice paying off, Balance check,
+   Ask your advisor. Computers keep the two columns. */
+@media (max-width: 1099px) {
+    #advisorWorkspace { display: flex; flex-direction: column; gap: var(--space-3); }
+    #advisorWorkspace > .home-main,
+    #advisorWorkspace > .home-side { display: contents; }
+    #advisorWorkspace > #setupPrompt { order: 0; }
+    #paydayRitualCard { order: 1; }
+    #wealthAdvisor { order: 2; }
+    #advisorWorkspace .quick-actions { order: 3; }
+    #advisorOpportunities { order: 4; }
+    #homeSummary { order: 5; }
+    #balanceCheckCard { order: 6; }
+    #askAdvisorCard { order: 7; }
+    #advisorWorkspace > #setupPrompt:empty,
+    #paydayRitualCard:empty,
+    #advisorOpportunities:empty,
+    #balanceCheckCard:empty,
+    #askAdvisorCard:empty { display: none; }
+    /* The column gap does the spacing now. */
+    #paydayRitualCard:not(:empty),
+    #balanceCheckCard:not(:empty) { margin-bottom: 0; }
+    #homeSummary { margin: 0; }
+    #advisorWorkspace .quick-actions { margin: var(--space-1) 0; }
+    #advisorOpportunities .opp-list { margin-top: 0; }
+    #advisorOpportunities .opp-list > .opp-card:last-child { margin-bottom: 0; }
+    #paydayRitualCard > .card,
+    #balanceCheckCard > .card,
+    #askAdvisorCard > .card { margin-top: 0; margin-bottom: 0; }
+}
+
+/* Computers: the left column uses the same 12px rhythm. */
+@media (min-width: 1100px) {
+    #advisorWorkspace .home-main { display: flex; flex-direction: column; gap: var(--space-3); }
+    #advisorWorkspace .home-main > :empty { display: none; }
+    #advisorWorkspace .home-main > #paydayRitualCard,
+    #advisorWorkspace .home-main > #balanceCheckCard,
+    #advisorWorkspace .home-main > #homeSummary { margin: 0; }
+    #advisorWorkspace .home-main > .quick-actions { margin: 0; }
+    #advisorWorkspace .home-main > div > .card:first-child { margin-top: 0; }
+    #advisorWorkspace .home-main > div > .card:last-child { margin-bottom: 0; }
+}
+
+/* ---------- Plan: this month's priority ---------- */
+.monthly-plan-card .plan-priority {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    margin: var(--space-1) 0 var(--space-4);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+}
+.monthly-plan-card .plan-priority span.plan-priority-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.plan-priority-title {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--text-main);
+}
+.monthly-plan-card .plan-priority strong.plan-priority-title { font-size: 22px; }
+.plan-priority-amount {
+    margin-top: 2px;
+    font-family: var(--font-serif);
+    font-size: 30px;
+    line-height: 1.1;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+.plan-priority-reason {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-soft);
+}
+.plan-ring { position: relative; width: 64px; height: 64px; flex: none; }
+.plan-ring svg { width: 64px; height: 64px; transform: rotate(-90deg); display: block; }
+.plan-ring-track { stroke: var(--border-strong); }
+.plan-ring-fill { stroke: var(--wp-opportunity); transition: stroke-dashoffset 0.4s var(--ease); }
+.monthly-plan-card .plan-priority span.plan-ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-main);
+    line-height: 1;
+}
+.plan-ring-text small { font-size: 10px; font-weight: 500; color: var(--text-muted); margin-top: 3px; }
+
+/* Steps: numbered, joined by a thin line; the number is the tick. */
+.monthly-plan-card .plan-steps { margin: 0 0 var(--space-2); }
+.monthly-plan-card .plan-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    padding: 0 0 18px;
+    border-bottom: 0;
+}
+.monthly-plan-card .plan-step:not(:last-of-type)::before {
+    content: "";
+    position: absolute;
+    left: 13.5px;
+    top: 28px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border-strong);
+}
+.monthly-plan-card .plan-step input[type="checkbox"] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    opacity: 0;
+    z-index: 1;
+}
+.plan-step-num {
+    grid-column: 1;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.plan-step-num .ico { width: 14px; height: 14px; margin: 0; }
+.monthly-plan-card .plan-step input:focus-visible + .plan-step-num { outline: 2px solid var(--text-main); outline-offset: 2px; }
+.plan-step.is-next .plan-step-num {
+    border-color: var(--text-main);
+    color: var(--text-main);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+.plan-step.is-done .plan-step-num {
+    background: var(--wp-opportunity);
+    border-color: var(--wp-opportunity);
+    color: var(--bg-main);
+}
+.plan-step-text { grid-column: 2; padding-top: 4px; display: block; }
+.plan-step-label { display: block; font-size: 15px; line-height: 1.35; color: var(--text-soft); }
+.plan-step.is-next .plan-step-label { color: var(--text-main); }
+.monthly-plan-card .plan-step.is-done span.plan-step-num { text-decoration: none; }
+.plan-step.is-done .plan-step-label { color: var(--text-muted); text-decoration: line-through; }
+.plan-step-tag {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-main);
+}
+.monthly-plan-card .plan-steps .plan-note { margin-top: 4px; }
+
+/* ---------- Plan: Your Recommendations ---------- */
+.rec-proof {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: center;
+    padding: var(--space-1) 0 var(--space-4);
+    border-bottom: 1px solid var(--border);
+}
+.rec-proof-figure {
+    font-family: var(--font-serif);
+    font-size: 40px;
+    line-height: 1;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+.rec-proof-figure span { font-size: 22px; color: var(--text-muted); }
+.rec-proof-text strong { display: block; font-size: 15px; font-weight: 600; color: var(--text-main); }
+.rec-proof-text > span { display: block; margin-top: 3px; font-size: 13px; color: var(--text-soft); }
+.rec-proof-change { font-weight: 600; white-space: nowrap; }
+.rec-proof-change.is-up { color: var(--wp-opportunity); }
+.rec-proof-change.is-down { color: var(--wp-risk); }
+
+.advisor-review-card .rec-score.rec-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-4) 0 var(--space-3);
+    border: 0;
+    padding: 0;
+}
+.rec-tiles .rec-stat {
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-sunken);
+}
+.rec-tiles .rec-stat + .rec-stat { border-left: 1px solid var(--border); }
+.rec-tiles .rec-stat-value { font-size: 24px; margin-top: 4px; }
+.rec-stat-bar { height: 3px; margin-top: 10px; border-radius: 3px; background: var(--border-strong); overflow: hidden; }
+.rec-stat-bar i { display: block; height: 100%; border-radius: 3px; background: var(--text-main); }
+
+.advisor-review-card .rec-tiles + .rec-section { margin-top: 0; padding-top: 0; border-top: 0; }
+.rec-calm {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    padding: 14px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+}
+.rec-calm-icon {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-light);
+    color: var(--text-main);
+}
+.rec-calm-icon .ico { width: 18px; height: 18px; margin: 0; }
+.rec-calm-text strong { display: block; font-size: 14px; font-weight: 600; color: var(--text-main); }
+.rec-calm-text span { display: block; margin-top: 2px; font-size: 13px; color: var(--text-muted); }
+
+/* ---------- Activity: search, account and filters ---------- */
+.activity-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+}
+.activity-search { position: relative; min-width: 0; }
+.activity-search > .ico-wrap {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+.activity-search .ico { width: 17px; height: 17px; margin: 0; }
+.activity-toolbar .activity-search input#transactionSearch {
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    padding: 0 14px 0 40px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-sunken);
+    font-size: 15px;
+}
+.activity-account {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    max-width: 48vw;
+    padding: 0 14px 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+.activity-account:hover { background: var(--surface-hover); }
+.activity-account:focus-within { outline: 2px solid var(--text-main); outline-offset: 2px; }
+.activity-account .ico-wrap { display: flex; }
+.activity-account .ico { width: 16px; height: 16px; margin: 0; }
+.activity-account-chevron .ico { width: 14px; height: 14px; color: var(--text-muted); }
+.activity-account-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-toolbar .activity-account select#transactionAccountFilter {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.activity-filters {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    margin-top: var(--space-3);
+    padding: 3px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-sunken);
+}
+.activity-filters .activity-chip,
+.activity-filters .activity-chip:hover {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: none;
+    white-space: nowrap;
+}
+.activity-filters .activity-chip:hover { color: var(--text-main); }
+.activity-filters .activity-chip.active,
+.activity-filters .activity-chip.active:hover {
+    background: var(--surface);
+    color: var(--text-main);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--border-strong);
+}
+
+/* ---------- Details ---------- */
+.advisor-details-sub { margin: -6px 0 var(--space-4); font-size: 14px; color: var(--text-muted); }
+
+.advisor-details .intel-tabs {
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+}
+.advisor-details .intel-tabs button {
+    position: relative;
+    padding: 12px 0;
+    border-radius: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+.advisor-details .intel-tabs button.active,
+.advisor-details .intel-tabs button.active:hover {
+    background: transparent;
+    box-shadow: none;
+    font-weight: 600;
+}
+.advisor-details .intel-tabs button.active::after {
+    content: "";
+    position: absolute;
+    left: 18%;
+    right: 18%;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--text-main);
+}
+
+.advisor-details .detail-item > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-items: center;
+    min-height: 72px;
+    padding: 16px 28px 16px 56px;
+}
+.advisor-details .detail-item-title { grid-column: 1; font-size: 15px; font-weight: 600; }
+.advisor-details .detail-item-hint { grid-column: 1; grid-row: 2; margin-top: 2px; font-size: 13px; }
+.advisor-details .detail-item-title > .ico-wrap,
+.advisor-details .detail-item-title > .ico {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.advisor-details .detail-item-title > .ico-wrap .ico { width: 18px; height: 18px; }
+.advisor-details .detail-item-figure {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    text-align: right;
+    font-family: var(--font-serif);
+    font-size: 20px;
+    line-height: 1.1;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.advisor-details .detail-item-figure small {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+.advisor-details .detail-item-figure.tone-attention { color: var(--wp-attention); }
+
+/* The row's "What is …?" sits at the top of the opened row; the
+   card inside drops its own ? so there is one per row. */
+.advisor-details .detail-item > .detail-help {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    width: auto;
+    margin: 0 0 var(--space-3) 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-soft);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: none;
+}
+.advisor-details .detail-item > .detail-help:hover { background: var(--surface-hover); color: var(--text-main); border-color: var(--border-strong); transform: none; }
+.detail-help .ico { width: 15px; height: 15px; margin: 0; }
+.detail-item:not([open]) > .detail-help { display: none; }
+.advisor-details .detail-item > summary ~ * .card-header > .info-button { display: none; }
+/* The old priority label style (small caps) must not reach the
+   amount's money spans or the reason. */
+.monthly-plan-card .plan-priority .plan-priority-amount span,
+.monthly-plan-card .plan-priority .plan-priority-title span,
+.monthly-plan-card .plan-priority .plan-priority-reason span {
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: 0;
+    text-transform: none;
+    color: inherit;
+}
+.monthly-plan-card .plan-step:last-of-type { padding-bottom: 4px; }
