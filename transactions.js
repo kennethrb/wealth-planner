@@ -233,7 +233,11 @@ async function addTransaction() {
         budgetPosition = "";
     }
     
-    if (!date || !amount || !account) {
+    // Each problem shows under its own field; a move bigger than
+    // the account holds offers what it has instead (formCheck.js).
+    if (typeof validateTransactionForm === "function") {
+        if (!validateTransactionForm()) return;
+    } else if (!date || !amount || !account) {
         showStatus("Please complete all required fields.", "warning");
         return;
     }
@@ -926,7 +930,12 @@ function openPrefilledActivity({ budgetType, amount, details, fromAccountId, toA
     }
     if (toAccountId) set("txToAccount", toAccountId);
     renderRecentPlaces();
-    if (amount) setTimeout(() => document.querySelector('#transactionModal button[onclick="addTransaction()"]')?.focus(), 60);
+    // Too much for the account? Say so before Save is tapped.
+    if (typeof refreshTxFundsNotice === "function") refreshTxFundsNotice();
+    // Focus the choice that comes next: the fix when the account is
+    // short, otherwise Save.
+    if (amount) setTimeout(() => (document.querySelector("#txFundsNotice .funds-notice-use") ||
+        document.querySelector('#transactionModal button[onclick="addTransaction()"]'))?.focus(), 60);
 }
 
 // Fix potential date timezone offsets when editing transactions
@@ -935,6 +944,10 @@ let editingTransactionId = null;
 
 function resetTransactionForm() {
     editingTransactionId = null;
+    if (typeof clearFormErrors === "function") clearFormErrors("transactionModal");
+    const fundsNotice = document.getElementById("txFundsNotice");
+    if (fundsNotice) fundsNotice.innerHTML = "";
+    document.getElementById("txAmount")?.classList.remove("field-short");
     if (typeof pendingAdviceRecordId !== "undefined") pendingAdviceRecordId = null;
     document.getElementById("txDate").value = "";
     document.getElementById("txAmount").value = "";
@@ -1206,7 +1219,16 @@ async function saveCategoryFromModal() {
             "modalFundingSource"
         )?.value;
 
-    if (!categoryName) {
+    if (typeof checkFields === "function") {
+        const sameName = (appData?.categories || []).some(c => c.categoryId !== editingCategoryId &&
+            c.budgetType === budgetType &&
+            String(c.categoryName || "").trim().toLowerCase() === String(categoryName || "").toLowerCase());
+        const ok = checkFields([
+            { field: "modalCategoryName", ok: !!categoryName, message: "Give the category a name, like Groceries." },
+            { field: "modalCategoryName", ok: !sameName, message: `You already have a ${String(budgetType || "").toLowerCase()} category with this name.` }
+        ], "categoryModal");
+        if (!ok) return;
+    } else if (!categoryName) {
         showStatus(
             "Category name required",
             "warning"
@@ -1749,7 +1771,7 @@ async function createQuickCategory()
     const check = validateNewCategoryName(document.getElementById("quickCategoryName")?.value, budgetType);
     if (check.error)
     {
-        showStatus(check.error, "warning");
+        if (check.existing || typeof showFieldError !== "function") showStatus(check.error, "warning");
         if (check.existing)
         {
             closeCategoryManagerModal();
@@ -1757,6 +1779,7 @@ async function createQuickCategory()
         }
         else
         {
+            if (typeof showFieldError === "function") showFieldError("quickCategoryName", check.error);
             document.getElementById("quickCategoryName")?.focus();
         }
         return;

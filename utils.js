@@ -233,10 +233,24 @@ function showInputDialog(title, message, value = "", type = "number") {
     inputEl.value = value;
 
     modal.classList.add("show");
+    if (typeof clearFieldError === "function") clearFieldError(inputEl);
 
+    // Nothing typed (or not a number where one is asked for) shows
+    // a message under the box instead of saving (formCheck.js).
     saveBtn.onclick = () => {
+      const text = String(inputEl.value || "").trim();
+      const bad = !text ? "Type something first." :
+        type === "number" && !Number.isFinite(Number(text)) ? "Type numbers only." : "";
+      if (bad && typeof showFieldError === "function") {
+        showFieldError(inputEl, bad);
+        inputEl.focus();
+        return;
+      }
       modal.classList.remove("show");
       resolve(inputEl.value);
+    };
+    inputEl.onkeydown = event => {
+      if (event.key === "Enter") { event.preventDefault(); saveBtn.click(); }
     };
 
     cancelBtn.onclick = () => {

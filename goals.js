@@ -605,7 +605,22 @@ async function handleGoalFormSubmit(event) {
             "goalProtectionRole"
         )?.value || "OPTIONAL";
 
-    if (!goalName) {
+    if (typeof checkFields === "function") {
+        // Every problem under its own field (formCheck.js).
+        const text = id => document.getElementById(id)?.value || "";
+        const sameName = (appData?.goals || []).some(g => (g.goalId || g.id) !== editingGoalId &&
+            String(g.status || "").toUpperCase() !== "ARCHIVED" &&
+            String(g.goal || "").trim().toLowerCase() === goalName.toLowerCase());
+        const ok = checkFields([
+            { field: "goalName", ok: !!goalName, message: "Give the goal a name, like Japan trip." },
+            { field: "goalName", ok: !sameName, message: "You already have a goal with this name. Use a different one." },
+            { field: "goalTarget", ok: isPositiveAmount(text("goalTarget")), message: text("goalTarget") ? "Enter a target above zero." : "Enter how much you need." },
+            { field: "goalContribution", ok: isZeroOrMore(text("goalContribution")), message: "Enter 0 or more. Type 0 if you're not adding to it each month." },
+            { field: "goalCurrent", ok: goalMode === "PROTECTED" || isZeroOrMore(text("goalCurrent")), message: "Enter 0 or more." },
+            { field: "goalAccountId", ok: goalMode !== "PROTECTED" || !!goalAccountId, message: "Choose the account that holds this goal's money." }
+        ], "goalModal");
+        if (!ok) return;
+    } else if (!goalName) {
         showStatus("Please enter a goal name", "warning");
         return;
     }

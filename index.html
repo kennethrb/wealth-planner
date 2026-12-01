@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="saving.css">
   <link rel="stylesheet" href="appLock.css">
   <link rel="stylesheet" href="trust.css">
+  <link rel="stylesheet" href="formCheck.css">
 </head>
 <body data-tab="home">
 
@@ -437,7 +438,7 @@
   <!-- Account, goal and bill forms (moved out of the Wealth tab so they open from any tab) -->
   <div id="accountModal" class="modal-overlay">
   
-      <div class="modal-card">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="accountFormTitle">
   
           <div class="modal-header">
   
@@ -447,7 +448,7 @@
   
               <button
                   class="modal-close"
-                  onclick="closeAccountModal()">
+                  onclick="closeAccountModal()" aria-label="Close" type="button">
                   <span class="ico-wrap" data-icon="x"></span>
               </button>
   
@@ -558,7 +559,7 @@
 
   <div id="goalModal" class="modal-overlay">
 
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="goalFormTitle">
 
         <div class="modal-header">
 
@@ -568,7 +569,7 @@
 
             <button
                 class="modal-close"
-                onclick="closeGoalModal()">
+                onclick="closeGoalModal()" aria-label="Close" type="button">
 
                 <span class="ico-wrap" data-icon="x"></span>
 
@@ -649,7 +650,7 @@
 </div>
 
 <div id="billModal" class="modal-overlay">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="billFormTitle">
 
         <div class="modal-header">
             <h2 id="billFormTitle">
@@ -658,7 +659,7 @@
 
             <button
                 class="modal-close"
-                onclick="closeBillModal()">
+                onclick="closeBillModal()" aria-label="Close" type="button">
                 <span class="ico-wrap" data-icon="x"></span>
             </button>
         </div>
@@ -763,14 +764,14 @@
 
   <div id="transactionModal" class="modal-overlay">
   
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="transactionFormTitle">
   
       <div class="modal-header">
-        <h2><span class="ico-wrap" data-icon="credit-card"></span> Record Activity</h2>
+        <h2 id="transactionFormTitle"><span class="ico-wrap" data-icon="credit-card"></span> Record Activity</h2>
   
         <button
           class="modal-close"
-          onclick="closeTransactionModal()">
+          onclick="closeTransactionModal()" aria-label="Close" type="button">
           <span class="ico-wrap" data-icon="x"></span>
         </button>
       </div>
@@ -851,14 +852,14 @@
   </div>
 
   <div id="categoryModal" class="modal-overlay">
-      <div class="modal-card">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="categoryFormTitle">
   
           <div class="modal-header">
-              <h2><span class="ico-wrap" data-icon="tag"></span> Create Category</h2>
+              <h2 id="categoryFormTitle"><span class="ico-wrap" data-icon="tag"></span> Create Category</h2>
   
               <button
                   class="modal-close"
-                  onclick="closeCategoryModal()">
+                  onclick="closeCategoryModal()" aria-label="Close" type="button">
                   <span class="ico-wrap" data-icon="x"></span>
               </button>
           </div>
@@ -908,15 +909,15 @@
 
   <div id="categoryManagerModal" class="modal-overlay">
 
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="categoryManagerTitle">
 
         <div class="modal-header">
 
-            <h2><span class="ico-wrap" data-icon="tag"></span> Manage Categories</h2>
+            <h2 id="categoryManagerTitle"><span class="ico-wrap" data-icon="tag"></span> Manage Categories</h2>
 
             <button
                 class="modal-close"
-                onclick="closeCategoryManagerModal()">
+                onclick="closeCategoryManagerModal()" aria-label="Close" type="button">
                 <span class="ico-wrap" data-icon="x"></span>
             </button>
 
@@ -930,15 +931,15 @@
 
 <div id="receiptModal" class="modal-overlay">
 
-    <div class="modal-card receipt-card">
+    <div class="modal-card receipt-card" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
 
         <div class="modal-header">
-            <h2><span class="ico-wrap" data-icon="camera"></span> Scan Receipt</h2>
+            <h2 id="receiptTitle"><span class="ico-wrap" data-icon="camera"></span> Scan Receipt</h2>
 
             <button
                 class="modal-close"
                 aria-label="Close"
-                onclick="closeReceiptModal()">
+                onclick="closeReceiptModal()" type="button">
                 <span class="ico-wrap" data-icon="x"></span>
             </button>
         </div>
@@ -1100,14 +1101,14 @@
 
 <div id="activityMethodModal" class="modal-overlay">
 
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="activityMethodTitle">
 
         <div class="modal-header">
-            <h2><span class="ico-wrap" data-icon="credit-card"></span> Record Activity</h2>
+            <h2 id="activityMethodTitle"><span class="ico-wrap" data-icon="credit-card"></span> Record Activity</h2>
 
             <button
                 class="modal-close"
-                onclick="closeActivityMethodModal()">
+                onclick="closeActivityMethodModal()" aria-label="Close" type="button">
                 <span class="ico-wrap" data-icon="x"></span>
             </button>
         </div>
@@ -1256,25 +1257,25 @@
 
   <!-- Confirmation Modal -->
   <div id="confirmModal" class="confirm-modal">
-      <div class="confirm-card">
+      <div class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
           <h3 id="confirmTitle"> Confirm Action </h3>
           <p id="confirmMessage"> Are you sure? </p>
           <div class="confirm-actions">
-              <button class="btn-secondary" id="confirmCancel"> Cancel </button>
-              <button class="btn-danger" id="confirmOk"> Confirm </button>
+              <button type="button" class="btn-secondary" id="confirmCancel">Cancel</button>
+              <button type="button" class="btn-danger" id="confirmOk">Confirm</button>
           </div>
       </div>
   </div>
 
   <!-- Input Modal -->
   <div id="inputModal" class="confirm-modal">
-    <div class="confirm-card">
+    <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="inputTitle">
       <h3 id="inputTitle">Edit Value</h3>
       <p id="inputMessage">Enter a new value.</p>
       <input type="number" inputmode="decimal" id="inputValue">
-      <div class="confirm-actions" style="margin-top:20px;">
-        <button class="btn-secondary" id="inputCancel">Cancel</button>
-        <button id="inputSave">Save</button>
+      <div class="confirm-actions">
+        <button type="button" class="btn-secondary" id="inputCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="inputSave">Save</button>
       </div>
     </div>
   </div>
@@ -1321,6 +1322,7 @@
   <script src="icons.js"></script>
   <script src="preferences.js"></script>
   <script src="utils.js"></script>
+  <script src="formCheck.js"></script>
   <script src="scrollLock.js"></script>
   <script src="appLock.js"></script>
   <script src="guideTerms.js"></script>

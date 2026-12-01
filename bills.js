@@ -85,7 +85,20 @@ async function addRecurringBill() {
     const dueDay = dueDayInput?.value;
     const account = accountInput?.value;
 
-    if (!billName || !amount || !dueDay) {
+    if (typeof checkFields === "function") {
+        // Every problem under its own field (formCheck.js).
+        const day = Number(dueDay);
+        const needsTo = budgetType === "Savings" || budgetType === "Debt";
+        const ok = checkFields([
+            { field: "billName", ok: !!String(billName || "").trim(), message: "Give the bill a name, like Electricity." },
+            { field: "billBudgetPosition", ok: !!budgetPosition, message: "Choose a category." },
+            { field: "billAmount", ok: amountType === "Variable" ? isZeroOrMore(amount) && String(amount || "").trim() !== "" : isPositiveAmount(amount),
+                message: amountType === "Variable" ? "Enter a usual amount. You can change it each month." : (amount ? "Enter an amount above zero." : "Enter the amount.") },
+            { field: "billDueDay", ok: Number.isInteger(day) && day >= 1 && day <= 31, message: "Enter a day of the month from 1 to 31." },
+            { field: "billAccount", ok: !!account, message: "Choose the account it's paid from." }
+        ].filter(check => check.field !== "billBudgetPosition" || !needsTo || document.getElementById("billBudgetPosition")?.options.length), "billModal");
+        if (!ok) return;
+    } else if (!billName || !amount || !dueDay) {
         showStatus("Please complete all required fields.", "warning");
         return;
     }

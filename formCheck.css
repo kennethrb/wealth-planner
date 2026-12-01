@@ -1,0 +1,73 @@
+/* =====================================================
+   FORM CHECKS (formCheck.js)
+   The message sits right under the field that needs fixing,
+   in the risk colour, with the field's border to match. The
+   "Not enough in …" panel sits under the amount.
+   ===================================================== */
+
+input.field-invalid,
+select.field-invalid,
+textarea.field-invalid,
+input.field-short {
+    border-color: var(--wp-risk) !important;
+}
+input.field-invalid:focus,
+select.field-invalid:focus,
+textarea.field-invalid:focus {
+    box-shadow: 0 0 0 3px var(--risk-line);
+}
+
+.field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: var(--wp-risk);
+    text-transform: none;
+    letter-spacing: normal;
+}
+.field-error .ico { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+
+/* ---------- Not enough in the account ---------- */
+#txFundsNotice:empty { display: none; }
+.funds-notice {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+    margin-top: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--risk-line);
+    background: color-mix(in srgb, var(--wp-risk) 7%, var(--surface));
+    text-transform: none;
+    letter-spacing: normal;
+}
+.funds-notice.is-warning {
+    border-color: color-mix(in srgb, var(--wp-attention) 40%, transparent);
+    background: color-mix(in srgb, var(--wp-attention) 8%, var(--surface));
+}
+.funds-notice-icon { color: var(--wp-risk); display: grid; place-items: center; width: 18px; height: 20px; }
+.funds-notice.is-warning .funds-notice-icon { color: var(--wp-attention); }
+.funds-notice-icon .ico { width: 16px; height: 16px; }
+.funds-notice-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.funds-notice-text strong { font-size: 14px; font-weight: 600; color: var(--text-main); }
+.funds-notice-text span { font-size: 13px; line-height: 1.45; color: var(--text-soft); }
+.funds-notice .funds-notice-use {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 44px;
+    min-height: 0;
+    margin-top: var(--space-2);
+    border-radius: 12px;
+    font-size: 14px;
+    display: block;
+}
+.funds-notice .funds-notice-use + .funds-notice-use { margin-top: 0; }
+.funds-notice .btn-secondary.funds-notice-use { background: var(--surface); }
+
+/* Inside the small dialogs the message keeps the risk colour
+   (their paragraphs are grey). */
+.confirm-card p.field-error { color: var(--wp-risk); margin: 6px 0 0; }

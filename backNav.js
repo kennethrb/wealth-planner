@@ -192,8 +192,30 @@ function backInsideSetup() {
     else closeSetup();
 }
 
+// ---------- Escape ----------
+
+// On a computer, Escape does what Back does: it closes the pop-up
+// on top (or steps back inside it). These pop-ups already answer
+// Escape themselves, so they are left to it.
+const ESCAPE_HANDLED_ELSEWHERE = ["featureGuideModal", "quickEntrySheet", "setupFlow", "appLock", "guideTour", "adviceMenu", "receiptViewer"];
+
+function onBackNavEscape(event) {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    const top = backNavStack[backNavStack.length - 1];
+    if (!top || ESCAPE_HANDLED_ELSEWHERE.includes(top)) return;
+    const layer = BACK_LAYERS.find(item => item.id === top);
+    if (!layer || !isBackLayerOpen(layer)) return;
+    event.preventDefault();
+    try {
+        layer.back();
+    } catch (error) {
+        console.error(error);
+    }
+}
+
 if (typeof window !== "undefined" && typeof history !== "undefined" && typeof MutationObserver !== "undefined") {
     window.addEventListener("popstate", onBackNavPopState);
+    document.addEventListener("keydown", onBackNavEscape);
     document.addEventListener("DOMContentLoaded", () => {
         // A reload with a pop-up open: nothing is open now.
         if (backNavDepth() > 0) {
