@@ -1313,7 +1313,10 @@ async function readReceipt() {
             const result = await worker.recognize(image, {}, { text: true, blocks: true });
             if (!current()) return;
             const lines = receiptLinesFromResult(result);
-            const reread = parseReceiptText(lines ? { lines } : result?.data?.text || "");
+            const readInput = lines ? { lines } : result?.data?.text || "";
+            let reread = parseReceiptText(readInput);
+            // GCash, Maya and other wallet screenshots (shareReceipt.js).
+            if (typeof applyWalletScreenshot === "function") reread = applyWalletScreenshot(reread, readInput);
             receiptState.text = [receiptState.text, result?.data?.text || ""].filter(Boolean).join("\n");
             parsed = parsed ? mergeReceiptReads(parsed, reread) : reread;
             if (!gray) break;
@@ -1377,7 +1380,7 @@ function setReceiptTag(field, source) {
     const guess = receiptState.suggestion?.source?.cardGuess;
     tag.textContent = source === "card" && (guess || last4)
         ? `Card ••${guess || last4}${guess ? "?" : ""}`
-        : info.text;
+        : (source === "text" && receiptState.parsed?.wallet ? "From screenshot" : info.text);
     const unsure = info.tone || (source === "card" && guess ? "check" : "");
     tag.className = `receipt-tag${unsure ? ` is-${unsure}` : ""}`;
 }
@@ -1475,6 +1478,9 @@ function showReceiptReview(parsed, { skipped = false } = {}) {
 
 function describeReceiptRead(parsed, skipped, unsure = {}, suggestion = {}) {
     if (skipped) return "Enter the details from your receipt.";
+    if (parsed.wallet && parsed.moneyIn) {
+        return "This looks like money coming in, not a payment. To record it, close this and use Log income.";
+    }
     if (parsed.fromText) {
         if (parsed.moneyIn) {
             return "This looks like money coming in, not a payment. To record it, close this and use Log income.";

@@ -924,6 +924,10 @@
             <!-- Take photo opens the phone's own camera app (full quality); Upload opens the gallery or files. -->
             <input type="file" id="receiptCamera" accept="image/*" capture="environment" class="receipt-file" tabindex="-1" aria-hidden="true" />
             <input type="file" id="receiptImage" accept="image/*" class="receipt-file" tabindex="-1" aria-hidden="true" />
+            <p class="receipt-share-tip" id="receiptShareTip" hidden>
+                <span class="ico-wrap" data-icon="share-2"></span>
+                <span>GCash or Maya receipt? Tap Share on it and choose Wealth Planner. It opens here, ready to check.</span>
+            </p>
             <p class="receipt-privacy">
                 <span class="ico-wrap" data-icon="lock"></span>
                 Read on your phone. The photo isn't uploaded or saved.
@@ -1293,6 +1297,7 @@
   <script src="receiptImage.js"></script>
   <script src="receipt.js"></script>
   <script src="bankText.js"></script>
+  <script src="shareReceipt.js"></script>
   <script src="balanceCheck.js"></script>
   <!-- Application Bootstrap: -->  
   <script src="app.js"></script>
