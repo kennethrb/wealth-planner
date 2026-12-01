@@ -170,3 +170,9 @@ test("money boxes: ₱88,000.00 on screen, the plain number to the app", () => {
     assert.equal(sb.get('cleanMoneyText("abc")'), "");
     assert.equal(sb.get('getMoneySymbol()'), "₱");
 });
+
+test("Edit Category finds Save by what it does, never the header's X", () => {
+    const src = fs.readFileSync(path.join(ROOT, "transactions.js"), "utf8");
+    assert.doesNotMatch(src, /#categoryModal button\[type='button'\]/);
+    assert.match(src, /#categoryModal button\[onclick=\\"saveCategoryFromModal\(\)\\"\]/);
+});

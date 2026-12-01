@@ -1185,7 +1185,7 @@ function closeCategoryModal() {
     // After editing a category the button said "Save Changes".
     const saveButton =
         document.querySelector(
-            "#categoryModal .form-actions button, #categoryModal button[type='button'].btn-primary"
+            "#categoryModal button[onclick=\"saveCategoryFromModal()\"]"
         );
 
     if (saveButton) {
@@ -1367,7 +1367,7 @@ function editCategory(categoryId) {
         "Edit Category";
 
     document.querySelector(
-        "#categoryModal button[type='button']"
+        "#categoryModal button[onclick=\"saveCategoryFromModal()\"]"
     ).textContent =
         "Save Changes";
 
@@ -1378,6 +1378,9 @@ function editCategory(categoryId) {
         .classList.add("show");
 }
 
+// The Save button is found by what it does, not as "the first
+// button": the header's X is a button too (it used to be renamed
+// "Save Changes" and the Delete bar was built around it).
 function injectCategoryDeleteButton(category){
     let existingDelete =
         document.getElementById(
@@ -1396,7 +1399,7 @@ function injectCategoryDeleteButton(category){
 
     const saveButton =
         document.querySelector(
-            "#categoryModal button[type='button']"
+            "#categoryModal button[onclick=\"saveCategoryFromModal()\"]"
         );
 
     if (!saveButton)
