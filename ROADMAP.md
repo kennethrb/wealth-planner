@@ -41,12 +41,15 @@ explain more than they show.
 | N5 | Payday ritual (15th and 30th) + "Remind me on payday" | ✅ PR #36 (no Code.gs change) |
 | N6 | Goals with rings and finish dates | ✅ PR #31 |
 | N7 | Bank badges, accounts grouped with subtotals | ✅ PR #31 |
-| N8 | Share screenshots to the app (Android) | To do |
+| N8 | Share screenshots to the app (Android) | ✅ PR #38 |
 
 Also in PR #31: the fast entry sheet (keypad first, Paste text,
 Scan receipt, recent places) from mockup 2.
 
 ## Later (after logins and payments)
+
+Full detail, "Next up" order and changelog: [docs/premium-roadmap.md](docs/premium-roadmap.md).
+Next up: L1 logins first; L4 PH pack can be built alongside.
 
 | # | What |
 |---|---|
