@@ -1,24 +1,100 @@
 /**
- * Wealth Planner service worker: sharing to the app only.
+ * Wealth Planner service worker.
  *
- * Android sends a shared screenshot (Share → Wealth Planner) to
- * ./share-receipt as a form post. GitHub Pages can't take a post,
- * so this worker catches it, keeps the picture on this phone for
- * a moment (in the "wp-share-inbox" cache) and opens the app at
- * ./?shared=receipt, where shareReceipt.js picks it up and starts
- * Scan Receipt. Nothing leaves the phone.
+ * 1. Sharing to the app. Android sends a shared screenshot
+ *    (Share → Wealth Planner) to ./share-receipt as a form post.
+ *    GitHub Pages can't take a post, so this worker catches it,
+ *    keeps the picture on this phone for a moment (in the
+ *    "wp-share-inbox" cache) and opens the app at
+ *    ./?shared=receipt, where shareReceipt.js picks it up and
+ *    starts Scan Receipt. Nothing leaves the phone.
  *
- * Everything else goes to the network exactly as before: this
- * worker never stores the app's own files, so an update on
- * GitHub Pages always shows up straight away.
+ * 2. Opening without a connection. The app's own files (the page,
+ *    scripts, styles, icons) are kept in the "wp-app" cache. They
+ *    are always fetched fresh first, so an update on GitHub Pages
+ *    shows up straight away; the kept copy is used only when the
+ *    phone is offline or the network takes too long. No money
+ *    data is ever stored here: the Sheet's numbers live in the
+ *    app's own saved copy (app.js), which "Remove my data from
+ *    this phone" clears. Calls to Apps Script are never touched.
  */
+
+const APP_CACHE = "wp-app-v1";
+// After this long, a slow network loses to the kept copy.
+const NETWORK_WAIT_MS = 3500;
 
 const SHARE_CACHE = "wp-share-inbox";
 const SHARE_FILE_KEY = "./share-inbox/file";
 const SHARE_TEXT_KEY = "./share-inbox/text";
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+// The page and every file it loads, read from index.html itself so
+// this list never goes out of date.
+async function keepAppFiles() {
+    const cache = await caches.open(APP_CACHE);
+    const page = await fetch("./", { cache: "no-cache" });
+    if (!page.ok) return;
+    const html = await page.clone().text();
+    await cache.put("./", page);
+    const files = new Set(["./manifest.webmanifest"]);
+    html.replace(/(?:src|href)="([^"]+)"/g, (match, url) => {
+        if (!/^(https?:|data:|#|mailto:)/.test(url)) files.add(url);
+        return match;
+    });
+    await Promise.all([...files].map(url =>
+        fetch(url, { cache: "no-cache" })
+            .then(response => (response.ok ? cache.put(url, response) : null))
+            .catch(() => null)
+    ));
+}
+
+self.addEventListener("install", event => {
+    self.skipWaiting();
+    event.waitUntil(keepAppFiles().catch(() => null));
+});
+self.addEventListener("activate", event => event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names
+        .filter(name => name.indexOf("wp-app-") === 0 && name !== APP_CACHE)
+        .map(name => caches.delete(name)));
+    await self.clients.claim();
+})()));
+
+function isAppFile(request) {
+    if (request.method !== "GET") return false;
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return false;
+    if (!url.pathname.startsWith(new URL(self.registration.scope).pathname)) return false;
+    return !url.pathname.includes("/share-inbox/");
+}
+
+// Fresh from the network first; the kept copy when offline or slow.
+async function appFile(event) {
+    const request = event.request;
+    const cache = await caches.open(APP_CACHE);
+    const isPage = request.mode === "navigate";
+    const key = isPage ? "./" : request;
+    const fromNetwork = fetch(request).then(response => {
+        if (response && response.ok && response.type === "basic") {
+            event.waitUntil(cache.put(key, response.clone()));
+        }
+        return response;
+    });
+    const kept = () => cache.match(key, { ignoreSearch: true });
+    try {
+        return await Promise.race([
+            fromNetwork,
+            new Promise((resolve, reject) => setTimeout(async () => {
+                const copy = await kept();
+                if (copy) resolve(copy);
+                else fromNetwork.then(resolve, reject);
+            }, NETWORK_WAIT_MS))
+        ]);
+    } catch (error) {
+        const copy = await kept();
+        if (copy) return copy;
+        throw error;
+    }
+}
 
 function isShareRequest(url) {
     return new URL(url).pathname.endsWith("/share-receipt");
@@ -55,7 +131,10 @@ async function receiveShare(request) {
 }
 
 self.addEventListener("fetch", event => {
-    if (!isShareRequest(event.request.url)) return;
+    if (!isShareRequest(event.request.url)) {
+        if (isAppFile(event.request)) event.respondWith(appFile(event));
+        return;
+    }
     if (event.request.method === "POST") {
         event.respondWith(receiveShare(event.request));
     } else {

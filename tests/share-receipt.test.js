@@ -99,13 +99,16 @@ test("the manifest lists the app in Android's Share menu for pictures", () => {
 
 // sw.js in a sandbox with Node's own Request, FormData, Response
 // and a pretend cache.
+// Like the real Cache: a Request is looked up by its address.
+const cacheKey = key => (typeof key === "string" ? key : key.url);
+
 function loadWorker() {
     const stored = new Map();
     const listeners = {};
     const cache = {
-        put: async (key, response) => { stored.set(key, response); },
-        delete: async key => stored.delete(key),
-        match: async key => stored.get(key)
+        put: async (key, response) => { stored.set(cacheKey(key), response); },
+        delete: async key => stored.delete(cacheKey(key)),
+        match: async key => stored.get(cacheKey(key))
     };
     const context = {
         self: {
@@ -114,17 +117,27 @@ function loadWorker() {
             skipWaiting() {},
             addEventListener: (name, fn) => { listeners[name] = fn; }
         },
-        caches: { open: async () => cache },
+        caches: { open: async () => cache, keys: async () => [] },
+        // The network: answers app files unless switched off.
+        fetch: async request => {
+            if (network.offline) throw new TypeError("Failed to fetch");
+            const response = new Response("fresh " + new URL(request.url || request, "https://example.test/wealth-planner/").pathname);
+            Object.defineProperty(response, "type", { value: "basic" });
+            return response;
+        },
+        setTimeout, Promise, Set,
         Response, URL, Error
     };
+    const network = { offline: false };
+    context.self.location = new URL("https://example.test/wealth-planner/sw.js");
     vm.createContext(context);
     vm.runInContext(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"), context, { filename: "sw.js" });
     const fetch = async request => {
         let answer = null;
-        listeners.fetch({ request, respondWith: promise => { answer = promise; } });
+        listeners.fetch({ request, respondWith: promise => { answer = promise; }, waitUntil: promise => promise });
         return answer ? await answer : null;
     };
-    return { stored, fetch };
+    return { stored, fetch, network };
 }
 
 test("the service worker keeps a shared screenshot and opens the app", async () => {
@@ -154,10 +167,23 @@ test("an empty share opens the app with a gentle note, and other requests are le
     const worker = loadWorker();
     const response = await worker.fetch(new Request("https://example.test/wealth-planner/share-receipt", { method: "POST", body: new FormData() }));
     assert.equal(response.headers.get("Location"), "https://example.test/wealth-planner/?shared=failed");
-    assert.equal(await worker.fetch(new Request("https://example.test/wealth-planner/app.js")), null,
-        "the app's own files always come fresh from the network");
+    assert.equal(await worker.fetch(new Request("https://example.test/script-elsewhere.js")), null,
+        "files from other sites are left alone");
     const opened = await worker.fetch(new Request("https://example.test/wealth-planner/share-receipt"));
     assert.equal(opened.headers.get("Location"), "https://example.test/wealth-planner/");
+});
+
+test("the app's own files come fresh from the network, and from the phone when offline", async () => {
+    const worker = loadWorker();
+    const online = await worker.fetch(new Request("https://example.test/wealth-planner/app.js"));
+    assert.equal(await online.text(), "fresh /wealth-planner/app.js", "online: always the newest file");
+    await new Promise(resolve => setImmediate(resolve));
+    worker.network.offline = true;
+    const kept = await worker.fetch(new Request("https://example.test/wealth-planner/app.js"));
+    assert.ok(kept, "offline: the copy kept on the phone");
+    assert.equal(await kept.text(), "fresh /wealth-planner/app.js");
+    assert.equal(await worker.fetch(new Request("https://example.test/wealth-planner/app.js", { method: "POST", body: "x" })), null,
+        "posts (and so every call to the Sheet) are never kept");
 });
 
 test("the app knows when it was opened from a share", async () => {

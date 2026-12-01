@@ -323,8 +323,11 @@ function clearButtonProgress(button) {
 // ---------- Instant activity: shows now, saves in background ----------
 
 // Activities not yet in the Sheet: { tempId, mode, payload, state }
-// where state is "saving" or "failed". Failed ones are kept on
-// this device so a reload doesn't lose them.
+// where state is "saving", "waiting" (no connection: it goes by
+// itself once back online, offline.js) or "failed" (the Sheet said
+// no: tap to retry). All are kept on this device so a reload
+// doesn't lose them. payload.id is made on the phone, so the Sheet
+// can tell a retry from a new activity.
 const WP_LOCAL_ACTIVITY_KEY = "wpUnsavedActivity";
 let wpLocalActivity = readLocalActivity();
 // Activities being deleted: hidden even if a reload still has them.
@@ -334,9 +337,12 @@ function readLocalActivity() {
     try {
         const list = JSON.parse(localStorage.getItem(WP_LOCAL_ACTIVITY_KEY) || "[]");
         // A save still running when the page closed may or may not
-        // have reached the Sheet: show it as not saved; it drops
-        // out by itself if the Sheet has it (mergeLocalActivity).
-        return Array.isArray(list) ? list.map(entry => ({ ...entry, state: "failed" })) : [];
+        // have reached the Sheet: it waits to be sent again, and
+        // drops out by itself if the Sheet has it
+        // (mergeLocalActivity).
+        return Array.isArray(list)
+            ? list.map(entry => ({ ...entry, state: entry.state === "failed" ? "failed" : "waiting" }))
+            : [];
     } catch (error) {
         return [];
     }
@@ -394,6 +400,11 @@ function toInputDate(value) {
 }
 
 function sameActivity(tx, payload) {
+    // Same ID: the Sheet has this very activity.
+    if (payload.id && (tx.transactionId || tx["Transaction ID"]) === payload.id) return true;
+    // A Sheet that keeps phone-made IDs: only the ID counts, so two
+    // identical coffees on one day both stay.
+    if (payload.id && typeof sheetSendsChanges === "function" && sheetSendsChanges()) return false;
     return toInputDate(tx.Date || tx.date) === payload.date &&
         Math.abs(Number(tx.Amount || tx.amount || 0) - Number(payload.amount || 0)) < 0.005 &&
         String(tx.Details || tx.details || "").trim() === String(payload.details || "").trim() &&
@@ -411,8 +422,9 @@ function mergeLocalActivity() {
     }
     let changed = false;
     wpLocalActivity = wpLocalActivity.filter(entry => {
-        // A failed one the Sheet turns out to have: it got there.
-        if (entry.state === "failed" && list.some(tx => sameActivity(tx, entry.payload))) {
+        // One not being sent that the Sheet turns out to have: it
+        // got there.
+        if (entry.state !== "saving" && list.some(tx => sameActivity(tx, entry.payload))) {
             changed = true;
             return false;
         }
@@ -449,7 +461,7 @@ function saveActivityInstantly(payload, options = {}) {
     const entry = {
         tempId: `local-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
         mode: payload.mode || appMode,
-        payload: { ...payload },
+        payload: { ...payload, id: payload.id || (typeof newClientId === "function" ? newClientId() : undefined) },
         state: "saving",
         statementItemId: options.statementItemId || "",
         options
@@ -461,7 +473,11 @@ function saveActivityInstantly(payload, options = {}) {
     return sendLocalActivity(entry);
 }
 
-async function sendLocalActivity(entry) {
+// Offline toasts: once per stretch offline, not once per item.
+let wpOfflineToastShown = false;
+
+async function sendLocalActivity(entry, { quiet = false } = {}) {
+    if (!entry.payload.id && typeof newClientId === "function") entry.payload.id = newClientId();
     entry.state = "saving";
     syncLocalTransaction(entry);
     const options = entry.options || {};
@@ -485,6 +501,9 @@ async function sendLocalActivity(entry) {
                 console.error("After-save step failed:", error);
             }
         }
+        wpOfflineToastShown = false;
+        if (typeof updateOutboxPill === "function") updateOutboxPill();
+        if (quiet) return true;
         if (typeof showStatus === "function") {
             showStatus(escapeHtml(options.successText || `Saved: ${describeActivity(entry.payload)}`), "success");
         }
@@ -492,10 +511,19 @@ async function sendLocalActivity(entry) {
         return true;
     } catch (error) {
         console.error("Saving activity failed:", error);
-        entry.state = "failed";
+        const noConnection = isConnectionError(error) || (typeof isOffline === "function" && isOffline());
+        entry.state = noConnection ? "waiting" : "failed";
         writeLocalActivity();
         syncLocalTransaction(entry);
         await redrawAfterLocalChange();
+        if (typeof updateOutboxPill === "function") updateOutboxPill();
+        if (noConnection) {
+            if (!quiet && !wpOfflineToastShown && typeof showStatus === "function") {
+                wpOfflineToastShown = true;
+                showStatus(`You're offline. ${escapeHtml(entry.payload.details || "It")} is kept on this phone and saves by itself when you're back online.`, "info");
+            }
+            return false;
+        }
         showActionToast(
             `Couldn't save ${escapeHtml(entry.payload.details || "that")} yet. ${isConnectionError(error) ? "Check your connection." : ""}`,
             "error", "Retry", () => retryLocalActivity(entry.tempId), 8000
@@ -507,6 +535,7 @@ async function sendLocalActivity(entry) {
 function retryLocalActivity(tempId) {
     const entry = wpLocalActivity.find(item => item.tempId === tempId);
     if (!entry || entry.state === "saving") return;
+    wpOfflineToastShown = false;
     entry.state = "saving";
     syncLocalTransaction(entry);
     redrawAfterLocalChange();
@@ -541,10 +570,13 @@ async function openLocalActivity(tempId) {
         showStatus("Still saving this one…", "info");
         return;
     }
+    const waiting = entry.state === "waiting";
     const retry = await showChoiceDialog(
-        "Not saved yet",
-        `${describeActivity(entry.payload)} isn't in your sheet yet.`,
-        "Try again",
+        waiting ? "Waiting to save" : "Not saved yet",
+        waiting
+            ? `${describeActivity(entry.payload)} is on this phone and goes to your sheet by itself when you're online.`
+            : `${describeActivity(entry.payload)} isn't in your sheet yet.`,
+        waiting ? "Save now" : "Try again",
         "Remove it"
     );
     if (retry) retryLocalActivity(tempId);
@@ -576,14 +608,19 @@ async function showChoiceDialog(title, message, okLabel, cancelLabel) {
 // (transactions.js adds these to the row).
 function getActivitySaveClass(tx) {
     if (!tx || !tx._saveState) return "";
-    return tx._saveState === "failed" ? " is-unsaved" : " is-saving";
+    if (tx._saveState === "failed") return " is-unsaved";
+    return tx._saveState === "waiting" ? " is-waiting" : " is-saving";
 }
 
 function getActivitySaveNote(tx) {
     if (!tx || !tx._saveState) return "";
-    return tx._saveState === "failed"
-        ? `<span class="row-save-state is-failed">${icon("triangle-alert", "ico-sm")} Not saved · tap to retry</span>`
-        : `<span class="row-save-state">${icon("loader-circle", "ico-sm spin")} Saving</span>`;
+    if (tx._saveState === "failed") {
+        return `<span class="row-save-state is-failed">${icon("triangle-alert", "ico-sm")} Not saved · tap to retry</span>`;
+    }
+    if (tx._saveState === "waiting") {
+        return `<span class="row-save-state is-waiting">${icon("clock", "ico-sm")} Saves when online</span>`;
+    }
+    return `<span class="row-save-state">${icon("loader-circle", "ico-sm spin")} Saving</span>`;
 }
 
 // The Sheet's activity as the payload that would add it again.
@@ -622,6 +659,13 @@ function deleteActivityInstantly(transactionId) {
         })
         .catch(async error => {
             console.error("Deleting activity failed:", error);
+            // No connection: the delete waits on this phone and goes
+            // once back online (offline.js). The row stays hidden.
+            if ((isConnectionError(error) || (typeof isOffline === "function" && isOffline())) &&
+                typeof queueOfflineSave === "function") {
+                queueOfflineSave("deleteTransaction", { mode: appMode, id: transactionId }, details);
+                return "waiting";
+            }
             wpDeletingActivity.delete(transactionId);
             appData.transactions = [...(appData.transactions || []), tx];
             await redrawAfterLocalChange();
@@ -631,6 +675,15 @@ function deleteActivityInstantly(transactionId) {
         });
 
     showActionToast(`Deleted ${escapeHtml(details)}`, "success", "Undo", async () => {
+        // Still waiting on this phone: just don't send it.
+        if (typeof cancelOfflineSave === "function" && cancelOfflineSave(item =>
+            item.action === "deleteTransaction" && item.params.id === transactionId)) {
+            wpDeletingActivity.delete(transactionId);
+            appData.transactions = [...(appData.transactions || []), tx];
+            await redrawAfterLocalChange();
+            showStatus(`Restored ${escapeHtml(details)}`, "success");
+            return;
+        }
         if (await deleted) saveActivityInstantly(activityPayloadFromTx(tx), { successText: `Restored ${details}` });
     });
     return deleted;
@@ -674,6 +727,18 @@ async function setAdviceStatusInstantly(recommendationId, status, completedVia, 
         redrawAdvice();
     }
     const ok = await send();
+    if (!ok && typeof lastSaveLostConnection === "function" && lastSaveLostConnection() &&
+        typeof queueOfflineSave === "function") {
+        // Offline: keep it on screen, send it once back online.
+        queueOfflineSave("updateAdvisorMemory", { mode: appMode, recommendationId, status, completedVia: completedVia || "MANUAL" },
+            ADVICE_STATUS_WORDS[status] || "advice");
+        if (record) storeAdvisorMemoryRecords([{ ...record, status, statusDate: new Date().toISOString() }]);
+        redrawAdvice();
+        if (typeof showStatus === "function") {
+            showStatus(`${ADVICE_STATUS_WORDS[status] || "Saved"} on this phone. It reaches your sheet when you're back online.`, "info");
+        }
+        return true;
+    }
     if (!ok) {
         if (before) storeAdvisorMemoryRecords([before]);
         redrawAdvice();
@@ -724,6 +789,8 @@ function showFirstLoadSkeletons() {
 
 // ---------- Don't leave with a save running ----------
 
+// Waiting saves are kept on this phone, so only a save that is
+// being sent right now makes leaving risky.
 function hasUnsavedWork() {
     return wpSavesInFlight > 0 || wpLocalActivity.some(entry => entry.state === "saving");
 }

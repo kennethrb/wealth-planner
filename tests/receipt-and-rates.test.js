@@ -214,10 +214,14 @@ test("Save expense records one expense with the checked details", async () => {
         .map(call => JSON.parse(call.options.body))
         .filter(body => body.action === "addTransaction");
     assert.equal(saves.length, 1);
+    // An ID made on the phone, so a retry can't add it twice, and
+    // a request for only what changed (offline.js).
+    assert.match(saves[0].id, /^[0-9a-f-]{36}$/);
+    assert.equal(saves[0].returnChanges, "1");
     assert.deepEqual(
-        { ...saves[0], key: undefined },
+        { ...saves[0], key: undefined, id: undefined, returnChanges: undefined },
         {
-            action: "addTransaction", key: undefined, mode: "PERSONAL", date: "2026-11-19", amount: "274",
+            action: "addTransaction", key: undefined, id: undefined, returnChanges: undefined, mode: "PERSONAL", date: "2026-11-19", amount: "274",
             details: "Jollibee", account: "ACC_GC", budgetType: "Expense",
             budgetPosition: "Dining Out", transferToAccount: ""
         }

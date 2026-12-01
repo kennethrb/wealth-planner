@@ -219,7 +219,16 @@ function doPost(e) {
 
     delete params.key;
 
-    return routeRequest(params);
+    // Newer app versions ask for what a save changed, so they can
+    // update the screen without reloading everything (see
+    // addSaveChanges). Older versions don't ask and get the same
+    // answer as before.
+    const wantChanges = params.returnChanges === "1";
+    delete params.returnChanges;
+
+    const output = routeRequest(params);
+
+    return wantChanges ? addSaveChanges(output, params) : output;
   } catch (err) {
     return createJsonResponse({
       success: false,
@@ -341,6 +350,96 @@ function routeRequest(params) {
       default:
         return createJsonResponse({ error: "Invalid Action: " + action });
     }
+}
+
+/* ===================================================
+    2a. WHAT A SAVE CHANGED
+    After a save the app used to reload every tab of the Sheet
+    (getAllData). Now the save's answer carries only what it
+    changed: the one activity row for activity saves, or the
+    one tab a save touched. The app patches its copy with it.
+=================================================== */
+
+// Which tab each save touches. "row" means only the saved
+// activity row is sent back; "table" means the whole tab.
+const SAVE_CHANGES = {
+  addTransaction: { table: "transactions", row: true },
+  updateTransaction: { table: "transactions", row: true },
+  deleteTransaction: { table: "transactions", row: true },
+  generateBills: { table: "transactions" },
+  generateSingleBill: { table: "transactions" },
+  addAccount: { table: "accounts" },
+  updateAccount: { table: "accounts" },
+  archiveAccount: { table: "accounts" },
+  deleteAccount: { table: "accounts" },
+  addGoal: { table: "goals" },
+  updateGoal: { table: "goals" },
+  markGoalFunded: { table: "goals" },
+  graduateGoal: { table: "goals" },
+  archiveGoal: { table: "goals" },
+  deleteGoal: { table: "goals" },
+  addCategory: { table: "categories" },
+  updateCategory: { table: "categories" },
+  deleteCategory: { table: "categories" },
+  addRecurringBill: { table: "recurringBills" },
+  updateRecurringBill: { table: "recurringBills" },
+  deleteRecurringBill: { table: "recurringBills" },
+  addAdvisorMemory: { table: "advisorMemory" },
+  updateAdvisorMemory: { table: "advisorMemory" },
+  saveAdvisorRecommendations: { table: "advisorMemory" },
+  recordAdvisorOutcomes: { table: "advisorMemory" },
+  saveMonthlyPlan: { table: "monthlyPlans" },
+  updateMonthlyPlanStep: { table: "monthlyPlans" }
+};
+
+function readTable(table, mode) {
+  switch (table) {
+    case "accounts": return getAccounts(mode);
+    case "categories": return getCategories(mode);
+    case "goals": return getGoals(mode);
+    case "transactions": return getTransactions(mode);
+    case "recurringBills": return getRecurringBills(mode);
+    case "advisorMemory": return getAdvisorMemory(mode);
+    case "monthlyPlans": return getMonthlyPlans(mode);
+  }
+  return null;
+}
+
+// Adds { changes: [...] } to a successful save's answer.
+// Anything unexpected leaves the answer exactly as it was, and
+// the app then reloads everything, as before.
+function addSaveChanges(output, params) {
+  try {
+    const plan = SAVE_CHANGES[params.action];
+    if (!plan) return output;
+
+    const result = JSON.parse(output.getContent());
+    if (!result || result.success === false || result.error) return output;
+
+    let change;
+
+    if (plan.row) {
+      const id = String(result.id || params.id || "").trim();
+      if (!id) return output;
+
+      const row = params.action === "deleteTransaction"
+        ? null
+        : getTransactions(params.mode).find(tx => String(tx.transactionId).trim() === id);
+
+      change = row
+        ? { table: "transactions", key: "transactionId", upsert: [row] }
+        : { table: "transactions", key: "transactionId", remove: [id] };
+    } else {
+      const rows = readTable(plan.table, params.mode);
+      if (!rows) return output;
+      change = { table: plan.table, rows: rows };
+    }
+
+    result.changes = [change];
+    return createJsonResponse(result);
+  } catch (err) {
+    return output;
+  }
 }
 
 /* ===================================================
@@ -2280,12 +2379,27 @@ function addTransaction(data) {
     return createJsonResponse({ success: false, error: "Sheet is empty or missing headers." });
   }
 
-  const id = generateUUID();
   const cols =
       getColumnIndexMap(
           SHEET_TRANSACTIONS,
           data.mode
       );
+
+  // The app makes the ID on the phone (so an activity added
+  // offline keeps it). Sending the same activity twice, for
+  // example a retry after the connection dropped, finds it
+  // already saved instead of adding it again.
+  const clientId = String(data.id || "").trim();
+  const id = /^[A-Za-z0-9-]{8,64}$/.test(clientId) ? clientId : generateUUID();
+
+  if (clientId === id && cols["Transaction ID"] && sheet.getLastRow() > 1) {
+    const savedIds = sheet
+      .getRange(2, cols["Transaction ID"], sheet.getLastRow() - 1, 1)
+      .getValues();
+    if (savedIds.some(row => String(row[0]).trim() === id)) {
+      return createJsonResponse({ success: true, id: id, alreadySaved: true });
+    }
+  }
   
   const newRow = new Array(lastCol).fill("");
 

@@ -60,24 +60,33 @@ test("a new expense shows at once, then is saved", async () => {
     assert.ok(actions(sb).includes("addTransaction"));
 });
 
-test("a failed expense stays on screen with retry, and survives a reload", async () => {
+test("an expense added offline waits on the phone and survives a reload", async () => {
     const sb = await openDemo();
     offline(sb);
     assert.equal(await sb.run(`saveActivityInstantly(${expense})`), false);
     const row = sb.get(`appData.transactions.find(t => t.Details === "Jollibee lunch")`);
-    assert.equal(row._saveState, "failed");
-    assert.match(sb.get("getActivitySaveNote(appData.transactions.find(t => t.Details === 'Jollibee lunch'))"), /Not saved · tap to retry/);
+    assert.equal(row._saveState, "waiting");
+    assert.match(sb.get("getActivitySaveNote(appData.transactions.find(t => t.Details === 'Jollibee lunch'))"), /Saves when online/);
     assert.match(sb.get(`localStorage.getItem("wpUnsavedActivity")`), /Jollibee lunch/);
 
     // Fresh data from the Sheet (without it): still listed.
     sb.run("applyAppData({ ...appData, transactions: appData.transactions.filter(t => t.Details !== 'Jollibee lunch') })");
     assert.equal(sb.get(`appData.transactions.filter(t => t.Details === "Jollibee lunch").length`), 1);
 
-    // Retry when back online: saved.
+    // Back online: saved.
     online(sb);
     const tempId = sb.get(`appData.transactions.find(t => t.Details === "Jollibee lunch").transactionId`);
     assert.equal(await sb.run(`retryLocalActivity(${JSON.stringify(tempId)})`), true);
     assert.equal(sb.get("wpLocalActivity.length"), 0);
+});
+
+test("an expense the Sheet refuses stays on screen with retry", async () => {
+    const sb = await openDemo();
+    sb.context.fetch = async () => ({ text: async () => JSON.stringify({ success: false, error: "Sheet not found" }) });
+    assert.equal(await sb.run(`saveActivityInstantly(${expense})`), false);
+    const row = sb.get(`appData.transactions.find(t => t.Details === "Jollibee lunch")`);
+    assert.equal(row._saveState, "failed");
+    assert.match(sb.get("getActivitySaveNote(appData.transactions.find(t => t.Details === 'Jollibee lunch'))"), /Not saved · tap to retry/);
 });
 
 test("a failed one the Sheet turns out to have drops out by itself", async () => {
@@ -101,9 +110,9 @@ test("delete is instant, and stays deleted if a reload is slow", async () => {
     assert.equal(await deleting, true);
 });
 
-test("a failed delete puts the activity back", async () => {
+test("a delete the Sheet refuses puts the activity back", async () => {
     const sb = await openDemo();
-    offline(sb);
+    sb.context.fetch = async () => ({ text: async () => JSON.stringify({ success: false, error: "Locked" }) });
     const id = sb.get("appData.transactions[0].transactionId");
     assert.equal(await sb.run(`deleteActivityInstantly(${JSON.stringify(id)})`), false);
     assert.equal(sb.get(`appData.transactions.some(t => t.transactionId === ${JSON.stringify(id)})`), true);

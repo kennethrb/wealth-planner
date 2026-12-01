@@ -396,7 +396,9 @@ function applyAppData(result) {
     appData.recurringBills = result.recurringBills || [];
     appData.advisorMemory = result.advisorMemory || [];
     appData.monthlyPlans = result.monthlyPlans || [];
-    // Activity still saving (or not saved) stays on screen (saving.js).
+    // Saves still waiting on this phone stay on screen
+    // (offline.js), and so does activity still saving (saving.js).
+    if (typeof applyWaitingSaves === "function") applyWaitingSaves();
     if (typeof mergeLocalActivity === "function") mergeLocalActivity();
     recalculateAccountBalances();
 }
@@ -408,6 +410,7 @@ function loadSavedAppData() {
     try {
         const result = JSON.parse(saved.text);
         if (!result || result.success === false || result.error) return false;
+        if (typeof rememberSavedCopy === "function") rememberSavedCopy(saved.text);
         applyAppData(result);
         lastLoadSucceeded = true;
         showingSavedData = true;
@@ -423,8 +426,25 @@ let loadDataSeq = 0;
 
 // Resolves to "changed", "same" (the Sheet matches what is on
 // screen), "stale" (a newer load replaced this one) or "failed".
-async function loadData() {
+//
+// After a save, Code.gs sends back only what the save changed
+// (offline.js). Then this just redraws from the patched copy,
+// with no trip to the Sheet. { full: true } always reloads all.
+async function loadData(options = {}) {
+    if (!options.full && typeof takeWaitingChanges === "function") {
+        const patched = takeWaitingChanges();
+        // Nothing saved since the last reload: nothing to fetch.
+        if (patched === "same") return "same";
+        if (patched) {
+            applyAppData(patched);
+            lastLoadSucceeded = true;
+            return "changed";
+        }
+    }
     const seq = ++loadDataSeq;
+    const sentAtSeq = typeof currentChangeSeq === "function" ? currentChangeSeq() : 0;
+    const hadReloadDue = typeof wpNeedsFullReload !== "undefined" && wpNeedsFullReload;
+    if (typeof noteFullLoad === "function") noteFullLoad(true);
     try {
 
         console.time("loadData");
@@ -434,14 +454,14 @@ async function loadData() {
                 mode: appMode
             });
 
-        const text =
+        let text =
             await response.text();
 
         console.timeEnd("loadData");
 
         if (seq !== loadDataSeq) return "stale";
 
-        const result =
+        let result =
             JSON.parse(text);
 
         if (!result || result.success === false || result.error) {
@@ -450,6 +470,13 @@ async function loadData() {
 
         const saved = readSavedAppData();
         const same = lastLoadSucceeded && saved && saved.text === text;
+
+        // Saves that answered while this was loading go back on top.
+        if (typeof rememberFullLoad === "function") {
+            const merged = rememberFullLoad(result, text, sentAtSeq);
+            result = merged.data;
+            text = merged.text;
+        }
 
         applyAppData(result);
         writeSavedAppData(text);
@@ -463,6 +490,7 @@ async function loadData() {
 
         if (seq !== loadDataSeq) return "stale";
 
+        if (hadReloadDue && typeof noteFullLoad === "function") noteFullLoad(false, false);
         lastLoadSucceeded = false;
 
         console.error(
@@ -495,7 +523,14 @@ async function finishFreshLoad(fresh) {
     } else if (outcome === "failed") {
         // Keep the saved numbers on screen rather than blanks.
         loadSavedAppData();
-        showStatus("Showing your last saved numbers. Couldn't reach your sheet just now.", "warning");
+        const offline = typeof isOffline === "function" && isOffline();
+        showStatus(offline
+            ? "You're offline. Showing what's saved on this phone; changes save when you're back online."
+            : "Showing your last saved numbers. Couldn't reach your sheet just now.", offline ? "info" : "warning");
+    }
+    // Fresh numbers are in: send anything that waited on this phone.
+    if ((outcome === "changed" || outcome === "same") && typeof syncWaitingSaves === "function") {
+        syncWaitingSaves({ quiet: true });
     }
     return outcome;
 }
@@ -514,7 +549,8 @@ async function setAppMode(mode) {
     // The demo profile (demoProfile.js) only applies to Test data.
     if (typeof applyProfileToConfig === "function") applyProfileToConfig(getSavedProfile());
     if (typeof updateProfileBadges === "function") updateProfileBadges();
-    const fresh = loadData();
+    if (typeof forgetServerData === "function") forgetServerData();
+    const fresh = loadData({ full: true });
     if (loadSavedAppData()) {
         await refreshUI();
         updateEnvironmentBanner();
@@ -791,7 +827,7 @@ async function initializeApp() {
 
     // Open with the copy saved on this device, if there is one,
     // and fetch the fresh numbers at the same time.
-    const fresh = loadData();
+    const fresh = loadData({ full: true });
     const fromSaved = loadSavedAppData();
     if (!fromSaved) {
         // Nothing saved on this device: grey shapes until the
@@ -869,6 +905,8 @@ async function initializeApp() {
     if (typeof markScreenReady === "function") markScreenReady();
 
     if (fromSaved) await finishFreshLoad(fresh);
+    else if (typeof syncWaitingSaves === "function") syncWaitingSaves({ quiet: true });
+    if (typeof updateOutboxPill === "function") updateOutboxPill();
 
     if (typeof maybeStartSetup === "function") maybeStartSetup();
 
