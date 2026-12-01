@@ -388,7 +388,6 @@ function renderPaydayRitualCard() {
 // ---------- The flow ----------
 
 let paydayRitualStep = 0;
-let paydayRitualBusy = false;
 
 function openPaydayRitual(step = 0) {
     paydayRitualStep = step;
@@ -439,7 +438,10 @@ function renderPaydayRitualSheet() {
 function renderPaydayRitualItem(item) {
     const id = escapeHtml(item.id);
     const doneWord = item.kind === "bill" || item.budgetType === "Debt" ? "Paid" : item.kind === "tracked" ? "Added" : "Moved";
-    const badge = item.done ? `<span class="payday-done">${icon("circle-check", "ico-sm")} ${doneWord}</span>` : "";
+    const saving = typeof paydaySaving !== "undefined" && paydaySaving.has(item.id);
+    const badge = saving
+        ? `<span class="payday-done is-saving">${icon("loader-circle", "ico-sm spin")} Saving</span>`
+        : item.done ? `<span class="payday-done">${icon("circle-check", "ico-sm")} ${doneWord}</span>` : "";
     let right = "";
     if (item.skipped) {
         right = `<button type="button" class="payday-link" onclick="paydayRitualUnskip('${id}')">Skipped · undo</button>`;
@@ -500,16 +502,24 @@ function findPaydayItem(itemId) {
     return getPaydayRitual().items.find(item => item.id === itemId) || null;
 }
 
+// The Sheet's answer, failing loudly when it didn't save.
+function sendPaydaySave(action, params) {
+    if (typeof apiSave === "function") return apiSave(action, params);
+    return apiPost(action, params);
+}
+
+// Records one step. Resolves to a function that takes it back
+// again (for Undo), or null when it can't be taken back here.
 async function recordPaydayItem(item) {
     if (item.kind === "bill") {
-        await apiPost("generateSingleBill", { billId: item.billId, mode: appMode });
-        return;
+        await sendPaydaySave("generateSingleBill", { billId: item.billId, mode: appMode });
+        return null;
     }
     if (item.kind === "tracked") {
         const goal = (appData.goals || []).find(g => g.goalId === item.goalId);
-        if (!goal) return;
-        const current = (typeof getGoalCurrent === "function" ? getGoalCurrent(goal) : Number(goal.current || 0)) + item.amount;
-        await apiPost("updateGoal", {
+        if (!goal) return null;
+        const before = typeof getGoalCurrent === "function" ? getGoalCurrent(goal) : Number(goal.current || 0);
+        const goalParams = current => ({
             mode: appMode,
             goalId: goal.goalId,
             goal: goal.goal,
@@ -520,9 +530,10 @@ async function recordPaydayItem(item) {
             protectionRole: goal.protectionRole || "OPTIONAL",
             goalAccountId: goal.goalAccountId || ""
         });
-        return;
+        await sendPaydaySave("updateGoal", goalParams(before + item.amount));
+        return () => sendPaydaySave("updateGoal", goalParams(before));
     }
-    await apiPost("addTransaction", {
+    const result = await sendPaydaySave("addTransaction", {
         mode: appMode,
         date: todayInputValue(),
         amount: Number(item.amount).toFixed(2),
@@ -532,47 +543,127 @@ async function recordPaydayItem(item) {
         budgetPosition: item.budgetPosition || "",
         transferToAccount: item.toAccountId
     });
+    const id = result && result.id;
+    return id ? () => sendPaydaySave("deleteTransaction", { mode: appMode, id }) : null;
 }
 
+function markPaydayItems(ids, done) {
+    const state = readPaydayRitualState(getPaydayRitual().cycleKey);
+    ids.forEach(id => {
+        state.done = state.done.filter(doneId => doneId !== id);
+        if (done) state.done.push(id);
+        state.skipped = state.skipped.filter(skippedId => skippedId !== id);
+    });
+    writePaydayRitualState(state);
+}
+
+function redrawPayday() {
+    if (document.getElementById("detailSheet")?.classList.contains("show")) renderPaydayRitualSheet();
+    renderPaydayRitualCard();
+}
+
+// Steps whose save is still running: ticked, with "Saving".
+const paydaySaving = new Set();
+// One save at a time, in the order they were tapped.
+let paydaySaveChain = Promise.resolve();
+
+// Done: ticked at once, saved in the background. "All done"
+// shows "Recording 2 of 5…" on its button. A failed step is
+// unticked again with Retry; Undo takes recorded steps back.
 async function paydayRitualDone(itemId, options = {}) {
-    if (paydayRitualBusy) return;
-    const items = (Array.isArray(itemId) ? itemId : [itemId]).map(findPaydayItem).filter(Boolean);
+    const items = (Array.isArray(itemId) ? itemId : [itemId])
+        .map(findPaydayItem)
+        .filter(item => item && !item.done && !paydaySaving.has(item.id));
     if (!items.length) return;
     const missing = items.find(item => item.kind === "move" && !item.fromAccountId);
     if (missing) {
         paydayRitualChange(missing.id);
         return;
     }
-    paydayRitualBusy = true;
-    document.querySelectorAll("#detailSheetBody .payday-do, #detailSheetBody .payday-all").forEach(button => { button.disabled = true; });
-    try {
+    const ids = items.map(item => item.id);
+    const bulk = items.length > 1;
+    ids.forEach(id => paydaySaving.add(id));
+    markPaydayItems(ids, true);
+    redrawPayday();
+    const progressButton = () => document.querySelector("#detailSheetBody .payday-all");
+    if (bulk && typeof setButtonProgress === "function") setButtonProgress(progressButton(), 0, items.length, "Recording");
+
+    const run = async () => {
+        const undos = [];
         let adviceRecordId = "";
-        for (const item of items) {
-            await recordPaydayItem(item);
-            if (item.advice && item.recordId) adviceRecordId = item.recordId;
+        let failedAt = -1;
+        let failure = null;
+        for (let index = 0; index < items.length; index += 1) {
+            const item = items[index];
+            try {
+                undos.push(await recordPaydayItem(item));
+                paydaySaving.delete(item.id);
+                if (item.advice && item.recordId) adviceRecordId = item.recordId;
+                if (bulk && typeof setButtonProgress === "function") setButtonProgress(progressButton(), index + 1, items.length, "Recording");
+                if (bulk) redrawPayday();
+            } catch (error) {
+                failedAt = index;
+                failure = error;
+                break;
+            }
         }
-        const state = readPaydayRitualState(getPaydayRitual().cycleKey);
-        items.forEach(item => {
-            if (!state.done.includes(item.id)) state.done.push(item.id);
-            state.skipped = state.skipped.filter(id => id !== item.id);
-        });
-        writePaydayRitualState(state);
-        if (typeof loadData === "function") await loadData();
+        if (failedAt >= 0) {
+            const notSaved = items.slice(failedAt).map(item => item.id);
+            notSaved.forEach(id => paydaySaving.delete(id));
+            markPaydayItems(notSaved, false);
+        }
+        if (bulk && typeof clearButtonProgress === "function") clearButtonProgress(progressButton());
+        redrawPayday();
+
         if (adviceRecordId && typeof updateAdvisorStatus === "function") {
             await updateAdvisorStatus(adviceRecordId, AdvisorMemoryStatus.COMPLETED);
         }
-        if (items.some(item => item.advice)) setPaydayReminder(null);
-        if (typeof refreshUI === "function") await refreshUI();
-        if (!options.quiet && typeof showStatus === "function") {
-            showStatus(items.length === 1 ? `${items[0].title}: recorded` : `${items.length} recorded`, "success");
+        if (items.some((item, index) => item.advice && (failedAt < 0 || index < failedAt))) setPaydayReminder(null);
+
+        if (failure) {
+            console.error("Payday step failed:", failure);
+            const saved = failedAt;
+            const retry = () => paydayRitualDone(items.slice(failedAt).map(item => item.id));
+            const text = saved
+                ? `Recorded ${saved} of ${items.length}. Couldn't save the rest.`
+                : `Couldn't save ${escapeHtml(items[0].title)}. Check your connection.`;
+            if (typeof showActionToast === "function") showActionToast(text, "error", "Retry", retry, 8000);
+            else if (typeof showStatus === "function") showStatus("Couldn't save that. Check your connection and try again.", "error");
+        } else if (!options.quiet && typeof showStatus === "function") {
+            const text = items.length === 1 ? `${escapeHtml(items[0].title)}: recorded` : `${items.length} recorded`;
+            const canUndo = undos.length && undos.every(Boolean);
+            if (canUndo && typeof showActionToast === "function") {
+                showActionToast(text, "success", "Undo", () => undoPaydayItems(ids, undos));
+            } else {
+                showStatus(text, "success");
+            }
         }
+
+        if (typeof refreshAfterSave === "function") {
+            await refreshAfterSave();
+        } else {
+            if (typeof loadData === "function") await loadData();
+            if (typeof refreshUI === "function") await refreshUI();
+        }
+    };
+
+    paydaySaveChain = paydaySaveChain.then(run, run);
+    return paydaySaveChain;
+}
+
+async function undoPaydayItems(ids, undos) {
+    markPaydayItems(ids, false);
+    redrawPayday();
+    try {
+        for (const undo of undos) await undo();
+        if (typeof showStatus === "function") showStatus("Taken back.", "success");
     } catch (error) {
-        console.error("Payday step failed:", error);
-        if (typeof showStatus === "function") showStatus("Couldn't save that. Check your connection and try again.", "error");
-    } finally {
-        paydayRitualBusy = false;
-        if (document.getElementById("detailSheet")?.classList.contains("show")) renderPaydayRitualSheet();
+        console.error("Undoing a payday step failed:", error);
+        markPaydayItems(ids, true);
+        redrawPayday();
+        if (typeof showStatus === "function") showStatus("Couldn't take that back. Check your connection.", "error");
     }
+    if (typeof refreshAfterSave === "function") await refreshAfterSave();
 }
 
 function paydayRitualAllDone() {

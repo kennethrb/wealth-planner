@@ -193,33 +193,24 @@ function getGoalLifecycleState(goal) {
 async function graduateGoal(goalId) {
     const confirmed = await showConfirmDialog("Graduate Goal", "Has this goal been completed?");
     if (!confirmed) return;
-    const params = new URLSearchParams({
-        action: "graduateGoal",
-        mode: getCurrentMode(),
-        goalId
-    });
-    const response = await apiPostSearchParams(params);
-    const result = await response.json();
-    if (result.success) {
-        await loadData();
-        await refreshUI();
-        showStatus("Goal Graduated", "success");
-    }
+    await saveGoalStatus("graduateGoal", goalId, "Goal graduated", () => graduateGoal(goalId));
 }
 
 async function markGoalFunded(goalId) {
-    const params = new URLSearchParams({
-        action: "markGoalFunded",
-        mode: getCurrentMode(),
-        goalId
-    });
-    const response = await apiPostSearchParams(params);
-    const result = await response.json();
-    if (result.success) {
-        await loadData();
-        await refreshUI();
-        showStatus("Goal Funded", "success");
+    await saveGoalStatus("markGoalFunded", goalId, "Goal funded", () => markGoalFunded(goalId));
+}
+
+async function saveGoalStatus(action, goalId, doneText, retry) {
+    showStatus("Saving…", "info");
+    try {
+        await apiSave(action, { mode: getCurrentMode(), goalId });
+    } catch (error) {
+        console.error(`${action} error:`, error);
+        showActionToast("Couldn't save that. Check your connection.", "error", "Retry", retry, 8000);
+        return;
     }
+    showStatus(doneText, "success");
+    refreshAfterSave();
 }
 
 // Tracks whether the form is in "Add" mode (null) or "Edit" mode (goalId)
@@ -621,74 +612,33 @@ async function handleGoalFormSubmit(event) {
 
     const mode = getCurrentMode();
 
-    if (editingGoalId) {
-        // --- UPDATE ROUTE ---
-        showStatus("Updating goal...", "info");
-        try {
-            const goals = (typeof appData !== "undefined" && appData.goals) ? appData.goals : [];
-            const existingGoal = goals.find(g => (g.goalId || g.id) === editingGoalId);
-            const currentAmount = getGoalFormCurrent(goalMode, existingGoal);
+    // The button spins and the form locks until the Sheet answers;
+    // a failure keeps the form open with "Try again" (saving.js).
+    const wasEditing = !!editingGoalId;
+    const goals = (typeof appData !== "undefined" && appData.goals) ? appData.goals : [];
+    const existingGoal = wasEditing ? goals.find(g => (g.goalId || g.id) === editingGoalId) : null;
+    const params = {
+        mode: mode,
+        goal: goalName,
+        target: target,
+        current: getGoalFormCurrent(goalMode, existingGoal || null),
+        monthlyContribution: monthlyContribution,
+        goalMode: goalMode,
+        protectionRole: goalProtectionRole,
+        goalAccountId: goalAccountId
+    };
+    if (wasEditing) params.goalId = editingGoalId;
 
-            const params = new URLSearchParams({
-                action: "updateGoal",
-                mode: mode,
-                goalId: editingGoalId,
-                goal: goalName,
-                target: target,
-                current: currentAmount,
-                monthlyContribution: monthlyContribution,
-                goalMode: goalMode,
-                protectionRole: goalProtectionRole,
-                goalAccountId: goalAccountId
-            });
+    const outcome = await runVisibleSave({
+        button: document.getElementById("goalFormSubmitBtn"),
+        key: "goalForm",
+        save: () => apiSave(wasEditing ? "updateGoal" : "addGoal", params)
+    });
+    if (!outcome.ok) return;
 
-            const response = await apiPostSearchParams(params);
-            const result = await response.json();
-
-            if (result.success) {
-                showStatus("Goal updated successfully", "success");
-                cancelGoalEdit();
-                if (typeof loadData === "function") await loadData();
-                if (typeof refreshUI === "function") await refreshUI();
-            } else {
-                showStatus("Update failed: " + (result.error || result.message), "error");
-            }
-        } catch (error) {
-            console.error("updateGoal error:", error);
-            showStatus("Failed to update goal", "error");
-        }
-    } else {
-        // --- CREATE ROUTE ---
-        showStatus("Saving new goal...", "info");
-        try {
-            const params = new URLSearchParams({
-                action: "addGoal",
-                mode: mode,
-                goal: goalName,
-                target: target,
-                current: getGoalFormCurrent(goalMode, null),
-                monthlyContribution: monthlyContribution,
-                goalMode: goalMode,
-                protectionRole: goalProtectionRole,
-                goalAccountId: goalAccountId
-            });
-
-            const response = await apiPostSearchParams(params);
-            const result = await response.json();
-
-            if (result.success) {
-                showStatus("Goal added successfully", "success");
-                cancelGoalEdit();
-                if (typeof loadData === "function") await loadData();
-                if (typeof refreshUI === "function") await refreshUI();
-            } else {
-                showStatus("Backend Error: " + (result.error || result.message), "error");
-            }
-        } catch (error) {
-            console.error("addGoal error:", error);
-            showStatus("Failed to add goal: " + error.message, "error");
-        }
-    }
+    showStatus(wasEditing ? "Goal updated" : "Goal added", "success");
+    cancelGoalEdit();
+    refreshAfterSave();
 }
 
 /**
@@ -701,7 +651,7 @@ async function archiveGoal(goalId) {
 
     if (!confirmed) return;
 
-    showStatus("Archiving goal...", "info");
+    showStatus("Archiving goal…", "info");
 
     try {
         const mode = getCurrentMode();
@@ -718,14 +668,13 @@ async function archiveGoal(goalId) {
         if (result.success) {
             showStatus("Goal archived", "success");
             if (editingGoalId === goalId) cancelGoalEdit();
-            if (typeof loadData === "function") await loadData();
-            if (typeof refreshUI === "function") await refreshUI();
+            refreshAfterSave();
         } else {
             showStatus("Archive failed: " + (result.error || result.message), "error");
         }
     } catch (error) {
         console.error("archiveGoal error:", error);
-        showStatus("Failed to archive goal", "error");
+        showActionToast("Couldn't archive the goal. Check your connection.", "error", "Retry", () => archiveGoal(goalId), 8000);
     }
 }
 
@@ -739,7 +688,7 @@ async function deleteGoal(goalId) {
 
     if (!confirmed) return;
 
-    showStatus("Deleting goal...", "info");
+    showStatus("Deleting goal…", "info");
 
     try {
         const mode = getCurrentMode();
@@ -756,14 +705,13 @@ async function deleteGoal(goalId) {
         if (result.success) {
             showStatus("Goal deleted", "success");
             if (editingGoalId === goalId) cancelGoalEdit();
-            if (typeof loadData === "function") await loadData();
-            if (typeof refreshUI === "function") await refreshUI();
+            refreshAfterSave();
         } else {
             showStatus("Delete failed: " + (result.error || result.message), "error");
         }
     } catch (error) {
         console.error("deleteGoal error:", error);
-        showStatus("Failed to delete goal", "error");
+        showActionToast("Couldn't delete the goal. Check your connection.", "error", "Retry", () => deleteGoal(goalId), 8000);
     }
 }
 

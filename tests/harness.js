@@ -71,6 +71,7 @@ const SCRIPTS = [
     "balanceCheck.js",
     "paydayRitual.js",
     "qa-utils.js",
+    "saving.js",
     "app.js"
 ];
 

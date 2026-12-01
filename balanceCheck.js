@@ -143,7 +143,7 @@ async function recordBalanceAdjustments(changes, details = "Balance check") {
     for (const type of types) await ensureBalanceCategory(type);
     const date = todayInputValue();
     for (const { account, adjustment } of changes) {
-        await apiPost("addTransaction", {
+        await (typeof apiSave === "function" ? apiSave : apiPost)("addTransaction", {
             mode: appMode,
             date,
             amount: adjustment.amount.toFixed(2),
@@ -174,17 +174,23 @@ async function saveBalanceCheck() {
         if (adjustment) changes.push({ account, adjustment });
     }
 
-    if (button) {
+    if (button && button.classList && button.classList.contains("is-busy")) return;
+    if (typeof setButtonBusy === "function") setButtonBusy(button, true);
+    else if (button) {
         button.disabled = true;
         button.textContent = "Saving…";
     }
     try {
         await recordBalanceAdjustments(changes);
+        if (typeof setButtonBusy === "function") setButtonBusy(button, false);
         setLastBalanceCheck(new Date().toISOString());
         closeDetailSheet();
         if (changes.length) {
-            await loadData();
-            await refreshUI();
+            if (typeof refreshAfterSave === "function") refreshAfterSave();
+            else {
+                await loadData();
+                await refreshUI();
+            }
         } else {
             renderBalanceCheckCard();
         }
@@ -194,6 +200,7 @@ async function saveBalanceCheck() {
     } catch (error) {
         console.error("Balance check failed:", error);
         showStatus("Couldn't save the balances. Check your connection and try again.", "error");
+        if (typeof setButtonBusy === "function") setButtonBusy(button, false);
         if (button) {
             button.disabled = false;
             button.innerHTML = `${icon("check")} Save balances`;

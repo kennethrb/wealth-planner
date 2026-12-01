@@ -199,33 +199,42 @@ async function deleteCategoryById(
 
     if (!confirmed) return;
 
-    const response =
-        await apiPost("deleteCategory", {
-            mode: appMode,
-            categoryId
-        });
+    showStatus("Deleting category…", "info");
 
-    const result =
-        await response.json();
+    let result = {};
+    try {
+        const response =
+            await apiPost("deleteCategory", {
+                mode: appMode,
+                categoryId
+            });
+        result = await response.json();
+    } catch (error) {
+        showStatus("Couldn't delete the category. Check your connection and try again.", "error");
+        return;
+    }
 
     if (!result.success) {
 
         showStatus(
-            result.message,
+            result.message || "Category cannot be deleted.",
             "warning"
         );
 
         return;
     }
 
-    await loadData();
-
-    await refreshUI();
-
     showStatus(
         "Category deleted",
         "success"
     );
+
+    if (typeof refreshAfterSave === "function") {
+        refreshAfterSave();
+    } else {
+        await loadData();
+        await refreshUI();
+    }
 }
 
 // Money moving into (+) or out of (-) each account for one
@@ -387,6 +396,8 @@ function applyAppData(result) {
     appData.recurringBills = result.recurringBills || [];
     appData.advisorMemory = result.advisorMemory || [];
     appData.monthlyPlans = result.monthlyPlans || [];
+    // Activity still saving (or not saved) stays on screen (saving.js).
+    if (typeof mergeLocalActivity === "function") mergeLocalActivity();
     recalculateAccountBalances();
 }
 
@@ -782,7 +793,12 @@ async function initializeApp() {
     // and fetch the fresh numbers at the same time.
     const fresh = loadData();
     const fromSaved = loadSavedAppData();
-    if (!fromSaved) await fresh;
+    if (!fromSaved) {
+        // Nothing saved on this device: grey shapes until the
+        // numbers arrive (saving.js).
+        if (typeof showFirstLoadSkeletons === "function") showFirstLoadSkeletons();
+        await fresh;
+    }
     
     // THIS IS FOR SWITCHING FROM PERSONAL TO TEST DATA //
     
@@ -849,6 +865,8 @@ async function initializeApp() {
     
     await refreshUI();
     showIntelTab('cash');
+    // From here a reload shows "Updating", not a blank screen.
+    if (typeof markScreenReady === "function") markScreenReady();
 
     if (fromSaved) await finishFreshLoad(fresh);
 

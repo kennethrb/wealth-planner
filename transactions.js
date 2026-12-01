@@ -256,35 +256,54 @@ async function addTransaction() {
         payload.id = editingTransactionId;
     }
     
-    await ensureWindfallCategory(budgetType, budgetPosition);
-
-    await apiPost(action, payload);
-
     // Saved from the advice's Do-it button: the advice is done.
     const adviceRecordId =
         typeof pendingAdviceRecordId !== "undefined" ? pendingAdviceRecordId : null;
-    if (typeof pendingAdviceRecordId !== "undefined") pendingAdviceRecordId = null;
-    
-    // Reset state
-    editingTransactionId = null;
-    document.getElementById("txDate").value = "";
-    document.getElementById("txAmount").value = "";
-    document.getElementById("txDetails").value = "";
-    
-    const button = document.querySelector('button[onclick="addTransaction()"]');
-    if (button) {
-        button.innerHTML = "Save Activity";
-    }
-    
-    await loadData();
+    const markAdviceDone = async () => {
+        if (adviceRecordId && typeof updateAdvisorStatus === "function") {
+            await updateAdvisorStatus(adviceRecordId, AdvisorMemoryStatus.COMPLETED);
+        }
+    };
+    const doneText = adviceRecordId ? "Done. The advisor will measure the result." : "";
 
-    if (adviceRecordId && typeof updateAdvisorStatus === "function") {
-        await updateAdvisorStatus(adviceRecordId, AdvisorMemoryStatus.COMPLETED);
+    // A new activity shows at once and saves in the background
+    // (saving.js); an edit waits for the Sheet with the button
+    // spinning, so the old values never flash back.
+    if (!editingTransactionId && typeof saveActivityInstantly === "function") {
+        await ensureWindfallCategory(budgetType, budgetPosition);
+        if (typeof pendingAdviceRecordId !== "undefined") pendingAdviceRecordId = null;
+        closeTransactionModal();
+        return saveActivityInstantly(payload, {
+            successText: doneText || `Saved: ${details || budgetPosition || budgetType} ${formatCurrency(Number(amount))}`,
+            onSaved: markAdviceDone
+        });
     }
-    
-    await refreshUI();
-    showStatus(adviceRecordId ? "Done. The advisor will measure the result." : "Transaction recorded", "success");
+
+    const button = document.querySelector('button[onclick="addTransaction()"]');
+    const save = async () => {
+        await ensureWindfallCategory(budgetType, budgetPosition);
+        if (typeof apiSave === "function") await apiSave(action, payload);
+        else await apiPost(action, payload);
+    };
+    if (typeof runVisibleSave === "function") {
+        const outcome = await runVisibleSave({ button, key: "transactionForm", save });
+        if (!outcome.ok) return;
+    } else {
+        await save();
+    }
+
+    if (typeof pendingAdviceRecordId !== "undefined") pendingAdviceRecordId = null;
+    const wasEditing = !!editingTransactionId;
     closeTransactionModal();
+    if (button) button.innerHTML = "Save Activity";
+    showStatus(doneText || (wasEditing ? "Changes saved" : "Transaction recorded"), "success");
+    await markAdviceDone();
+    if (typeof refreshAfterSave === "function") {
+        refreshAfterSave();
+    } else {
+        await loadData();
+        await refreshUI();
+    }
 }
 
 function syncSavingsDestination()
@@ -445,7 +464,7 @@ function renderTransactionCards(visible, running) {
         lastDay = dayLabel;
 
         return `${dayHeader}
-        <button type="button" class="activity-row"
+        <button type="button" class="activity-row${typeof getActivitySaveClass === "function" ? getActivitySaveClass(tx) : ""}"
             onclick="openTransactionDetail('${escapeHtml(getTransactionId(tx))}')">
             ${(() => {
                 // Coloured by category group (premium.js).
@@ -458,7 +477,7 @@ function renderTransactionCards(visible, running) {
             })()}
             <span class="activity-row-text">
                 <span class="activity-row-title">${escapeHtml(details)}</span>
-                <span class="activity-row-meta">${escapeHtml(getActivityMeta(tx))}</span>
+                <span class="activity-row-meta">${(typeof getActivitySaveNote === "function" && getActivitySaveNote(tx)) || escapeHtml(getActivityMeta(tx))}</span>
             </span>
             <span class="activity-row-amount">
                 <span class="activity-row-value">${formatActivityAmount(budgetType, tx.Amount || tx.amount)}</span>
@@ -517,7 +536,7 @@ function renderTransactionTable(container, recent, running) {
                 formatActivityAmount(budgetType, tx.Amount || tx.amount);
             const id = escapeHtml(getTransactionId(tx));
             return `
-                <tr class="activity-table-row" onclick="if (!event.target.closest('button')) openTransactionDetail('${id}')">
+                <tr class="activity-table-row${typeof getActivitySaveClass === "function" ? getActivitySaveClass(tx) : ""}" onclick="if (!event.target.closest('button')) openTransactionDetail('${id}')">
                     <td>
                         ${formatTransactionDate(tx.Date || tx.date)}
                     </td>
@@ -527,7 +546,7 @@ function renderTransactionTable(container, recent, running) {
                     <td class="running-balance">${(info => info ? `${formatCurrency(info.balance)}${info.isLiability ? " owed" : ""}` : "")(pickRunningBalance(tx, running))}</td>
                     <td>${escapeHtml(account)}</td>
                     <td>${flowDisplay}</td>
-                    <td>${escapeHtml(tx.Details || tx.details || "")}</td>
+                    <td>${escapeHtml(tx.Details || tx.details || "")}${typeof getActivitySaveNote === "function" ? getActivitySaveNote(tx) : ""}</td>
                     <td class="action-cell">
                   <button
                       class="btn-delete-row"
@@ -1000,6 +1019,10 @@ function editTransaction(transactionId) {
 }
 
 async function deleteTransactionRecord(transactionId) {
+    // Gone at once, with Undo in the toast (saving.js).
+    if (typeof deleteActivityInstantly === "function") {
+        return deleteActivityInstantly(transactionId);
+    }
     const confirmed = await showConfirmDialog("Delete Transaction", "Delete this transaction?");
     if (!confirmed) return;
     
@@ -1208,24 +1231,17 @@ async function saveCategoryFromModal() {
         payload.categoryId = editingCategoryId;
     }
 
-    const response =
-        await apiPost(action, payload);
-
-    const result =
-        response && typeof response.json === "function"
-            ? await response.json().catch(() => ({}))
-            : {};
-
-    if (result.success === false) {
-        showStatus(
-            result.message ||
-            "Couldn't save the category. Try again.",
-            "error"
-        );
-        return;
-    }
-
-    await loadData();
+    // The new category has to be in the lists before it can be
+    // picked, so the button spins until the Sheet's copy is back.
+    const saved = await saveWithSpinner(
+        'button[onclick="saveCategoryFromModal()"]',
+        "categoryForm",
+        async () => {
+            await apiSave(action, payload);
+            await loadData();
+        }
+    );
+    if (!saved) return;
 
     // Refresh BOTH consumers
     loadTransactionPositions();
@@ -1529,7 +1545,7 @@ function renderCategoryManager()
                 );
 
             html += `
-                <div class="category-manager-row">
+                <div class="category-manager-row" data-category-id="${escapeHtml(category.categoryId || "")}">
 
             <div>
             
@@ -1605,23 +1621,26 @@ async function deleteCategoryFromManager(
     if (!confirmed)
         return;
 
-    const response =
-        await apiPost("deleteCategory", {
+    const row = document.querySelector(`[data-category-id="${categoryId}"]`);
+    if (row) row.classList.add("is-removing");
+    showStatus("Deleting category…", "info");
+
+    try
+    {
+        await apiSave("deleteCategory", {
             mode: appMode,
             categoryId
         });
-
-    const result =
-        await response.json();
-
-    if (!result.success)
+    }
+    catch (error)
     {
+        if (row) row.classList.remove("is-removing");
         showStatus(
-            result.message ||
-            "Category cannot be deleted.",
+            (error && error.message && error.message !== "Not saved" && !isConnectionError(error))
+                ? error.message
+                : "Couldn't delete the category. Check your connection and try again.",
             "warning"
         );
-
         return;
     }
 
@@ -1745,7 +1764,8 @@ async function createQuickCategory()
 
     quickCategorySaving = true;
     const button = document.getElementById("quickCategorySave");
-    if (button) { button.disabled = true; button.textContent = "Adding…"; }
+    if (typeof setButtonBusy === "function") setButtonBusy(button, true, "Adding…");
+    else if (button) { button.disabled = true; button.textContent = "Adding…"; }
 
     try
     {
@@ -1784,6 +1804,7 @@ async function createQuickCategory()
     finally
     {
         quickCategorySaving = false;
+        if (typeof setButtonBusy === "function") setButtonBusy(button, false);
         if (button) { button.disabled = false; button.innerHTML = `${icon("plus")} Add category`; }
     }
 }

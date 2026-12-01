@@ -373,6 +373,17 @@ async function saveQuickEntry() {
         if (form.field) document.getElementById(form.field)?.focus();
         return;
     }
+    // Shows in Activity at once and saves in the background
+    // (saving.js); a failed save waits there with Retry.
+    if (typeof saveActivityInstantly === "function") {
+        const parsed = quickEntry.parsed;
+        rememberReceiptCard(parsed?.card?.last4, form.payload.account);
+        rememberStore(parsed?.merchant || form.payload.details, form.payload);
+        closeQuickEntry();
+        return saveActivityInstantly(form.payload, {
+            successText: `Expense saved: ${formatCurrency(Number(form.payload.amount))} · ${form.payload.details}`
+        });
+    }
     quickEntry.saving = true;
     refreshQuickEntrySaving();
     try {
