@@ -104,6 +104,18 @@ None of these needed a Code.gs change, except the bright account colours in PR #
 | L6 | **Phone store apps** (Capacitor), selling subscriptions on the website. | Store presence builds trust; selling on the web avoids the 15 to 30% store cut. Also unlocks iPhone share-to-app. | After L1 and L2 |
 | L7 | **"Talk to a human" add-on.** A 30-minute call with a licensed, fee-only planner who sees your Wealth Planner summary. | A premium tier on top of ₱299, and it backs up the app's advice. | Later |
 
+### L1 trust and security: part of logins
+
+These are part of L1, so people feel safe putting their money picture in the app.
+
+| What | Why |
+|---|---|
+| **Sign in with Google or an email code.** No passwords to create or forget. | Faster sign-up, and no password for anyone to steal. |
+| **Optional app lock** with fingerprint, face or a PIN. | Keeps the app private if someone else picks up your phone. |
+| **Download my data** button. | Your data is yours to keep. Also part of the privacy law (RA 10173). |
+| **"Signed in on these devices"** list, with a way to sign a device out. | You can see where you're signed in and remove a lost phone. |
+| **"We never ask for your bank password"** promise on the front page. | Turns "no bank syncing" into a reason to trust the app. |
+
 ### Open items from the money stages plan
 
 These come from the Money Stages plan (living doc: https://claude.ai/artifact/VUkxtCyZAbia6CPY9AKhC9, repo copy `docs/money-stages-plan.md`). They need an answer before or during L2.
@@ -141,3 +153,4 @@ Apply these whenever a screen is touched.
 | 2026-12-01 | Made THE roadmap (replaces "05. ROADMAP v3 NO AI"). |
 | 2026-12-01 | Marked Q1 to Q8 and N1 to N8 done with PR numbers (#31 to #47). Added "Since then" extras. L2 now includes the money stages screening. Added open items from the money stages plan (Taglish, irregular and daily income, RA 10173 privacy, AI Ask as a later premium feature). Added "Next up": L1 logins first, L4 PH pack alongside. |
 | 2026-12-01 | Added offline-first on the phone and "only fetch what changed" (PR #49) to "Since then" and to Where we are. L1 now carries the offline-first rules (phone first, server is the truth, phone-made IDs, last edit wins with history, clear on sign-out). Privacy and cheap-phone items note what #49 already covers. |
+| 2026-12-01 | Added "L1 trust and security": sign in with Google or an email code (no passwords), optional app lock (fingerprint, face or PIN), Download my data, a "signed in on these devices" list, and the "We never ask for your bank password" promise on the front page. |
