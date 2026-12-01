@@ -4563,3 +4563,155 @@ button.card.review-card {
 }
 .account-icon-colors button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-main); }
 .account-icon-color-label { display: block; margin-top: var(--space-4); }
+
+/* Payday steps (paydayRitual.js) */
+.advice-secondary .advisor-decision:nth-child(3) { grid-column: 1 / -1; }
+.advice-secondary .advisor-decision.is-on { border-color: var(--wp-opportunity); color: var(--wp-opportunity); }
+.card.payday-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-top: 2px solid var(--wp-opportunity);
+}
+.payday-card-top { display: flex; align-items: center; gap: var(--space-3); }
+.payday-card-icon,
+.payday-section-icon {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: var(--primary-light);
+    color: var(--wp-opportunity);
+}
+.payday-card-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.payday-card-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.payday-card-text strong { font-size: 16px; color: var(--text-main); }
+.payday-card-text > span:last-child { font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.payday-card-remind {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-soft);
+    padding: var(--space-2) var(--space-3);
+    border-radius: 10px;
+    background: var(--primary-light);
+}
+.payday-card .payday-card-start { height: 46px; border-radius: 12px; width: 100%; }
+
+.payday-steps { display: flex; gap: 6px; margin-bottom: var(--space-4); flex-wrap: wrap; }
+.payday-dot {
+    flex: 1;
+    min-width: 0;
+    padding-top: 8px;
+    border-top: 3px solid var(--border-strong);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.payday-dot.is-past { border-top-color: var(--wp-opportunity); }
+.payday-dot.is-on { border-top-color: var(--wp-opportunity); color: var(--text-main); }
+.payday-section-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
+.payday-section-head div { display: flex; flex-direction: column; gap: 2px; }
+.payday-section-head strong { font-size: 17px; color: var(--text-main); }
+.payday-section-head span { font-size: 13px; color: var(--text-muted); }
+.payday-list { display: flex; flex-direction: column; }
+.payday-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-light);
+}
+.payday-item-main { display: flex; align-items: flex-start; gap: var(--space-3); }
+.payday-item-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.payday-item-text strong { font-size: 14.5px; font-weight: 600; color: var(--text-main); }
+.payday-item-text > span:last-child { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
+.payday-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--wp-opportunity);
+}
+.payday-amount { font-size: 15px; font-weight: 600; color: var(--text-main); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.payday-item-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 36px; }
+.payday-item-links { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-muted); }
+.payday-item.is-done .payday-item-text strong,
+.payday-item.is-done .payday-amount,
+.payday-item.is-skipped .payday-item-text strong,
+.payday-item.is-skipped .payday-amount { color: var(--text-muted); }
+.payday-item.is-done .payday-amount { text-decoration: line-through; text-decoration-color: var(--border-strong); }
+.payday-item.is-done .payday-item-actions,
+.payday-item.is-skipped .payday-item-actions { justify-content: flex-end; }
+.payday-done { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--wp-opportunity); }
+.payday-link,
+.payday-link:hover {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    transform: none;
+    min-height: 0;
+    width: auto;
+    padding: 6px 2px;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 3px;
+}
+.payday-item .payday-do,
+.payday-item .payday-do:hover { height: 36px; min-height: 0; width: auto; padding: 0 16px; border-radius: 10px; font-size: 13.5px; transform: none; gap: 4px; margin-left: auto; }
+.payday-all,
+.payday-all:hover { width: 100%; height: 42px; margin-top: var(--space-3); border-radius: 12px; transform: none; }
+.payday-nav { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
+.payday-nav button,
+.payday-nav button:hover { flex: 1; height: 48px; border-radius: 12px; transform: none; }
+.payday-nav .btn-secondary { flex: 0 0 auto; padding: 0 var(--space-4); }
+.payday-lead { font-size: 13.5px; color: var(--text-soft); line-height: 1.5; margin: var(--space-3) 0; }
+.payday-finish { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2); padding-top: var(--space-2); }
+.payday-finish-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    background: var(--primary-light);
+    color: var(--wp-opportunity);
+}
+.payday-finish > strong { font-size: 20px; color: var(--text-main); }
+.payday-finish-rows { width: 100%; display: flex; flex-direction: column; margin-top: var(--space-2); }
+.payday-finish-rows div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 14px;
+    color: var(--text-soft);
+    text-align: left;
+}
+.payday-finish-rows strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
+.payday-finish .btn-primary { width: 100%; height: 48px; border-radius: 12px; }
+.payday-plan-link,
+.payday-plan-link:hover { width: 100%; height: 44px; margin: var(--space-2) 0 var(--space-3); border-radius: 12px; transform: none; }
+.payday-amount-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
