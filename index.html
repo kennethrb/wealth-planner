@@ -21,6 +21,19 @@
       if (wpTheme === "light" || wpTheme === "dark") document.documentElement.setAttribute("data-theme", wpTheme);
       if (localStorage.getItem("wpHideOnOpen") === "true" || localStorage.getItem("wpHideBalances") === "true") document.documentElement.classList.add("hide-money");
     } catch (e) {}
+    // App lock (appLock.js): hide the app before anything shows.
+    // Same rule as shouldLockOnOpen(): lock on open, except a
+    // reload moments after using the app.
+    try {
+      var wpLock = JSON.parse(localStorage.getItem("wpAppLock") || "null");
+      if (wpLock && wpLock.enabled && wpLock.pin && wpLock.pin.hash) {
+        var wpLockSession = null;
+        try { wpLockSession = JSON.parse(sessionStorage.getItem("wpLockSession") || "null"); } catch (e) {}
+        var wpLockAway = wpLockSession ? Date.now() - Number(wpLockSession.at) : NaN;
+        var wpLockGrace = Math.max((Number(wpLock.after) || 0) * 1000, 5000);
+        if (!(wpLockAway >= 0 && wpLockAway < wpLockGrace)) document.documentElement.classList.add("app-locked");
+      }
+    } catch (e) {}
   </script>
   <title>Wealth Planner</title>
   <!-- Start the connection to the Sheet backend while the page loads -->
@@ -32,8 +45,14 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="saving.css">
+  <link rel="stylesheet" href="appLock.css">
 </head>
 <body data-tab="home">
+
+  <!-- App lock (appLock.js): the only thing shown while locked -->
+  <div id="appLock" class="app-lock" role="dialog" aria-modal="true" aria-labelledby="appLockTitle" hidden>
+    <div id="appLockBody"><div class="app-lock-brand"><svg class="app-lock-mark" viewBox="0 0 512 512" aria-hidden="true"><path d="M128 168 L196 340 L256 206 L316 340 L384 168" fill="none" stroke="currentColor" stroke-width="30"/><path d="M220 414 H292" stroke="var(--wp-opportunity)" stroke-width="10" stroke-linecap="round"/></svg><span>Wealth Planner</span></div></div>
+  </div>
 
   <!-- Top Status Banner -->
   <div id="globalStatus" class="status-banner"></div>
@@ -1299,6 +1318,7 @@
   <script src="preferences.js"></script>
   <script src="utils.js"></script>
   <script src="scrollLock.js"></script>
+  <script src="appLock.js"></script>
   <script src="guideTerms.js"></script>
   <script src="featureGuide.js"></script>
   <script src="tabs.js"></script>

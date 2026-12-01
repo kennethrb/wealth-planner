@@ -91,6 +91,7 @@ None of these needed a Code.gs change, except the bright account colours in PR #
 | Saving and loading states for every save | #47 |
 | **Offline-first on the phone:** opens with no connection; activity and advice Done/Later/Skip made offline wait on the phone and send themselves; "Offline / 2 waiting / All saved" status; Remove my data from this phone | #49 |
 | **Only fetch what changed:** a save gets back just the changed row or tab instead of reloading the Sheet (save 5.0 s to 2.5 s, 162 KB to 0.4 KB in tests). Needs the new Code.gs pasted | #49 |
+| App lock: fingerprint, face or a 4 or 6-digit PIN, locks on open and after time away, hides the app in the app switcher | #51 |
 
 ### Later (after logins and payments)
 
@@ -108,13 +109,13 @@ None of these needed a Code.gs change, except the bright account colours in PR #
 
 These are part of L1, so people feel safe putting their money picture in the app.
 
-| What | Why |
-|---|---|
-| **Sign in with Google or an email code.** No passwords to create or forget. | Faster sign-up, and no password for anyone to steal. |
-| **Optional app lock** with fingerprint, face or a PIN. | Keeps the app private if someone else picks up your phone. |
-| **Download my data** button. | Your data is yours to keep. Also part of the privacy law (RA 10173). |
-| **"Signed in on these devices"** list, with a way to sign a device out. | You can see where you're signed in and remove a lost phone. |
-| **"We never ask for your bank password"** promise on the front page. | Turns "no bank syncing" into a reason to trust the app. |
+| What | Why | Status |
+|---|---|---|
+| **Sign in with Google or an email code.** No passwords to create or forget. | Faster sign-up, and no password for anyone to steal. | With logins |
+| **Optional app lock** with fingerprint, face or a PIN. | Keeps the app private if someone else picks up your phone. | ✅ Done, PR #51 (no Code.gs). A lock on this phone's copy for now; with logins the same PIN and fingerprint/face key guard the sign-in on this phone. |
+| **Download my data** button. | Your data is yours to keep. Also part of the privacy law (RA 10173). | To do |
+| **"Signed in on these devices"** list, with a way to sign a device out. | You can see where you're signed in and remove a lost phone. | With logins |
+| **"We never ask for your bank password"** promise on the front page. | Turns "no bank syncing" into a reason to trust the app. | To do |
 
 ### Open items from the money stages plan
 
@@ -154,3 +155,4 @@ Apply these whenever a screen is touched.
 | 2026-12-01 | Marked Q1 to Q8 and N1 to N8 done with PR numbers (#31 to #47). Added "Since then" extras. L2 now includes the money stages screening. Added open items from the money stages plan (Taglish, irregular and daily income, RA 10173 privacy, AI Ask as a later premium feature). Added "Next up": L1 logins first, L4 PH pack alongside. |
 | 2026-12-01 | Added offline-first on the phone and "only fetch what changed" (PR #49) to "Since then" and to Where we are. L1 now carries the offline-first rules (phone first, server is the truth, phone-made IDs, last edit wins with history, clear on sign-out). Privacy and cheap-phone items note what #49 already covers. |
 | 2026-12-01 | Added "L1 trust and security": sign in with Google or an email code (no passwords), optional app lock (fingerprint, face or PIN), Download my data, a "signed in on these devices" list, and the "We never ask for your bank password" promise on the front page. |
+| 2026-12-01 | App lock built (PR #51): marked done in L1 trust and security and added to "Since then". |

@@ -50,6 +50,7 @@ const BACK_LAYERS = [
     { id: "confirmModal", back: () => document.getElementById("confirmCancel")?.click() },
     { id: "inputModal", back: () => document.getElementById("inputCancel")?.click() },
     { id: "adviceMenu", isOpen: () => isAdviceMenuOpen(), back: () => toggleAdviceMore(null, false) },
+    { id: "appLock", isOpen: () => typeof isAppLockDialogOpen === "function" && isAppLockDialogOpen(), back: () => appLockBack() },
     { id: "guideTour", isOpen: () => document.body.classList.contains("guide-tour-open"), back: () => endGuideTour() }
 ];
 
