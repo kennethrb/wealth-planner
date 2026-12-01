@@ -751,6 +751,7 @@ async function refreshUI() {
     if (typeof renderHomeSummary === "function") renderHomeSummary();
     if (typeof renderPlanReviewCard === "function") renderPlanReviewCard();
     if (typeof renderActivitySummary === "function") renderActivitySummary();
+    if (typeof renderStatementInboxCard === "function") renderStatementInboxCard();
     if (typeof loadSetupPrompt === "function") loadSetupPrompt();
     if (typeof maybeStartGuideTour === "function") maybeStartGuideTour();
 }
