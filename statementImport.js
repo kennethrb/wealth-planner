@@ -748,7 +748,7 @@ async function readStatementFile(file, password = "") {
     statementImport.parsed = null;
     renderStatementImport();
     try {
-        const isPdf = /\.pdf$/i.test(file.name || "") || file.type === "application/pdf";
+        const isPdf = /\.pdf$/i.test(file.name || "") || file.type === "application/pdf" || await startsLikePdf(file);
         let parsed;
         let text;
         if (isStatementSpreadsheet(file)) {
@@ -790,6 +790,17 @@ async function readStatementFile(file, password = "") {
         }
         renderStatementImport();
         if (statementImport.needsPassword) setTimeout(() => document.getElementById("statementPassword")?.focus(), 40);
+    }
+}
+
+// Bank emails often label the PDF "application/octet-stream" and
+// give it no ".pdf" name; every PDF starts with "%PDF".
+async function startsLikePdf(file) {
+    try {
+        const head = file.slice ? await file.slice(0, 5).text() : "";
+        return head.indexOf("%PDF") === 0;
+    } catch (error) {
+        return false;
     }
 }
 

@@ -76,7 +76,7 @@ test("the manifest offers the app for PDF and CSV shares, and still for pictures
     const files = manifest.share_target.params.files;
     assert.equal(files.length, 1);
     assert.equal(files[0].name, "receipt", "same field sw.js reads");
-    for (const type of ["image/*", "application/pdf", "text/csv", "text/comma-separated-values", "application/vnd.ms-excel", ".pdf", ".csv"]) {
+    for (const type of ["image/*", "application/pdf", "application/octet-stream", "text/csv", "text/comma-separated-values", "application/vnd.ms-excel", ".pdf", ".csv"]) {
         assert.ok(files[0].accept.includes(type), type);
     }
     assert.equal(manifest.share_target.enctype, "multipart/form-data");
@@ -99,6 +99,18 @@ test("a CSV goes to Import a statement however the sending app labels it", async
         const response = await worker.share(fileForm("Date,Description,Amount\n", type, name));
         assert.equal(response.headers.get("Location"), "https://example.test/wealth-planner/?shared=statement", `${type || "no type"} ${name}`);
     }
+});
+
+test("a bank email's PDF labelled octet-stream with no .pdf name goes to Import a statement", async () => {
+    const worker = loadWorker();
+    const response = await worker.share(fileForm(new Uint8Array([37, 80, 68, 70, 45]), "application/octet-stream", "attachment"));
+    assert.equal(response.headers.get("Location"), "https://example.test/wealth-planner/?shared=statement");
+});
+
+test("a picture with no type but a picture name still opens Scan Receipt", async () => {
+    const worker = loadWorker();
+    const response = await worker.share(fileForm(new Uint8Array([1, 2]), "", "IMG_2041.jpg"));
+    assert.equal(response.headers.get("Location"), "https://example.test/wealth-planner/?shared=receipt");
 });
 
 test("a shared picture still opens Scan Receipt", async () => {
@@ -195,6 +207,19 @@ test("a shared locked PDF shows the password box, and the password is only used 
     assert.match(body, /didn(?:'|&#039;)t open it/);
     assert.deepEqual(Array.from(sb.get("__passwords")), ["", "secret"]);
     if (sb.apiCalls) assert.equal(sb.apiCalls.length, calls, "nothing sent anywhere");
+});
+
+test("a PDF with no .pdf name and no type is still read as a PDF", async () => {
+    const sb = await open();
+    sb.run(`
+        __opened = 0;
+        pdfjsLib = { GlobalWorkerOptions: {}, getDocument: () => { __opened++; const e = new Error("No password given"); e.name = "PasswordException"; return { promise: Promise.reject(e) }; } };
+    `);
+    sb.run(`startStatementFromFile({ name: "attachment", type: "application/octet-stream",
+        slice: () => ({ text: async () => "%PDF-" }), arrayBuffer: async () => new ArrayBuffer(4) })`);
+    for (let i = 0; i < 4; i++) await settle();
+    assert.equal(sb.get("__opened"), 1);
+    assert.match(sb.get(`document.getElementById("detailSheetBody").innerHTML`), /This PDF has a password/);
 });
 
 test("an Excel file gets a plain note instead of a failed read", async () => {

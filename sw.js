@@ -112,14 +112,15 @@ function isShareRequest(url) {
     return new URL(url).pathname.endsWith("/share-receipt");
 }
 
-// A PDF or CSV is a statement; anything else (a picture) is a
-// receipt. Some apps send no type, so the name counts too.
+// A picture is a receipt; anything else (a PDF or CSV, or a bank
+// email's attachment labelled "application/octet-stream") is a
+// statement. Some apps send no type, so the name counts too.
 function isStatementFile(file) {
     const type = String(file.type || "").toLowerCase();
     const name = String(file.name || "").toLowerCase();
     if (type.indexOf("image/") === 0) return false;
-    return /^(application\/pdf|text\/csv|text\/comma-separated-values|application\/csv|application\/vnd\.ms-excel)$/.test(type) ||
-        /\.(pdf|csv)$/.test(name);
+    if (/\.(png|jpe?g|webp|gif|heic|heif)$/.test(name)) return false;
+    return true;
 }
 
 async function receiveShare(request) {
