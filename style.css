@@ -3138,6 +3138,24 @@ body {
     color: var(--text-muted);
 }
 
+/* A changing bill (Meralco): type what you actually paid. */
+.payment-bill-paid {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+}
+
+.payment-bill-row .payment-bill-paid input {
+    width: 8.5em;
+    max-width: 8.5em;
+    text-align: right;
+    font-weight: 700;
+}
+
+.payment-bill-paid small {
+    font-size: .75rem;
+}
+
 .payment-action-card > button {
     width: 100%;
 }

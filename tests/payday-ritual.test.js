@@ -147,3 +147,30 @@ test("payday plan in Details links to the steps", async () => {
     const sb = await openDemo("2026-12-08");
     assert.match(sb.elements.paydayPlan.innerHTML, /Go through your payday steps/);
 });
+
+test("payday: a changing bill (Meralco) has an amount box and is recorded at that amount", async () => {
+    const sb = await openDemo("2026-12-15");
+    const meralco = plain(sb.get(`getPaydayRitual().items.find(item => item.id === "bill:RB005")`));
+    assert.equal(meralco.changing, true);
+    // Bill watch's figure: last month's ₱4,380 is above the average.
+    assert.equal(meralco.amount, 4380);
+    sb.run("openPaydayRitual(0)");
+    assert.match(sb.elements.detailSheetBody.innerHTML, /data-payday-paid="bill:RB005"/);
+    // A fixed bill keeps its plain amount.
+    const rent = plain(sb.get(`getPaydayRitual().items.find(item => item.billId === "RB002") || null`));
+    if (rent) assert.equal(rent.changing, false);
+
+    await sb.run(`paydayRitualDone("bill:RB005")`);
+    const body = posted(sb).find(b => b.action === "generateSingleBill");
+    assert.equal(body.billId, "RB005");
+    assert.equal(body.amount, "4380.00");
+});
+
+test("bills to pay: a changing bill shows an amount box, a fixed one its amount", async () => {
+    const sb = await openDemo("2026-12-15");
+    const meralco = sb.get(`renderBillRecordAmount(appData.recurringBills.find(b => b.billId === "RB005"))`);
+    assert.match(meralco, /data-bill-paid="RB005"/);
+    assert.match(meralco, /value="4380.00"/);
+    const netflix = sb.get(`renderBillRecordAmount(appData.recurringBills.find(b => b.billId === "RB007"))`);
+    assert.doesNotMatch(netflix, /<input/);
+});

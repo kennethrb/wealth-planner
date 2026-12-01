@@ -919,9 +919,7 @@ function loadBillExecutionQueue() {
         unpaidBills.reduce(
             (sum, bill) =>
                 sum +
-                Number(
-                    bill.defaultAmount || 0
-                ),
+                getBillRecordAmount(bill),
             0
         );
 
@@ -979,11 +977,7 @@ function loadBillExecutionQueue() {
 
                     </div>
 
-                    <strong class="payment-bill-amount">
-                        ${formatCurrency(
-                            bill.defaultAmount
-                        )}
-                    </strong>
+                    ${renderBillRecordAmount(bill)}
 
                 </label>
 
@@ -1000,6 +994,48 @@ function loadBillExecutionQueue() {
         </div>
 
     `;
+}
+
+// A bill that changes month to month (Meralco, water) is recorded
+// at what you actually paid: its row has an amount box, filled in
+// with Bill watch's figure (the higher of your 3-month average and
+// last month), which you change to the amount on the bill.
+function isChangingBill(bill) {
+    if (!bill) return false;
+    if (String(bill.amountType || "").toLowerCase() === "variable") return true;
+    const info = typeof getBillWatchInfo === "function" ? getBillWatchInfo(bill) : null;
+    return !!info && info.kind === "changes";
+}
+
+// The amount a bill is expected to be when you record it.
+function getBillRecordAmount(bill) {
+    if (isChangingBill(bill) && typeof getProtectedBillAmount === "function") {
+        return Number(getProtectedBillAmount(bill)) || Number(bill.defaultAmount || 0);
+    }
+    return Number(bill.defaultAmount || 0);
+}
+
+function renderBillRecordAmount(bill) {
+    if (!isChangingBill(bill)) {
+        return `<strong class="payment-bill-amount">${formatCurrency(bill.defaultAmount)}</strong>`;
+    }
+    const name = escapeHtml(bill.billName || "this bill");
+    return `<span class="payment-bill-paid" onclick="event.stopPropagation()">
+        <input type="text" inputmode="decimal" data-money data-bill-paid="${escapeHtml(bill.billId)}"
+            value="${getBillRecordAmount(bill).toFixed(2)}" aria-label="Amount you paid for ${name}"
+            oninput="const tick = this.closest('label')?.querySelector('.bill-selector'); if (tick) tick.checked = true;">
+        <small>Amount you paid</small>
+    </span>`;
+}
+
+// { amount } for a changing bill whose box holds a real amount;
+// nothing otherwise, so Code.gs uses the bill's usual amount.
+function getBillPaidAmountParams(billId) {
+    const box = [...document.querySelectorAll("input[data-bill-paid]")]
+        .find(el => el.dataset.billPaid === String(billId));
+    if (!box) return {};
+    const amount = Number(typeof cleanMoneyText === "function" ? cleanMoneyText(box.value) : box.value);
+    return amount > 0 ? { amount: amount.toFixed(2) } : {};
 }
 
 async function generateSelectedBills() {
@@ -1028,7 +1064,8 @@ async function generateSelectedBills() {
             setButtonProgress(button, done, selectedIds.length, "Recording");
             await apiSave("generateSingleBill", {
                 billId,
-                mode: appMode
+                mode: appMode,
+                ...getBillPaidAmountParams(billId)
             });
             done += 1;
         }
