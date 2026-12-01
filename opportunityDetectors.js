@@ -176,6 +176,13 @@ function isCreditCardAccount(account) {
 // (your real rate when saved, else the typical card or loan
 // rate), and the most owed when rates tie. With no rates saved
 // that is the card with the most owed, else the largest loan.
+// True unless the debt is a set-up card paid in full each month.
+function debtCarriesInterest(account) {
+    if (typeof isDebtSetUp !== "function" || !isDebtSetUp(account)) return true;
+    const setup = getDebtSetup(account);
+    return !(setup.kind === DEBT_KIND.CARD && setup.payPlan === PAY_PLAN.FULL);
+}
+
 function getDebtToPayFirst() {
     const owed = (appData.accounts || [])
         .filter(account =>
@@ -183,8 +190,12 @@ function getDebtToPayFirst() {
             account.active !== false &&
             getAccountBalance(account) > 0
         )
-        .map(account => ({ account, rate: getDebtRate(account).monthlyRate }))
+        .map(account => ({ account, rate: getDebtRate(account).monthlyRate, carried: debtCarriesInterest(account) }))
+        // A card paid on the minimum carries its balance and builds
+        // interest; one paid in full each month doesn't, so it goes
+        // last (debts.js).
         .sort((a, b) =>
+            (Number(b.carried) - Number(a.carried)) ||
             (b.rate - a.rate) ||
             (getAccountBalance(b.account) - getAccountBalance(a.account))
         );

@@ -56,9 +56,12 @@ test("payday: the steps use the advisor's figure and your usual transfers", asyn
     // MP2 on the 15th payday, like the last 3 months.
     assert.equal(byId["move:ACC_DEMO_MP2"].amount, 5000);
     assert.equal(byId["move:ACC_DEMO_MP2"].section, "mp2");
-    // The BDO card payment you make every month sits with bills.
-    assert.equal(byId["move:ACC_DEMO_BDO"].amount, 9500);
-    assert.equal(byId["move:ACC_DEMO_BDO"].section, "bills");
+    // The BDO card is set up with its own payment bill (a fixed
+    // ₱9,500 a month), so it shows once, as that bill, not as a
+    // usual transfer too.
+    assert.equal(byId["bill:RB011"].amount, 9500);
+    assert.equal(byId["bill:RB011"].section, "bills");
+    assert.ok(!byId["move:ACC_DEMO_BDO"]);
     // Bills due before Dec 30.
     assert.ok(byId["bill:RB004"] && byId["bill:RB005"]);
     // The emergency fund transfers stopped two months ago.

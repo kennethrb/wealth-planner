@@ -368,8 +368,10 @@ function getOpportunityCapital() {
     const commitments =
         getCommitmentSummary();
     
+    // Months of costs that cash covers. Goal savings are not
+    // costs (fix 6), so they are left out here too.
     const protectedRecurringBills =
-        commitments.totalCommitments;
+        commitments.monthlyCosts;
     const remainingBills = getOutstandingCycleBills().reduce(
         (sum, bill) => sum + Number(bill.defaultAmount || 0), 0);
     // Months of commitments that cash covers. With no
