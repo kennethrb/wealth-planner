@@ -1,9 +1,11 @@
 // ==================== FILE: guideTour.js ====================
 //
-// A 1-minute tour of the Advisor page: four short steps, each
-// pointing at one thing on screen. It starts once per device,
-// after setup, the first time the Advisor page has accounts to
-// show. It can be skipped, and replayed from the Money guide.
+// A 1-minute tour of the app: short steps, each pointing at one
+// thing on screen. It walks Home first (the next step, Safe to
+// Spend, Add expense), then points at the other tabs in the nav
+// (Plan, Activity, Wealth) and Ask. It starts once per device,
+// after setup, the first time Home has accounts to show. It can
+// be skipped, and replayed from the Money guide.
 // Nothing is saved to the Sheet: "seen" lives on this device.
 
 const GUIDE_TOUR_STORAGE = "wpGuideTourDone";
@@ -28,38 +30,62 @@ function markGuideTourSeen() {
     }
 }
 
-// The steps read the screen as it is, so the third one talks
-// about Spare Cash or the Reserve Gap, whichever is showing.
+// The steps read the screen as it is, so the Safe to Spend step
+// talks about Spare Cash or the Reserve Gap, whichever is showing.
+// Steps marked `nav` point at the tab bar: the page stays at the
+// top (on phones the bar is pinned to the bottom of the screen).
 function getGuideTourSteps() {
     const thirdTile = typeof getAdvisorThirdTile === "function" ? getAdvisorThirdTile() : null;
     const gap = thirdTile && thirdTile.label === "Reserve Gap";
     return [
         {
-            target: "#wealthAdvisor .advisor-mode",
-            title: "Your money mode",
-            text: "This badge says where your money stands this month, and what the advisor focuses on. Right below it is the one thing to do next.",
+            target: "#wealthAdvisor .advice-do-it",
+            fallback: "#wealthAdvisor .advisor-decision, #wealthAdvisor .advisor-hero-title",
+            title: "Your one next step",
+            text: "Home shows the one thing that helps your money most right now, with the amount. Tap the button when you're ready. Nothing moves until you do it yourself.",
+            note: "Why this? shows the reasoning. Later puts it off, and the advisor checks 30 days on whether it helped."
+        },
+        {
+            target: "#wealthAdvisor .spend-card",
+            title: "What you can spend until payday",
+            text: "Safe to Spend is what's left after your bills and safety buffer are set aside, with the amount per day so it lasts until payday.",
+            note: gap
+                ? "The Reserve Gap line is how much your emergency cushion still needs. The advisor helps you fill it before suggesting investing."
+                : "Spare Cash is different: it's what's left for goals, debt and investing once your emergency cushion is full."
+        },
+        {
+            target: ".quick-actions .quick-action",
+            title: "Add an expense in seconds",
+            text: "Type the amount on the keypad. The place, category and account fill in from what you used before.",
+            note: "You can also paste a text from your bank or e-wallet, or scan a receipt."
+        },
+        {
+            target: '.section-nav [data-tab-link="plan"]',
+            nav: true,
+            title: "Plan: your month on one page",
+            text: "Your monthly review shows how much better off you are, what each piece of advice did, and this month's plan.",
             note: ""
         },
         {
-            target: "#wealthAdvisor .spend-card-third",
-            title: gap ? "Your Reserve Gap comes first" : "Spare Cash is money for your future",
-            text: gap
-                ? "This is how much your emergency cushion still needs. Until it's full, the advisor helps you fill it before suggesting investing."
-                : "After every bill and your emergency cushion are covered, this is what's left for goals, debt and investing. Every suggestion uses this one number.",
-            note: "Safe to Spend, just above, is different: it's what you can spend freely until payday."
-        },
-        {
-            target: "#advisorOpportunities .opp-card, #advisorOpportunities .opp-held, #wealthAdvisor .advisor-decision",
-            fallback: "#wealthAdvisor .advisor-hero-title",
-            title: "Answer with Done, Later or Skip",
-            text: "Each suggestion comes with an amount and a date. Nothing moves until you do it yourself. Tap Done when you have, and the advisor checks 30 days later if it helped.",
+            target: '.section-nav [data-tab-link="activity"]',
+            nav: true,
+            title: "Activity: where your money went",
+            text: "Every peso in and out, with a bar that shows which categories took the most this month.",
             note: ""
         },
         {
-            target: "#wealthAdvisor .card-header .info-button",
-            title: "Tap any ? to learn more",
-            text: "Every term has a plain explanation with a peso example. The full list is in Settings under Money guide.",
+            target: '.section-nav [data-tab-link="wealth"]',
+            nav: true,
+            title: "Wealth: watch it grow",
+            text: "Your net worth over time, every account with its bank's badge, and each goal with a ring and the date it should be done.",
             note: ""
+        },
+        {
+            target: ".section-nav .nav-ask",
+            nav: true,
+            title: "Ask, or tap any ?",
+            text: "Ask answers money questions from your own numbers. Every ? explains a term in plain words with a peso example.",
+            note: "The full list is in Settings under Money guide, where you can take this tour again."
         }
     ];
 }
@@ -100,10 +126,15 @@ function renderGuideTourStep() {
     removeGuideTourLayer();
     // The page is locked behind the tour (scrollLock.js), so move
     // it there: the target sits in the upper part of the screen,
-    // leaving room for the card below it.
-    const first = target.getBoundingClientRect();
-    const wanted = getPageScrollY() + first.top - Math.max(16, window.innerHeight * 0.22);
-    setLockedScroll(wanted);
+    // leaving room for the card below it. Tab bar steps go back to
+    // the top of Home.
+    if (step.nav) {
+        setLockedScroll(0);
+    } else {
+        const first = target.getBoundingClientRect();
+        const wanted = getPageScrollY() + first.top - Math.max(16, window.innerHeight * 0.22);
+        setLockedScroll(wanted);
+    }
 
     const rect = target.getBoundingClientRect();
     const pad = 6;
@@ -166,7 +197,7 @@ function startGuideTour() {
     window.scrollTo(0, 0);
     guideTourStep = 0;
     document.body.classList.add("guide-tour-open");
-    // Let the page settle on the Advisor tab first.
+    // Let the page settle on Home first.
     setTimeout(renderGuideTourStep, 150);
 }
 
@@ -187,7 +218,7 @@ function maybeStartGuideTour() {
     guideTourTimer = setTimeout(() => {
         if (guideTourStep >= 0 || hasSeenGuideTour()) return;
         if (document.querySelector(".modal-overlay.show, .setup-overlay.show, .sheet-overlay.show")) return;
-        // Only while the person is looking at the Advisor page
+        // Only while the person is looking at Home
         // (the top of the page), not mid-scroll somewhere else.
         if (window.scrollY > 240) return;
         startGuideTour();

@@ -1998,6 +1998,7 @@ function loadPaydayPlan() {
             <div class="card">
 
                 <h2>${icon("coins")} Payday Plan</h2>
+                ${typeof renderPaydayRitualLink === "function" ? renderPaydayRitualLink() : ""}
 
                 <div class="advisor-action warning">
 
@@ -2115,6 +2116,7 @@ function loadPaydayPlan() {
         <div class="card">
 
             <h2>${icon("coins")} Payday Plan</h2>
+                ${typeof renderPaydayRitualLink === "function" ? renderPaydayRitualLink() : ""}
 
             <h3>${icon("star")} Recommended Execution Order</h3>
 
