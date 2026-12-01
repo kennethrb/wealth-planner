@@ -392,12 +392,13 @@ function sharedArrival(search) {
 
 // A shared PDF or CSV goes to Import a statement; a picture to
 // Scan Receipt. The file itself decides, whatever the address says.
+// Same rule as sw.js: a picture is a receipt, anything else a statement.
 function isSharedStatement(file) {
     const type = String(file?.type || "").toLowerCase();
     const name = String(file?.name || "").toLowerCase();
     if (type.indexOf("image/") === 0) return false;
-    return /^(application\/pdf|text\/csv|text\/comma-separated-values|application\/csv|application\/vnd\.ms-excel)$/.test(type) ||
-        /\.(pdf|csv|xlsx?)$/.test(name);
+    if (/\.(png|jpe?g|webp|gif|heic|heif)$/.test(name)) return false;
+    return true;
 }
 
 async function openSharedItem() {
