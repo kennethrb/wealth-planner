@@ -39,6 +39,7 @@ const SCRIPTS = [
     "guideTerms.js",
     "featureGuide.js",
     "tabs.js",
+    "backNav.js",
     "protectionEngine.js",
     "advisorContext.js",
     "wealthStateEngine.js",

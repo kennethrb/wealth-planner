@@ -392,7 +392,7 @@ async function openSharedItem() {
     // Take ?shared= off the address so a reload doesn't repeat it.
     const url = new URL(window.location.href);
     url.searchParams.delete("shared");
-    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
 
     const item = arrival === "receipt" ? await takeSharedItem() : null;
     if (item?.file) startReceiptFromFile(item.file);
