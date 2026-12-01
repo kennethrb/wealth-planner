@@ -1,0 +1,212 @@
+// ==================== FILE: backNav.js ====================
+//
+// The phone's Back button (and the browser's Back) closes the
+// pop-up on top and nothing else, like a banking app:
+//
+//   Manage Categories over Scan Receipt  -> back to Scan Receipt,
+//                                           with what you typed
+//   a "?" guide page                     -> back to the guide list
+//   Payday step 2                        -> back to step 1
+//   a pop-up opened on the Plan tab      -> back to the Plan tab
+//
+// How it works: every pop-up that is open has its own entry in
+// the browser history, on top of the tab's entry (tabs.js). The
+// address doesn't change, so a reload or a shared link is the
+// same as before.
+//
+//   - A pop-up opens (its "show" class appears): one entry is
+//     added for it.
+//   - Back is pressed: the browser drops that entry, and the
+//     pop-up on top is closed with its own close button's code,
+//     or takes one step back inside itself (the guide, payday
+//     steps, first-run setup).
+//   - A pop-up is closed in the app (X, Cancel, Save, a tap
+//     outside): its entry is taken off again, so the next Back
+//     goes where you expect instead of doing nothing.
+//
+// Like scrollLock.js, it follows the page itself (a
+// MutationObserver on "show" and "hidden"), so new pop-ups only
+// need a line in BACK_LAYERS below.
+
+// Every pop-up, top-most last when two open together. `back`
+// closes it (or steps back inside it); it may leave it open, for
+// example while something is being saved, and Back then waits.
+const BACK_LAYERS = [
+    { id: "detailSheet", back: () => backInsideDetailSheet() || closeDetailSheet() },
+    { id: "settingsSheet", back: () => closeSettings() },
+    { id: "askSheet", back: () => closeAskSheet() },
+    { id: "quickEntrySheet", back: () => closeQuickEntry() },
+    { id: "activityMethodModal", back: () => closeActivityMethodModal() },
+    { id: "accountModal", back: () => closeAccountModal() },
+    { id: "goalModal", back: () => closeGoalModal() },
+    { id: "billModal", back: () => closeBillModal() },
+    { id: "transactionModal", back: () => closeTransactionModal() },
+    { id: "receiptModal", back: () => closeReceiptModal() },
+    { id: "categoryManagerModal", back: () => closeCategoryManagerModal() },
+    { id: "categoryModal", back: () => closeCategoryModal() },
+    { id: "receiptViewer", back: () => closeReceiptPhotoViewer() },
+    { id: "setupFlow", back: () => backInsideSetup() },
+    { id: "featureGuideModal", back: () => backInsideGuide() },
+    { id: "confirmModal", back: () => document.getElementById("confirmCancel")?.click() },
+    { id: "inputModal", back: () => document.getElementById("inputCancel")?.click() },
+    { id: "adviceMenu", isOpen: () => isAdviceMenuOpen(), back: () => toggleAdviceMore(null, false) },
+    { id: "guideTour", isOpen: () => document.body.classList.contains("guide-tour-open"), back: () => endGuideTour() }
+];
+
+// What is open, oldest first, as BACK_LAYERS ids.
+let backNavStack = [];
+// True while the app is taking an entry off (history.back()) and
+// the browser hasn't finished yet.
+let backNavPending = false;
+let backNavPendingTimer = null;
+let backNavWaiting = [];
+
+function isBackLayerOpen(layer) {
+    if (layer.isOpen) return !!layer.isOpen();
+    const el = document.getElementById(layer.id);
+    return !!el && el.classList.contains("show") && !el.hidden;
+}
+
+function isAdviceMenuOpen() {
+    const menu = document.querySelector("#wealthAdvisor .advice-more-menu");
+    return !!menu && !menu.hidden;
+}
+
+// How many pop-up entries sit at or under the current one.
+function backNavDepth() {
+    const state = history.state;
+    return state && Number.isInteger(state.wpLayer) ? state.wpLayer : 0;
+}
+
+function backNavState(depth) {
+    const state = history.state && typeof history.state === "object" ? history.state : {};
+    return { ...state, wpLayer: depth };
+}
+
+// Runs fn now, or once the app has finished taking an entry off.
+// tabs.js uses it so a new tab is never added in the middle.
+function whenBackNavSettled(fn) {
+    if (backNavPending) backNavWaiting.push(fn);
+    else fn();
+}
+
+function backNavGoBack() {
+    backNavPending = true;
+    clearTimeout(backNavPendingTimer);
+    // If the browser never answers, carry on anyway.
+    backNavPendingTimer = setTimeout(backNavSettle, 600);
+    history.back();
+}
+
+function backNavSettle() {
+    clearTimeout(backNavPendingTimer);
+    backNavPending = false;
+    const waiting = backNavWaiting;
+    backNavWaiting = [];
+    waiting.forEach(fn => {
+        try { fn(); } catch (error) { console.error(error); }
+    });
+    syncBackNav();
+}
+
+// Matches the history entries to what is open.
+function syncBackNav() {
+    if (backNavPending) return;
+    const open = BACK_LAYERS.filter(isBackLayerOpen).map(layer => layer.id);
+    backNavStack = backNavStack.filter(id => open.includes(id));
+    open.forEach(id => { if (!backNavStack.includes(id)) backNavStack.push(id); });
+
+    const depth = backNavDepth();
+    try {
+        if (backNavStack.length > depth) {
+            for (let n = depth + 1; n <= backNavStack.length; n += 1) {
+                history.pushState(backNavState(n), "", location.href);
+            }
+        } else if (backNavStack.length < depth) {
+            // Closed in the app: take one entry off, then look again.
+            backNavGoBack();
+        }
+    } catch (error) {
+        // A file:// page or a blocked history: pop-ups still work.
+    }
+}
+
+function onBackNavPopState() {
+    if (backNavPending) {
+        // This is the app's own history.back() arriving.
+        backNavSettle();
+        return;
+    }
+    const depth = backNavDepth();
+    if (backNavStack.length > depth) {
+        // Back was pressed: close the pop-ups above this entry,
+        // top one first (normally just one).
+        backNavStack.slice(depth).reverse().forEach(id => {
+            const layer = BACK_LAYERS.find(item => item.id === id);
+            try {
+                layer?.back();
+            } catch (error) {
+                console.error(error);
+            }
+        });
+    } else if (backNavStack.length < depth) {
+        // Forward, or an entry left behind: nothing is open there.
+        try {
+            history.replaceState(backNavState(backNavStack.length), "", location.href);
+        } catch (error) {
+            // Ignore.
+        }
+    }
+    // A pop-up that stayed open (Back stepped inside it, or it
+    // is busy) gets its entry back.
+    if (typeof queueMicrotask === "function") queueMicrotask(syncBackNav);
+    else setTimeout(syncBackNav, 0);
+}
+
+// ---------- Steps inside a pop-up ----------
+
+// The detail sheet: Payday steps go back one step.
+function backInsideDetailSheet() {
+    const onPayday = document.querySelector("#detailSheetBody .payday-steps");
+    if (onPayday && typeof paydayRitualStep === "number" && paydayRitualStep > 0 && typeof openPaydayRitual === "function") {
+        openPaydayRitual(paydayRitualStep - 1);
+        return true;
+    }
+    return false;
+}
+
+// The "?" guide: a term goes back to the page it came from.
+function backInsideGuide() {
+    if (typeof guideHistory !== "undefined" && guideHistory.length > 1 && typeof guideBack === "function") {
+        guideBack();
+        return;
+    }
+    closeFeatureGuide();
+}
+
+// First-run setup: back one step; on the first page, close it.
+function backInsideSetup() {
+    if (typeof setupState === "undefined" || !setupState || setupState.saving) return;
+    if (setupState.step > 0 && typeof setupBack === "function") setupBack();
+    else closeSetup();
+}
+
+if (typeof window !== "undefined" && typeof history !== "undefined" && typeof MutationObserver !== "undefined") {
+    window.addEventListener("popstate", onBackNavPopState);
+    document.addEventListener("DOMContentLoaded", () => {
+        // A reload with a pop-up open: nothing is open now.
+        if (backNavDepth() > 0) {
+            try {
+                history.replaceState(backNavState(0), "", location.href);
+            } catch (error) {
+                // Ignore.
+            }
+        }
+        new MutationObserver(syncBackNav).observe(document.body, {
+            attributes: true,
+            attributeFilter: ["class", "hidden"],
+            subtree: true
+        });
+        syncBackNav();
+    });
+}

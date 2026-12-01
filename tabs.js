@@ -16,7 +16,8 @@
  * on with data-tab="…". The tab shown is body[data-tab], and the
  * CSS in theme.css hides the rest. The address ends in #plan,
  * #activity and so on, so the phone's Back button goes back to
- * the last tab.
+ * the last tab. Pop-ups add their own Back step on top
+ * (backNav.js), so Back closes a pop-up before it changes tab.
  *
  * Anything that used to scroll to a card (scrollToCardStart in
  * app.js) first opens that card's tab, so old shortcuts such as
@@ -78,14 +79,20 @@ function showTab(name, options = {}) {
 
     if (options.history !== false) {
         const hash = `#${tab}`;
-        try {
-            if (location.hash !== hash) {
-                if (options.replace) history.replaceState(null, "", hash);
-                else history.pushState(null, "", hash);
+        const record = () => {
+            try {
+                if (location.hash !== hash) {
+                    if (options.replace) history.replaceState(null, "", hash);
+                    else history.pushState(null, "", hash);
+                }
+            } catch (error) {
+                // A file:// page or a blocked history: the tab still opens.
             }
-        } catch (error) {
-            // A file:// page or a blocked history: the tab still opens.
-        }
+        };
+        // A pop-up that just closed may still be taking its Back
+        // step off the history (backNav.js): add the tab after it.
+        if (typeof whenBackNavSettled === "function") whenBackNavSettled(record);
+        else record();
     }
 
     if (changed && options.scroll !== false && typeof window.scrollTo === "function") window.scrollTo(0, 0);
