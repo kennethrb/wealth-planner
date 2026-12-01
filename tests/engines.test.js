@@ -425,7 +425,7 @@ test("recommendations and results render below the plan", async () => {
     const sb = await open("ownerLike");
     const review = text(sb, "advisorReview");
     assert.match(review, /Your Recommendations/);
-    assert.match(review, /Open · 0/);
+    assert.match(review, /You.re all caught up/);
     assert.match(review, /Track record/);
     assert.match(review, /This month/);
     assert.doesNotMatch(text(sb, "wealthAdvisor"), /Track record/);

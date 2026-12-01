@@ -879,10 +879,35 @@ function renderMeasuredRecommendation(record) {
     </div>`;
 }
 
-function renderAdvisorStat(label, value) {
+// `bar`: a 0-100 figure draws a thin bar under the value, null
+// draws an empty track (counts), undefined draws none.
+function renderAdvisorStat(label, value, bar) {
+    const barHtml = bar === undefined
+        ? ""
+        : `<div class="rec-stat-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, Number(bar) || 0))}%"></i></div>`;
     return `<div class="rec-stat">
         <div class="rec-stat-label">${label}</div>
         <div class="rec-stat-value">${value}</div>
+        ${barHtml}
+    </div>`;
+}
+
+// "5/5 of your moves helped": the same measured moves the Home
+// "Your advice is paying off" card counts. Hidden until one is
+// measured.
+function renderAdvisorProofHero() {
+    if (typeof getAdviceProof !== "function") return "";
+    const proof = getAdviceProof();
+    if (!proof.count) return "";
+    const signed = typeof formatSignedPesos === "function"
+        ? formatSignedPesos(proof.total)
+        : formatCurrencyWhole(proof.total);
+    return `<div class="rec-proof">
+        <div class="rec-proof-figure">${proof.improved}<span>/${proof.count}</span></div>
+        <div class="rec-proof-text">
+            <strong>of your moves helped</strong>
+            <span>Net worth <span class="rec-proof-change ${proof.total >= 0 ? "is-up" : "is-down"}">${signed}</span> after them</span>
+        </div>
     </div>`;
 }
 
@@ -1015,19 +1040,24 @@ function renderAdvisorMemorySections() {
     // One scorecard stays in view; everything measured folds out,
     // each figure shown once.
     return `
-        <div class="rec-score">
-            ${renderAdvisorStat(tapLabel("Acted on", "actedOn"), `${effectiveness.executionRate}%`)}
-            ${renderAdvisorStat(tapLabel("Worked", "worked"), effectiveness.positiveOutcomeRate === null ? "—" : `${effectiveness.positiveOutcomeRate}%`)}
-            ${renderAdvisorStat(tapLabel("Measuring", "measuring"), effectiveness.awaitingMeasurement)}
+        ${renderAdvisorProofHero()}
+
+        <div class="rec-score rec-tiles">
+            ${renderAdvisorStat(tapLabel("Acted on", "actedOn"), `${effectiveness.executionRate}%`, effectiveness.executionRate)}
+            ${renderAdvisorStat(tapLabel("Worked", "worked"), effectiveness.positiveOutcomeRate === null ? "—" : `${effectiveness.positiveOutcomeRate}%`, effectiveness.positiveOutcomeRate === null ? 0 : effectiveness.positiveOutcomeRate)}
+            ${renderAdvisorStat(tapLabel("Measuring", "measuring"), effectiveness.awaitingMeasurement, null)}
         </div>
 
         <div class="rec-section">
-            <div class="rec-section-title">Open · ${open.length}</div>
+            ${open.length ? `<div class="rec-section-title">Open · ${open.length}</div>` : ""}
             ${open.length
                 ? shownOpen.map(record => renderOpenRecommendation(record, snapshot)).join("")
-                : `<div class="rec-quiet">
-                    ${icon("circle-check", "ico-sm")}
-                    <span>${headlineRecord ? "Nothing else is waiting on you." : "Nothing waiting on you. New advice appears here."}</span>
+                : `<div class="rec-calm">
+                    <span class="rec-calm-icon">${icon("check")}</span>
+                    <span class="rec-calm-text">
+                        <strong>You're all caught up</strong>
+                        <span>${headlineRecord ? "Nothing else is waiting on you." : "New advice lands here the moment it's ready."}</span>
+                    </span>
                 </div>`}
             ${open.length > policy.maxOpenShown
                 ? `<div class="rec-meta rec-more">+${open.length - policy.maxOpenShown} more</div>`

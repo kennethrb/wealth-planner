@@ -84,7 +84,9 @@ for (const name of Object.keys(SCENARIOS)) {
             assert.match(text(sb, "monthlyWealthActionPlan"), new RegExp(`Deploy ${peso(spare.amount)} Spare Cash`));
             assert.equal(sb.get("getAdvisorThirdTile().value"), peso(spare.amount));
             for (const hint of ["hint-paydayPlan", "hint-cashFlow", "hint-wealthSweep"]) {
-                assert.equal(sb.elements[hint].textContent, `${peso(spare.amount)} spare cash to put to work`);
+                assert.equal(sb.elements[hint].textContent, "Spare cash to put to work");
+                // The amount sits on the right of the row.
+                assert.equal(sb.elements[hint].dataset.figure, peso(spare.amount));
             }
         } else {
             assert.match(text(sb, "paydayPlan"), /Capital Preservation Mode/);

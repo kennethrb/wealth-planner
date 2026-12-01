@@ -92,19 +92,19 @@
         <div class="skeleton-row"><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span><span class="skeleton" style="height:44px"></span></div>
       </div>
     </div>
-    <!-- Net worth trend and "your advice is paying off" (premium.js) -->
-    <div id="homeSummary" class="home-summary"></div>
-    <!-- Ask your advisor: its own card right under the advice (askAdvisor.js) -->
-    <div id="askAdvisorCard"></div>
-    <!-- Monthly 2-minute balance check, when due (balanceCheck.js) -->
-    <div id="balanceCheckCard"></div>
-    <!-- Shortcuts to what people do most, under the advice -->
+    <!-- Shortcuts to what people do most, right under Safe to Spend -->
     <nav class="quick-actions" aria-label="Quick actions">
       <button type="button" class="quick-action" onclick="quickAddExpense()"><span class="quick-action-icon"><span class="ico-wrap" data-icon="receipt-text"></span></span><span>Add expense</span></button>
       <button type="button" class="quick-action" onclick="quickPayBill()"><span class="quick-action-icon"><span class="ico-wrap" data-icon="calendar-check"></span></span><span>Pay bill</span></button>
       <button type="button" class="quick-action" onclick="quickAddActivity('Income')"><span class="quick-action-icon"><span class="ico-wrap" data-icon="hand-coins"></span></span><span>Log income</span></button>
       <button type="button" class="quick-action" onclick="quickAddActivity('Transfer')"><span class="quick-action-icon"><span class="ico-wrap" data-icon="arrow-left-right"></span></span><span>Transfer</span></button>
     </nav>
+    <!-- Net worth trend and "your advice is paying off" (premium.js) -->
+    <div id="homeSummary" class="home-summary"></div>
+    <!-- Monthly 2-minute balance check, when due (balanceCheck.js) -->
+    <div id="balanceCheckCard"></div>
+    <!-- Ask your advisor: last on Home, since the Ask button is always in the tab bar (askAdvisor.js) -->
+    <div id="askAdvisorCard"></div>
     </div>
     <!-- Money moves the advisor spotted, each with Done / Later / Skip -->
     <div class="home-side">
@@ -143,6 +143,7 @@
     <div class="card-header">
       <h2><span class="ico-wrap" data-icon="layout-grid"></span> Advisor Details</h2>
     </div>
+    <p class="advisor-details-sub">The numbers behind every piece of advice.</p>
     <div class="intel-tabs">
       <button id="btn-cash" class="active" onclick="showIntelTab('cash')"> Cash </button>
       <button id="btn-protection" onclick="showIntelTab('protection')"> Protection </button>
@@ -293,20 +294,30 @@
       <div id="statementInbox"></div>
 
       <div class="activity-toolbar">
-      
-          <input
-              type="text"
-              id="transactionSearch"
-              placeholder="Search activity..."
-              aria-label="Search activity">
 
-          <select id="transactionAccountFilter" aria-label="Account" onchange="setTransactionAccountFilter(this.value)">
-              <option value="ALL">All accounts</option>
-          </select>
-      
+          <div class="activity-search">
+              <span class="ico-wrap" data-icon="search" aria-hidden="true"></span>
+              <input
+                  type="text"
+                  id="transactionSearch"
+                  placeholder="Search activity"
+                  aria-label="Search activity">
+          </div>
+
+          <!-- Looks like a button; the real dropdown sits on top of it,
+               invisible, so tapping opens the phone's own picker. -->
+          <label class="activity-account">
+              <span class="ico-wrap" data-icon="wallet" aria-hidden="true"></span>
+              <span id="transactionAccountLabel" class="activity-account-label">All accounts</span>
+              <span class="ico-wrap activity-account-chevron" data-icon="chevron-down" aria-hidden="true"></span>
+              <select id="transactionAccountFilter" aria-label="Account" onchange="setTransactionAccountFilter(this.value)">
+                  <option value="ALL">All accounts</option>
+              </select>
+          </label>
+
       </div>
-      
-      <div class="activity-filters">
+
+      <div class="activity-filters" role="group" aria-label="Show">
       
           <button class="activity-chip active"
               onclick="setTransactionFilter(event,'ALL')">

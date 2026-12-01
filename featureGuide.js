@@ -53,13 +53,24 @@ function hydrateGuideButtons(root) {
         if (el.dataset.guideDone) return;
         const key = el.dataset.guide;
         if (!getGuideTerm(key)) return;
-        const host = el.tagName === "DETAILS"
-            ? el.querySelector("summary .detail-item-title")
-            : el;
-        if (!host) return;
+        // A Details row keeps its title clean: the ? becomes a
+        // "What is …?" line at the top of the opened row.
+        if (el.tagName === "DETAILS") {
+            const summary = el.querySelector("summary");
+            if (!summary) return;
+            summary.insertAdjacentHTML("afterend", detailHelpLink(key));
+            el.dataset.guideDone = "1";
+            return;
+        }
+        const host = el;
         glueHelpToLastWord(host, helpButton(key, { inline: true }));
         el.dataset.guideDone = "1";
     });
+}
+
+function detailHelpLink(key) {
+    const term = getGuideTerm(key);
+    return `<button type="button" class="detail-help" aria-haspopup="dialog" onclick="showFeatureGuide('${key}')">${icon("circle-help", "ico-sm")}<span>What is ${escapeHtml(term.title)}?</span></button>`;
 }
 
 // Puts the ? right after the last word of `host`, inside a
