@@ -9,7 +9,7 @@ Two rules that never change:
 
 ## Where we are today (December 1, 2026)
 
-Everything in **Quick wins** and **Next** is built and merged (PRs #31 to #47). The app now has the 5 premium screens, a button on every piece of advice, paste a bank text, statement import, payday steps, sharing screenshots to the app, bank badges and goal rings.
+Everything in **Quick wins** and **Next** is built and merged (PRs #31 to #47). The app now has the 5 premium screens, a button on every piece of advice, paste a bank text, statement import, payday steps, sharing screenshots to the app, bank badges and goal rings. Since PR #49 it also **works offline on the phone** and a save no longer reloads the whole Sheet.
 
 What's left is the **Later** list, and almost all of it starts with **logins** (L1).
 
@@ -89,12 +89,14 @@ None of these needed a Code.gs change, except the bright account colours in PR #
 | Phone Back button closes the pop-up on top, not the app | #45 |
 | Premium pages: even card spacing, new Home order, premium Plan, Activity filters, Details | #46 |
 | Saving and loading states for every save | #47 |
+| **Offline-first on the phone:** opens with no connection; activity and advice Done/Later/Skip made offline wait on the phone and send themselves; "Offline / 2 waiting / All saved" status; Remove my data from this phone | #49 |
+| **Only fetch what changed:** a save gets back just the changed row or tab instead of reloading the Sheet (save 5.0 s to 2.5 s, 162 KB to 0.4 KB in tests). Needs the new Code.gs pasted | #49 |
 
 ### Later (after logins and payments)
 
 | # | What | Why | Status |
 |---|---|---|---|
-| L1 | **Real accounts and logins** (Supabase + Cloudflare Pages + PayMongo, the Subscription Foundation plan) | Can't sell to strangers on a Google Sheet. Everything paid depends on this. | **Next up.** Needs your free Supabase, Cloudflare and PayMongo accounts. |
+| L1 | **Real accounts and logins** (Supabase + Cloudflare Pages + PayMongo, the Subscription Foundation plan) | Can't sell to strangers on a Google Sheet. Everything paid depends on this. Carries over the offline-first rules from PR #49: phone first, server is the truth, IDs made on the phone, last edit wins with the older one kept in history, clear the phone on sign-out. | **Next up.** Needs your free Supabase, Cloudflare and PayMongo accounts. |
 | L2 | **Free trial, paywall and onboarding.** 14 days free, then ₱299. A first run that shows advice within 3 minutes, **including the money stages screening** (5 quick questions that place you in Survive, Stabilize, Build, Grow or Optimize). | First impressions decide subscriptions. The stage makes the first advice fit the person. | After L1 |
 | L3 | **Weekly email or push note.** "This week: ₱4,200 spent, 1 thing to do." | Brings people back without them having to remember. | After L1 |
 | L4 | **PH professional pack.** 13th month and bonus planner, SSS / PhilHealth / Pag-IBIG contribution tracker, BIR 8% vs graduated tax for freelancers, HMO and insurance check. | Things no foreign app will ever do, and exactly what professionals worry about. | **Can start now**, alongside L1 |
@@ -110,12 +112,12 @@ These come from the Money Stages plan (living doc: https://claude.ai/artifact/VU
 |---|---|---|
 | **Taglish** | Choose English or Taglish for advice lines, per user | With L2 |
 | **Irregular and daily income** | Safe to spend and payday steps based on "money in this week", not the 15th and 30th | With L2 |
-| **Privacy (RA 10173, Data Privacy Act)** | Privacy notice, consent on sign-up, a "delete my data" button | With L1 (must be ready before strangers sign up) |
+| **Privacy (RA 10173, Data Privacy Act)** | Privacy notice, consent on sign-up, a "delete my data" button (the phone side exists since PR #49: Remove my data from this phone; L1 adds deleting the account itself and clears the phone on sign-out) | With L1 (must be ready before strangers sign up) |
 | **"Not financial advice" wording** | A clear notice in plain words | With L2 |
 | **Crisis help** | Point to SSS and Pag-IBIG calamity loans and debt counseling | With L2 |
 | **Free vs Premium list** | Final list of what each plan gets | Before L2 |
 | **AI Ask (with an API key)** | A smarter "Ask the advisor" using real AI, offered **as a premium feature later**. Today's Ask uses smart rules, no AI. | After L2 |
-| **Cheap phones, weak data** | Test on a ~₱5,000 Android phone | Before launch |
+| **Cheap phones, weak data** | Test on a ~₱5,000 Android phone. Offline-first (PR #49) already covers no signal and slow data | Before launch |
 
 Open decisions still waiting on you: exact prices (Premium, student/starter, yearly, trial length), stage thresholds and preset numbers.
 
@@ -138,3 +140,4 @@ Apply these whenever a screen is touched.
 | 2026-11-30 | First version: review, comparison, Quick wins Q1 to Q8, Next N1 to N8, Later L1 to L7, 5 mockups. |
 | 2026-12-01 | Made THE roadmap (replaces "05. ROADMAP v3 NO AI"). |
 | 2026-12-01 | Marked Q1 to Q8 and N1 to N8 done with PR numbers (#31 to #47). Added "Since then" extras. L2 now includes the money stages screening. Added open items from the money stages plan (Taglish, irregular and daily income, RA 10173 privacy, AI Ask as a later premium feature). Added "Next up": L1 logins first, L4 PH pack alongside. |
+| 2026-12-01 | Added offline-first on the phone and "only fetch what changed" (PR #49) to "Since then" and to Where we are. L1 now carries the offline-first rules (phone first, server is the truth, phone-made IDs, last edit wins with history, clear on sign-out). Privacy and cheap-phone items note what #49 already covers. |

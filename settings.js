@@ -147,6 +147,13 @@ function renderSettings() {
                 checked: isTest
             })}
             ${isTest ? renderDemoProfileRow() : ""}
+            ${renderSyncRow()}
+            ${renderSettingsRow({
+                iconName: "trash-2",
+                title: "Remove my data from this phone",
+                text: "Clears the copy kept here for a fast, offline start, and your access key. Your sheet stays as it is.",
+                action: "closeSettings(); confirmClearDeviceData()"
+            })}
         </div>
 
         <div class="settings-group-label">Help</div>
@@ -174,6 +181,22 @@ function renderSettings() {
 
         <p class="settings-footnote">Your money profile, display choices, card interest rates and receipt helpers are saved on this device only for now.</p>
     `;
+}
+
+// Saving status: everything saved, or how many changes wait on
+// this phone for a connection (offline.js).
+function renderSyncRow() {
+    const waiting = typeof countWaitingSaves === "function" ? countWaitingSaves() : 0;
+    const offline = typeof isOffline === "function" && isOffline();
+    return renderSettingsRow({
+        iconName: waiting ? "clock" : "circle-check",
+        title: waiting ? `${waiting} ${waiting === 1 ? "change" : "changes"} waiting to save` : "All saved to your sheet",
+        text: waiting
+            ? (offline ? "You're offline. They save by themselves when you're back online." : "Tap to save them now.")
+            : "This phone keeps a copy, so the app opens instantly and works offline.",
+        action: waiting && !offline ? "closeSettings(); syncWaitingSaves()" : "",
+        trailing: waiting && !offline ? "chevron" : ""
+    });
 }
 
 // Test data only: load or remove the demo person's profile

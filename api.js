@@ -60,6 +60,7 @@ function clearSavedAppData() {
     } catch (error) {
         // Storage blocked: nothing was saved either.
     }
+    if (typeof forgetServerData === "function") forgetServerData();
 }
 
 function isAccessDenied(text) {

@@ -38,12 +38,12 @@ test("the Sheet's answer is saved on the device and opens the app next time", as
 
     // Same answer: nothing to redraw. Different answer: redraw.
     answerWith(next, reply);
-    assert.equal(await next.run("loadData()"), "same");
+    assert.equal(await next.run("loadData({ full: true })"), "same");
     assert.equal(next.get("showingSavedData"), false);
     const changed = SCENARIOS.idleCash();
     changed.accounts[0].openingBalance = 700000;
     answerWith(next, sheetReply(changed));
-    assert.equal(await next.run("loadData()"), "changed");
+    assert.equal(await next.run("loadData({ full: true })"), "changed");
     assert.equal(next.get("appData.accounts.find(a => a.accountId === 'ACC_CHK').openingBalance"), 700000);
 });
 

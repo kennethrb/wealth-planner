@@ -155,3 +155,45 @@ button.has-progress { position: relative; overflow: hidden; }
     .sync-line i { animation-duration: 3s; }
     .ico.spin { animation-duration: 2s; }
 }
+
+/* ---------- Offline-first (offline.js) ---------- */
+/* Header status: Offline / 3 waiting / All saved. Empty when all
+   is well, so it takes no space. */
+.outbox-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    align-self: center;
+    cursor: pointer;
+}
+.outbox-pill.is-offline,
+.outbox-pill.is-waiting,
+.outbox-pill.is-syncing,
+.outbox-pill.is-done { display: inline-flex; animation: wp-fade-in 0.2s var(--ease, ease) both; }
+.outbox-pill.is-waiting { color: var(--text); border-color: color-mix(in srgb, var(--wp-attention) 45%, var(--border)); }
+.outbox-pill.is-waiting .ico { color: var(--wp-attention); }
+.outbox-pill.is-done .ico { color: var(--wp-opportunity); }
+.outbox-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-muted);
+}
+/* Only one status pill at a time: a waiting count beats "Updating". */
+body.wp-has-outbox .sync-pill { display: none; }
+
+.row-save-state.is-waiting { color: var(--text-soft); }
+.activity-row.is-waiting .activity-row-icon {
+    background: color-mix(in srgb, var(--wp-attention) 12%, transparent);
+    color: var(--wp-attention);
+}
