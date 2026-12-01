@@ -37,11 +37,15 @@ test("home: the advice reads as one action, with the button first", async () => 
     const hero = sb.elements.wealthAdvisor.innerHTML;
     assert.match(hero, /advisor-hero-title"> Move ₱15,500 to your Japan Trip/);
     assert.match(hero, /finishes the goal today/);
-    assert.ok(hero.indexOf("advice-do-it") < hero.indexOf("Why this?"));
-    // With a saved advice: Do it, then Why this? and Later, then
-    // the quiet Already done / Skip.
+    assert.ok(hero.indexOf("advice-do-it") < hero.indexOf("advice-why-row"));
+    assert.doesNotMatch(hero, /Why this\?/, "one Why this row, no second button");
+    assert.match(hero, /Strong match|Good match|Early read/);
+    assert.doesNotMatch(hero, /% sure/);
+    // With a saved advice: Do it, then a ··· menu that holds Later,
+    // Already done and Skip.
     const buttons = sb.get('renderAdviceButtons({ recommendationId: "R1" }, window.qaWealthBrief.headline)');
-    const order = ["advice-do-it", "Why this?", "Later", "Already done", "Skip"].map(text => buttons.indexOf(text));
+    assert.match(buttons, /advice-more-menu" role="menu" hidden/);
+    const order = ["advice-do-it", "advice-more-btn", "Later", "Already done", "Skip"].map(text => buttons.indexOf(text));
     order.forEach(i => assert.ok(i > 0));
     assert.deepEqual([...order].sort((a, b) => a - b), order);
     // The engine's KPI tiles became the Safe to Spend card.

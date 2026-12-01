@@ -170,15 +170,37 @@ function renderHeadlineReserveProgress() {
     const gap = getRankedOpportunities().find(item => item.type === "PROTECTION_GAP");
     if (!gap) return "";
     const d = gap.details || {};
-    const pace = d.monthsToFill
-        ? `At ${formatCurrencyWhole(d.monthlySurplus)} a month left over, about ${d.monthsToFill} month${d.monthsToFill === 1 ? "" : "s"} to fill.`
-        : "Record this month's income to see how long it will take.";
+    const percent = d.target > 0
+        ? Math.max(0, Math.min(100, Math.round((d.saved / d.target) * 100)))
+        : 0;
+    const r = 30;
+    const c = 2 * Math.PI * r;
+    const ring = `<svg class="reserve-ring" viewBox="0 0 76 76" role="img" aria-label="${percent}% of your reserve saved">
+            <circle cx="38" cy="38" r="${r}" fill="none" class="reserve-ring-track" stroke-width="7"/>
+            <circle cx="38" cy="38" r="${r}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"
+                stroke-dasharray="${(c * percent / 100).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 38 38)"/>
+            <text x="38" y="39" text-anchor="middle" class="reserve-ring-value">${percent}%</text>
+            <text x="38" y="53" text-anchor="middle" class="reserve-ring-label">saved</text>
+        </svg>`;
+    const months = Number(d.monthsSaved || 0);
+    const savedLabel = `Saved (${months} month${months === 1 ? "" : "s"})`;
+    // A finish month only when there is money left over each
+    // month to fill it; otherwise just what is still to go.
+    let full = "";
+    if (d.monthsToFill) {
+        const when = new Date();
+        when.setDate(1);
+        when.setMonth(when.getMonth() + d.monthsToFill);
+        full = `<div class="reserve-full">${icon("calendar-check", "ico-sm")}<span>Full by ${when.toLocaleDateString("en-US", { month: "short", year: "numeric" })} at ${formatCurrencyWhole(d.monthlySurplus)} a month</span></div>`;
+    }
     return `<div class="advisor-reserve-progress">
-        <div class="advisor-reserve-head">
-            <span>${d.monthsSaved} of ${d.targetMonths} months saved</span>
+        ${ring}
+        <div class="reserve-stats">
+            <div><span>${savedLabel}</span><b>${formatCurrencyWhole(d.saved)}</b></div>
+            <div><span>Target (${d.targetMonths} months)</span><b>${formatCurrencyWhole(d.target)}</b></div>
+            <div class="reserve-to-go"><span>Still to go</span><b>${formatCurrencyWhole(d.gap)}</b></div>
+            ${full}
         </div>
-        ${renderReserveMeter(d)}
-        <div class="advisor-reserve-pace">${pace}</div>
     </div>`;
 }
 

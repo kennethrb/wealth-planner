@@ -249,11 +249,16 @@ function getAdviceAction(headline) {
         const toAccountId = reserveGoal?.goalAccountId ||
             (appData.accounts || []).find(a => a.protected === true && a.netWorthType !== "Liability")?.accountId;
         if (!toAccountId) return null;
+        // The amount still needed, from the Protection Gap numbers
+        // the engine already worked out; editable before saving.
+        const gap = typeof getRankedOpportunities === "function"
+            ? Number(getRankedOpportunities().find(item => item.type === "PROTECTION_GAP")?.details?.gap || 0)
+            : 0;
         return {
             kind: "move",
-            label: "Add to your emergency fund",
+            label: gap > 0 ? `Add ${formatCurrencyWhole(gap)} now` : "Add to your emergency fund",
             budgetType: "Savings",
-            amount: 0,
+            amount: gap > 0 ? Math.round(gap * 100) / 100 : 0,
             details: "Emergency fund top-up",
             fromAccountId: getUsualFundingAccountId(),
             toAccountId
@@ -328,32 +333,65 @@ function getAdviceReason(headline) {
     return `That finishes the goal today${early} and frees ${formatCurrencyWhole(monthly)} a month for your other goals.`;
 }
 
-// Under the advice: the Do-it button, then Why this? and Later,
-// then a quiet "Already done · Skip". Advice with nothing to fill
-// in keeps Done / Later / Skip.
+// Under the advice: one Do-it button with the amount on it, and
+// a quiet ··· beside it that holds Later, Already done and Skip.
+// "Why this" is the row at the bottom of the card. Advice with
+// nothing to fill in keeps Done / Later / Skip.
 function renderAdviceButtons(record, headline) {
     const note = renderAdvisorDecisionNote(headline);
     if (!record && note) return note;
     const action = getAdviceAction(headline);
     if (!action) return renderAdvisorDecisionButtons(record, headline);
-    const id = record ? escapeHtml(record.recommendationId) : "";
-    return `${renderAdviceActionButton(record, headline)}
-        <div class="advice-secondary">
-            <button type="button" class="advisor-decision" onclick="openAdviceWhy()">${icon("info", "ico-sm")} Why this?</button>
-            ${record ? `<button type="button" class="advisor-decision" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">${icon("clock", "ico-sm")} Later</button>` : ""}
-        </div>
-        ${record ? `<div class="advice-quiet">
-            <button type="button" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">Already done</button>
-            <span aria-hidden="true">·</span>
-            <button type="button" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.IGNORED)">Skip</button>
-        </div>` : ""}`;
+    if (!record) return renderAdviceActionButton(record, headline);
+    const id = escapeHtml(record.recommendationId);
+    return `<div class="advice-actions">
+            ${renderAdviceActionButton(record, headline)}
+            <div class="advice-more">
+                <button type="button" class="advice-more-btn" aria-haspopup="menu" aria-expanded="false"
+                    aria-label="More choices" onclick="toggleAdviceMore(event)">${icon("ellipsis")}</button>
+                <div class="advice-more-menu" role="menu" hidden>
+                    <button type="button" role="menuitem" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.DEFERRED)">${icon("clock", "ico-sm")} Later</button>
+                    <button type="button" role="menuitem" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.COMPLETED)">${icon("check", "ico-sm")} Already done</button>
+                    <hr>
+                    <button type="button" role="menuitem" onclick="updateAdvisorStatus('${id}', AdvisorMemoryStatus.IGNORED)">${icon("x", "ico-sm")} Skip this advice</button>
+                </div>
+            </div>
+        </div>`;
 }
 
-function openAdviceWhy() {
-    const fold = document.querySelector("#wealthAdvisor details.fold");
-    if (!fold) return;
-    fold.open = true;
-    fold.scrollIntoView?.({ behavior: "smooth", block: "start" });
+function toggleAdviceMore(event, force) {
+    event?.stopPropagation?.();
+    const wrap = document.querySelector("#wealthAdvisor .advice-more");
+    if (!wrap) return;
+    const button = wrap.querySelector(".advice-more-btn");
+    const menu = wrap.querySelector(".advice-more-menu");
+    const open = typeof force === "boolean" ? force : menu.hidden;
+    menu.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    if (open) menu.querySelector("button")?.focus();
+}
+
+// Close the ··· menu on a tap anywhere else or on Escape.
+document.addEventListener("click", event => {
+    if (!event.target.closest?.(".advice-more")) toggleAdviceMore(null, false);
+});
+document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    const menu = document.querySelector("#wealthAdvisor .advice-more-menu");
+    if (menu && !menu.hidden) {
+        toggleAdviceMore(null, false);
+        document.querySelector("#wealthAdvisor .advice-more-btn")?.focus();
+    }
+});
+
+// The advisor's confidence in words, with three dots, instead of
+// a "100% sure" percentage. The number stays in Why this.
+function renderAdviceMatch(confidence) {
+    const value = Number(confidence) || 0;
+    const level = value >= 80 ? 3 : value >= 60 ? 2 : 1;
+    const words = level === 3 ? "Strong match" : level === 2 ? "Good match" : "Early read";
+    const dots = [1, 2, 3].map(n => `<i class="${n <= level ? "on" : ""}"></i>`).join("");
+    return `<span class="advice-match"><span class="advice-match-dots" aria-hidden="true">${dots}</span>${tapLabel(words, "confidence")}</span>`;
 }
 
 function renderAdvisorDecisionButtons(record, headline) {
@@ -479,7 +517,7 @@ function loadAdvisorDashboard() {
     container.innerHTML = `<div class="card wealth-advisor-premium advisor-hero">
         <div class="card-header">
             <span class="advisor-mode advisor-mode-${getAdvisorModeTone(mode)}">
-                ${escapeHtml(plainMode(mode))}${advisor.advisorObjective ? ` · ${escapeHtml(plainText(advisor.advisorObjective))}` : ""}
+                ${escapeHtml(plainMode(mode))}
             </span>
             ${helpButton("moneyModes")}
         </div>
@@ -493,7 +531,7 @@ function loadAdvisorDashboard() {
 
         ${renderFold(
             "advisorWhy",
-            `<span>Why this · ${tapLabel(`${executiveBrief.confidence}% sure`, "confidence")}</span>`,
+            `<span class="advice-why-row"><span>Why this</span>${renderAdviceMatch(executiveBrief.confidence)}</span>`,
             renderAdvisorDetails(advisor, executiveBrief)
         )}
     </div>
