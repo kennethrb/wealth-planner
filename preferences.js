@@ -14,9 +14,10 @@
  *   - Display name: used for the greeting and the initials.
  *
  * Masking is visual only. Amounts are wrapped in
- * <span class="money"> as they appear and CSS hides them, so
- * text the app reads or saves (advisor memory, plans) is never
- * changed.
+ * <span class="money"> as they appear, with the real amount and
+ * a "₱ ••••••" mask side by side; CSS shows one or the other.
+ * Text the app reads or saves (advisor memory, plans) is never
+ * changed, and the mask keeps the amount's own colour.
  *
  * index.html applies the theme and the mask in <head> before
  * the page paints, so there is no flash of the wrong look.
@@ -98,6 +99,7 @@ function setBalancesHidden(hidden) {
     if (typeof document === "undefined" || !document.documentElement) return;
     document.documentElement.classList.toggle("hide-money", hidden);
     writePref(PREF_KEYS.hideBalances, hidden ? "true" : "false");
+    maskMoneyAttributes(document.body, hidden);
     updateBalanceToggles();
 }
 
@@ -132,11 +134,74 @@ function updateBalanceToggles() {
 // Peso amounts as the app writes them: ₱1,234.50, -₱20, −₱4,820.50, +₱500.
 const MONEY_PATTERN = /[−+-]?₱\s?\d[\d,]*(?:\.\d+)?/g;
 const MONEY_SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "OPTION", "SELECT", "TITLE"]);
+const MONEY_MASK = "₱ ••••••";
+
+// The masked look of an amount. A sign stays (+₱ ••••••), so money
+// in and money out still read the right way round.
+function moneyMaskText(text) {
+    const sign = String(text || "").trim().match(/^[−+-]/);
+    return (sign ? sign[0] : "") + MONEY_MASK;
+}
+
+// Every amount becomes:
+//   <span class="money"><span class="money-real">₱1,234</span><span class="money-mask" aria-hidden="true">₱ ••••••</span></span>
+// The two inner spans are siblings of the same kind, so whatever
+// colour, size or weight a card gives the amount, the mask gets
+// too: a green amount hides as green, a gold one as gold.
+function buildMoneyParts(outer, nodes, text) {
+    const real = document.createElement("span");
+    real.className = "money-real";
+    nodes.forEach(node => real.appendChild(node));
+    const mask = document.createElement("span");
+    mask.className = "money-mask";
+    mask.setAttribute("aria-hidden", "true");
+    mask.textContent = moneyMaskText(text);
+    outer.appendChild(real);
+    outer.appendChild(mask);
+}
+
+// Templates that already write <span class="money">₱1,234</span>
+// get the same two parts. Already split amounts only have their
+// mask sign brought up to date. Amounts without a peso sign (a
+// percentage) are left as they are.
+function splitMoneyElement(el) {
+    const kids = Array.from(el.childNodes);
+    const real = kids.find(node => node.nodeType === 1 && node.classList.contains("money-real"));
+    const mask = kids.find(node => node.nodeType === 1 && node.classList.contains("money-mask"));
+    const loose = kids.filter(node => node !== real && node !== mask &&
+        !(node.nodeType === 3 && !node.nodeValue.trim()));
+
+    if (real && mask && !loose.length) {
+        const wanted = moneyMaskText(real.textContent);
+        if (mask.textContent !== wanted) mask.textContent = wanted;
+        return;
+    }
+
+    const text = el.textContent || "";
+    if (text.indexOf("₱") === -1) return;
+    const nodes = kids.filter(node => node !== mask).flatMap(node =>
+        node === real ? Array.from(real.childNodes) : [node]);
+    const amount = nodes.map(node => node.textContent).join("");
+    // The amount was styled by this element itself, so both parts
+    // copy its look (theme.css .money-own).
+    el.classList.add("money-own");
+    if (real) real.remove();
+    if (mask) mask.remove();
+    buildMoneyParts(el, nodes, amount);
+}
 
 function wrapMoneyText(root) {
     if (!root || typeof document === "undefined" || !document.createTreeWalker) return;
     if (root.nodeType === 3) root = root.parentNode;
     if (!root || root.nodeType !== 1) return;
+
+    // Amounts written straight into a .money element.
+    const holder = root.closest ? root.closest(".money") : null;
+    if (holder) {
+        splitMoneyElement(holder);
+        return;
+    }
+    if (root.querySelectorAll) root.querySelectorAll(".money").forEach(splitMoneyElement);
 
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
@@ -166,9 +231,7 @@ function wrapMoneyText(root) {
             if (offset > last) fragment.appendChild(document.createTextNode(text.slice(last, offset)));
             const outer = document.createElement("span");
             outer.className = "money";
-            const inner = document.createElement("span");
-            inner.textContent = match;
-            outer.appendChild(inner);
+            buildMoneyParts(outer, [document.createTextNode(match)], match);
             fragment.appendChild(outer);
             last = offset + match.length;
             return match;
@@ -178,18 +241,52 @@ function wrapMoneyText(root) {
     });
 }
 
+// Tooltips and screen-reader labels with an amount in them
+// (the Ask spending bars) are masked too while amounts are
+// hidden, and put back when they are shown.
+const MONEY_ATTRS = ["title", "aria-label"];
+
+function maskMoneyAttributes(root, hidden = areBalancesHidden()) {
+    if (!root || root.nodeType !== 1 || !root.querySelectorAll) return;
+    const els = [root, ...root.querySelectorAll("[title], [aria-label], [data-money-title], [data-money-aria-label]")];
+    els.forEach(el => {
+        MONEY_ATTRS.forEach(attr => {
+            const store = "data-money-" + attr;
+            if (hidden) {
+                const value = el.getAttribute(attr);
+                if (!value || value.indexOf("₱") === -1 || el.hasAttribute(store)) return;
+                MONEY_PATTERN.lastIndex = 0;
+                if (!MONEY_PATTERN.test(value)) return;
+                MONEY_PATTERN.lastIndex = 0;
+                el.setAttribute(store, value);
+                el.setAttribute(attr, value.replace(MONEY_PATTERN, moneyMaskText));
+            } else if (el.hasAttribute(store)) {
+                el.setAttribute(attr, el.getAttribute(store));
+                el.removeAttribute(store);
+            }
+        });
+    });
+}
+
 function watchMoneyText() {
     if (typeof MutationObserver === "undefined" || !document.body) return;
     wrapMoneyText(document.body);
+    maskMoneyAttributes(document.body);
     const observer = new MutationObserver(mutations => {
         mutations.forEach(mutation => {
             if (mutation.type === "characterData") {
                 wrapMoneyText(mutation.target);
                 return;
             }
+            // A change inside an amount: check that amount again.
+            const holder = mutation.target.closest ? mutation.target.closest(".money") : null;
+            if (holder) {
+                splitMoneyElement(holder);
+                return;
+            }
             mutation.addedNodes.forEach(node => {
-                if (node.nodeType === 1 && node.classList.contains("money")) return;
                 wrapMoneyText(node);
+                if (areBalancesHidden()) maskMoneyAttributes(node, true);
             });
         });
     });

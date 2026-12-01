@@ -1694,12 +1694,20 @@ button.account-row:hover,
 }
 
 /* ---------- Hidden balances ---------- */
-.hide-money .money > span { display: none; }
-
-.hide-money .money::after {
-    content: "₱ ••••••";
-    letter-spacing: 0.06em;
-    color: var(--text-soft);
+/* Each amount holds the real figure and its mask side by side
+   (preferences.js). Only one shows. The mask inherits the same
+   colour, size and weight as the figure it stands in for. */
+html:not(.hide-money) .money-mask { display: none !important; }
+.hide-money .money-real { display: none !important; }
+.money-mask { letter-spacing: 0.06em; white-space: nowrap; }
+/* Amounts a template wrote straight into .money take that
+   element's look, whatever span rules the card has. */
+.money-own > .money-real,
+.money-own > .money-mask {
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    font-family: inherit;
 }
 
 /* ---------- Activity ---------- */
