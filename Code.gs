@@ -347,6 +347,10 @@ function routeRequest(params) {
           return createJsonResponse(
               generateSingleBill(params)
           );
+      case "saveDebtSetup":
+          return createJsonResponse(saveDebtSetup(params));
+      case "saveBillArrived":
+          return createJsonResponse(saveBillArrived(params));
       default:
         return createJsonResponse({ error: "Invalid Action: " + action });
     }
@@ -449,7 +453,9 @@ const SAVE_CHANGES = {
   saveAdvisorRecommendations: { table: "advisorMemory" },
   recordAdvisorOutcomes: { table: "advisorMemory" },
   saveMonthlyPlan: { table: "monthlyPlans" },
-  updateMonthlyPlanStep: { table: "monthlyPlans" }
+  updateMonthlyPlanStep: { table: "monthlyPlans" },
+  saveDebtSetup: { tables: ["accounts", "recurringBills"] },
+  saveBillArrived: { table: "recurringBills" }
 };
 
 function readTable(table, mode) {
@@ -475,6 +481,13 @@ function addSaveChanges(output, params) {
 
     const result = JSON.parse(output.getContent());
     if (!result || result.success === false || result.error) return output;
+
+    if (plan.tables) {
+      const changes = plan.tables.map(table => ({ table: table, rows: readTable(table, params.mode) }));
+      if (changes.some(change => !change.rows)) return output;
+      result.changes = changes;
+      return createJsonResponse(result);
+    }
 
     let change;
 
@@ -1116,7 +1129,28 @@ function getAccounts(mode) {
                 row["Minimum Balance"] || 0
             ),
         icon: row["Icon"] !== undefined ? String(row["Icon"] || "") : null,
-        reconciled: false
+        reconciled: false,
+        // How a debt gets paid (cards, loans, one-time debts).
+        // Blank on assets and on debts not set up yet.
+        debtKind: String(row["Debt Kind"] || "").trim().toUpperCase(),
+        statementDay: Number(row["Statement Day"] || 0),
+        debtDueDay: Number(row["Due Day"] || 0),
+        payPlan: String(row["Pay Plan"] || "").trim().toUpperCase(),
+        paymentAmount: Number(row["Payment Amount"] || 0),
+        minimumPercent: Number(row["Minimum Percent"] || 0),
+        payFromAccountId: String(row["Pay From Account ID"] || "").trim(),
+        debtDueDate: debtDateText(row["Due Date"]),
+        splitInterest: String(row["Split Interest"] || "").toLowerCase() === "true",
+        lastStatementDate: debtDateText(row["Last Statement Date"]),
+        lastStatementAmount:
+            row["Last Statement Amount"] === "" || row["Last Statement Amount"] === undefined
+                ? null
+                : Number(row["Last Statement Amount"]),
+        interestRate:
+            row["Interest Rate"] === "" || row["Interest Rate"] === undefined
+                ? null
+                : Number(row["Interest Rate"]),
+        ratePer: String(row["Rate Per"] || "").trim().toLowerCase()
       };
     })
     .filter(acc =>
@@ -1371,6 +1405,239 @@ function archiveAccount(params) {
 
 
 
+/* ===================================================
+    DEBTS: how a card, loan or one-time debt gets paid
+    The debt facts live on the liability's own row in
+    Accounts. Each debt has ONE linked payment bill in
+    RecurringBills (its "Transfer To Account ID" is the debt),
+    so Plan, payday steps and Safe to Spend keep using bills.
+    The columns are added the first time they are needed.
+=================================================== */
+
+const DEBT_ACCOUNT_COLUMNS = [
+  "Debt Kind", "Statement Day", "Due Day", "Pay Plan", "Payment Amount",
+  "Minimum Percent", "Pay From Account ID", "Due Date", "Split Interest",
+  "Last Statement Date", "Last Statement Amount", "Interest Rate", "Rate Per"
+];
+
+const BILL_EXTRA_COLUMNS = [
+  "Transfer To Account", "Transfer To Account ID", "Billed Amount", "Billed Due Date"
+];
+
+// App field -> Accounts column, for saveDebtSetup.
+const DEBT_FIELDS = {
+  debtKind: "Debt Kind",
+  statementDay: "Statement Day",
+  dueDay: "Due Day",
+  payPlan: "Pay Plan",
+  paymentAmount: "Payment Amount",
+  minimumPercent: "Minimum Percent",
+  payFromAccountId: "Pay From Account ID",
+  dueDate: "Due Date",
+  splitInterest: "Split Interest",
+  lastStatementDate: "Last Statement Date",
+  lastStatementAmount: "Last Statement Amount",
+  interestRate: "Interest Rate",
+  ratePer: "Rate Per"
+};
+
+const DEBT_KINDS = ["CARD", "LOAN", "ONE_TIME"];
+const PAY_PLANS = ["FULL", "MINIMUM", "FIXED"];
+
+// A sheet date (Date or text) as yyyy-MM-dd, or "".
+function debtDateText(value) {
+  if (value === null || value === undefined || value === "") return "";
+  if (value instanceof Date || Object.prototype.toString.call(value) === "[object Date]") {
+    return Utilities.formatDate(value, Session.getScriptTimeZone(), "yyyy-MM-dd");
+  }
+  const text = String(value).trim().replace(/^'/, "");
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : "";
+}
+
+// One field's value as it is written to the sheet, or undefined
+// when the value can't be right (it is then left as it was).
+function cleanDebtValue(field, value) {
+  const text = String(value === undefined || value === null ? "" : value).trim();
+  switch (field) {
+    case "debtKind": {
+      const kind = text.toUpperCase();
+      return DEBT_KINDS.indexOf(kind) !== -1 ? kind : undefined;
+    }
+    case "payPlan": {
+      const plan = text.toUpperCase();
+      return plan === "" || PAY_PLANS.indexOf(plan) !== -1 ? plan : undefined;
+    }
+    case "statementDay":
+    case "dueDay": {
+      if (text === "") return "";
+      const day = Math.floor(Number(text));
+      return day >= 1 && day <= 31 ? day : undefined;
+    }
+    case "paymentAmount":
+    case "minimumPercent":
+    case "lastStatementAmount":
+    case "interestRate": {
+      if (text === "") return "";
+      const n = Number(text);
+      return isFinite(n) && n >= 0 && n < 1e10 ? Math.round(n * 100) / 100 : undefined;
+    }
+    case "dueDate":
+    case "lastStatementDate":
+      if (text === "") return "";
+      // A leading ' keeps it as text, so it reads back the same.
+      return /^\d{4}-\d{2}-\d{2}$/.test(text) ? "'" + text : undefined;
+    case "splitInterest":
+      return text === "true";
+    case "ratePer":
+      return text === "" || text === "month" || text === "year" ? text : undefined;
+    case "payFromAccountId":
+      return sheetText(text);
+  }
+  return undefined;
+}
+
+// Saves how a debt gets paid, and its one linked payment bill,
+// together. Only the fields sent are changed. With saveBill "0"
+// only the account is updated (a statement check, for example).
+// linkBillId links an existing Debt bill (your House Loan bill)
+// instead of making a new one.
+function saveDebtSetup(params) {
+  const mode = params.mode;
+  const accountId = String(params.accountId || "").trim();
+  if (!accountId) return { success: false, error: "Missing Account ID" };
+
+  const accountSheet = ensureSheetWithHeaders(SHEET_ACCOUNTS, DEBT_ACCOUNT_COLUMNS, mode);
+  const cols = getColumnIndexMap(SHEET_ACCOUNTS, mode);
+  const values = accountSheet.getDataRange().getValues();
+  const idCol = cols["Account ID"] - 1;
+
+  let rowNumber = -1;
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][idCol]).trim() === accountId) {
+      rowNumber = i + 1;
+      break;
+    }
+  }
+  if (rowNumber === -1) return { success: false, error: "Account not found" };
+
+  const row = values[rowNumber - 1];
+  const netWorthType = cols["Net Worth Type"] ? String(row[cols["Net Worth Type"] - 1] || "") : "";
+  if (netWorthType && netWorthType !== "Liability") {
+    return { success: false, error: "Only a loan, card or other debt can be set up this way." };
+  }
+
+  Object.keys(DEBT_FIELDS).forEach(field => {
+    if (params[field] === undefined) return;
+    const value = cleanDebtValue(field, params[field]);
+    if (value === undefined) return;
+    const col = cols[DEBT_FIELDS[field]];
+    if (col) accountSheet.getRange(rowNumber, col).setValue(value);
+  });
+
+  if (String(params.saveBill) === "0") {
+    return { success: true, accountId: accountId };
+  }
+
+  const accountName = cols["Account Name"] ? String(row[cols["Account Name"] - 1] || "") : "";
+  const billId = saveDebtBill(params, accountId, accountName);
+  return { success: true, accountId: accountId, billId: billId };
+}
+
+// The debt's payment bill: found by its link, or the bill named
+// in linkBillId, or a new one.
+function saveDebtBill(params, accountId, accountName) {
+  const mode = params.mode;
+  const sheet = ensureSheetWithHeaders(SHEET_RECURRING, BILL_EXTRA_COLUMNS, mode);
+  const cols = getColumnIndexMap(SHEET_RECURRING, mode);
+  const values = sheet.getDataRange().getValues();
+  const col = name => cols[name] ? cols[name] - 1 : -1;
+  const linkBillId = String(params.linkBillId || "").trim();
+
+  let rowNumber = -1;
+  for (let i = 1; i < values.length; i++) {
+    const r = values[i];
+    const active = col("Active") < 0 || String(r[col("Active")]).toLowerCase() !== "false";
+    const linked = col("Transfer To Account ID") >= 0 &&
+        String(r[col("Transfer To Account ID")]).trim() === accountId &&
+        String(r[col("Commitment Type")] || "").toUpperCase() === "DEBT";
+    if ((linked && active) || (linkBillId && String(r[col("Bill ID")]).trim() === linkBillId)) {
+      rowNumber = i + 1;
+      break;
+    }
+  }
+
+  const kind = String(params.debtKind || "").toUpperCase();
+  const payFrom = String(params.payFromAccountId || "").trim();
+  const set = (name, value) => {
+    if (cols[name] && value !== undefined) sheet.getRange(rowNumber, cols[name]).setValue(value);
+  };
+
+  let billId;
+  if (rowNumber === -1) {
+    billId = generateRecurringBillId(mode);
+    const newRow = new Array(sheet.getLastColumn()).fill("");
+    newRow[cols["Bill ID"] - 1] = billId;
+    sheet.appendRow(newRow);
+    rowNumber = sheet.getLastRow();
+    set("Bill Name", sheetText(params.billName || (accountName + " payment")));
+    set("Active", true);
+  } else {
+    billId = String(values[rowNumber - 1][col("Bill ID")]).trim();
+    if (params.billName) set("Bill Name", sheetText(params.billName));
+  }
+
+  set("Commitment Type", "DEBT");
+  set("Budget Type", "Debt");
+  if (params.category !== undefined && String(params.category).trim()) {
+    set("Budget Position", sheetText(String(params.category).trim()));
+  }
+  if (kind) set("Amount Type", kind === "CARD" ? "Statement" : "Fixed");
+  const amount = Number(params.billAmount);
+  if (params.billAmount !== undefined && params.billAmount !== "" && isFinite(amount) && amount >= 0) {
+    set("Default Amount", Math.round(amount * 100) / 100);
+  }
+  const dueDay = Math.floor(Number(params.dueDay));
+  if (dueDay >= 1 && dueDay <= 31) set("Due Day", dueDay);
+  if (payFrom) {
+    set("Account", getAccountNameById(payFrom, mode));
+    set("Account ID", payFrom);
+  }
+  set("Transfer To Account", sheetText(accountName));
+  set("Transfer To Account ID", accountId);
+
+  return billId;
+}
+
+// "Bill arrived": this month's real amount for a bill that
+// changes (Meralco), kept with the due date it is for. A blank
+// amount clears it.
+function saveBillArrived(params) {
+  const mode = params.mode;
+  const billId = String(params.billId || "").trim();
+  if (!billId) return { success: false, error: "Missing Bill ID" };
+
+  const sheet = ensureSheetWithHeaders(SHEET_RECURRING, BILL_EXTRA_COLUMNS, mode);
+  const cols = getColumnIndexMap(SHEET_RECURRING, mode);
+  const values = sheet.getDataRange().getValues();
+  const idCol = cols["Bill ID"] - 1;
+
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][idCol]).trim() !== billId) continue;
+    const text = String(params.amount === undefined ? "" : params.amount).trim();
+    const amount = Number(text);
+    if (text !== "" && !(isFinite(amount) && amount > 0 && amount < 1e9)) {
+      return { success: false, error: "Enter an amount above zero." };
+    }
+    const due = String(params.dueDate || "").trim();
+    sheet.getRange(i + 1, cols["Billed Amount"]).setValue(text === "" ? "" : Math.round(amount * 100) / 100);
+    sheet.getRange(i + 1, cols["Billed Due Date"]).setValue(
+        text === "" || !/^\d{4}-\d{2}-\d{2}$/.test(due) ? "" : "'" + due
+    );
+    return { success: true, billId: billId };
+  }
+  return { success: false, error: "Bill not found" };
+}
+
 function getRecurringBills(mode)
 {
     return getSheetObjects(SHEET_RECURRING, mode)
@@ -1401,6 +1668,14 @@ function getRecurringBills(mode)
 
             transferToAccountId:
                 row["Transfer To Account ID"] || "",
+
+            billedAmount:
+                row["Billed Amount"] === "" || row["Billed Amount"] === undefined
+                    ? null
+                    : Number(row["Billed Amount"]),
+
+            billedDueDate:
+                debtDateText(row["Billed Due Date"]),
 
             active:
                 row["Active"]
@@ -1466,8 +1741,13 @@ function generateSingleBill(params)
     // Debt commitments should reduce a liability account
     if (bill.commitmentType === "DEBT")
     {
+        // A debt's own payment bill names the debt it pays;
+        // older bills are matched by category, as before.
+        const accounts = getAccounts(mode);
         const liabilityAccount =
-            getAccounts(mode)
+            (bill.transferToAccountId &&
+                accounts.find(a => a.accountId === bill.transferToAccountId)) ||
+            accounts
                 .find(a =>
                     a.assetClass === bill.budgetPosition
                 );
