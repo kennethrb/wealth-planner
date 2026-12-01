@@ -12,6 +12,7 @@ function openAccountModal() {
 
 function closeAccountModal() {
     editingAccountId = null;
+    if (typeof resetDebtForm === "function") resetDebtForm();
 
     const form = document.getElementById("addAccountForm");
     if (form) form.reset();
@@ -65,6 +66,7 @@ function loadAccountTypes() {
 // blank rate follows the account kind: cards are quoted a
 // month, loans a year.
 function updateDebtRateField() {
+    if (typeof updateDebtSetupSection === "function") updateDebtSetupSection();
     const group = document.getElementById("debtRateGroup");
     if (!group) return;
     const isLiability = document.getElementById("netWorthType")?.value === "Liability";
@@ -287,6 +289,7 @@ function openAccountDetail(accountId) {
                 value: formatCurrency(bill.defaultAmount),
                 note: `${formatShortDate(due)} · ${formatDueIn(Math.round((due - startOfToday) / 86400000))}`
             })))}` : ""}
+        ${isLiability && typeof renderDebtDetail === "function" ? renderDebtDetail(account) : ""}
         <div class="sheet-actions">
             <button class="btn-secondary" onclick="closeDetailSheet(); editAccount('${id}')">${icon("pencil")} Edit account</button>
             <button class="btn-secondary" onclick="viewAccountActivity('${id}')">${icon("arrow-left-right")} View activity</button>
@@ -440,6 +443,11 @@ async function handleAccountFormSubmit(event) {
     const rateField = readDebtRateField();
     if (!rateField.ok) return;
 
+    // How a card or loan gets paid (debtsUi.js).
+    const withDebt = netWorthType === "Liability" && typeof checkDebtFields === "function" &&
+        document.getElementById("debtFields");
+    if (withDebt && !checkDebtFields("accountModal")) return;
+
     if (cardLast4 && cardLast4.length !== 4) {
         showStatus("Enter only the last 4 digits of the card, or leave it blank", "warning");
         document.getElementById("cardLast4")?.focus();
@@ -475,6 +483,7 @@ async function handleAccountFormSubmit(event) {
                 saveDebtRate(editingAccountId, rateField.entry);
                 setAccountCardLast4(editingAccountId, cardLast4);
                 if (typeof setAccountIconLocal === "function") setAccountIconLocal(editingAccountId, accountIcon);
+                if (withDebt) await saveDebtFields(editingAccountId);
                 return;
             }
             // --- CREATE ROUTE ---
@@ -495,6 +504,7 @@ async function handleAccountFormSubmit(event) {
                 saveDebtRate(result.accountId, rateField.entry);
                 setAccountCardLast4(result.accountId, cardLast4);
                 if (typeof setAccountIconLocal === "function") setAccountIconLocal(result.accountId, accountIcon);
+                if (withDebt) await saveDebtFields(result.accountId);
             }
         }
     });

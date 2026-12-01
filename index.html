@@ -48,6 +48,7 @@
   <link rel="stylesheet" href="appLock.css">
   <link rel="stylesheet" href="trust.css">
   <link rel="stylesheet" href="billWatch.css">
+  <link rel="stylesheet" href="debts.css">
   <link rel="stylesheet" href="formCheck.css">
 </head>
 <body data-tab="home">
@@ -124,6 +125,8 @@
     </nav>
     <!-- Bill watch: bills that changed, or payments that aren't bills yet (billWatch.js) -->
     <div id="billWatchCard"></div>
+    <!-- Set up your debts: how each card or loan gets paid (debtsUi.js) -->
+    <div id="debtSetupCard"></div>
     <!-- Net worth trend and "your advice is paying off" (premium.js) -->
     <div id="homeSummary" class="home-summary"></div>
     <!-- Monthly 2-minute balance check, when due (balanceCheck.js) -->
@@ -500,6 +503,11 @@
                 <p class="form-help" id="debtRateHelp">From your statement. Leave blank to use a typical rate.</p>
               </div>
       
+              <!-- How a card or loan gets paid (debtsUi.js) -->
+              <div class="form-group debt-setup-group" id="debtSetupGroup" hidden>
+                <div id="debtSetupFields"></div>
+              </div>
+
               <div class="form-group">
                 <label for="openingBalance" id="openingBalanceLabel">Opening Balance</label>
                 <input
@@ -531,7 +539,7 @@
                 <p class="form-help">Scanned card receipts pick this account. Only these 4 digits are kept, on this device.</p>
               </div>
 
-              <div class="form-group">
+              <div class="form-group" id="accountProtectedGroup">
                 <label for="accountProtected" data-guide="protectedAccount">Protected</label>
                 <select id="accountProtected">
                   <option value="false">No</option>
@@ -539,7 +547,7 @@
                 </select>
               </div>
       
-              <div class="form-group">
+              <div class="form-group" id="minimumBalanceGroup">
                 <label for="minimumBalance" data-guide="minimumBalance">Minimum Balance</label>
                 <input
                   type="number" inputmode="decimal"
@@ -1357,6 +1365,7 @@
   <script src="transactions.js"></script>
   <script src="bills.js"></script>
   <script src="billWatch.js"></script>
+  <script src="debtsUi.js"></script>
   <script src="dashboard.js"></script>
   <script src="opportunityCards.js"></script>
   <script src="premium.js"></script>

@@ -157,7 +157,11 @@ function renderSafeToSpendCard(executiveBrief, cycle, third) {
     const safe = getSafeToSpend();
     const days = Math.max(1, Number(cycle.daysRemaining) || 1);
     const perDay = Math.floor((executiveBrief.safeToSpend || 0) / days);
-    const setAside = Number(safe.protectedBills || 0) + Number(safe.protectedBuffer || 0);
+    // Everything Safe to Spend holds back: bills and debts before
+    // payday, the small buffer, protected goal money and any gap
+    // in the next pay (the breakdown lists each).
+    const setAside = Number(safe.protectedBills || 0) + Number(safe.protectedBuffer || 0) +
+        Number(safe.strategicProtection || 0) + Number(safe.nextPayShortfall || 0);
     const total = setAside + Number(executiveBrief.safeToSpend || 0);
     const asidePct = total > 0 ? Math.round((setAside / total) * 100) : 0;
     const thirdKey = third.label === "Reserve Gap" ? "reserveGap" : "spareCash";
@@ -188,9 +192,11 @@ function renderSafeToSpendCard(executiveBrief, cycle, third) {
             <i class="spend-bar-free" style="width:${100 - asidePct}%"></i>
         </div>
         <div class="spend-card-foot">
-            <button type="button" class="spend-card-aside" onclick="openSafeToSpendBreakdown()">Bills and buffer set aside <span class="money">${formatCurrencyWhole(setAside)}</span></button>
+            <button type="button" class="spend-card-aside" onclick="openSafeToSpendBreakdown()">Set aside for bills and goals <span class="money">${formatCurrencyWhole(setAside)}</span></button>
             <span>${footRight}</span>
         </div>
+        ${typeof renderNextPayLine === "function" ? renderNextPayLine() : ""}
+        <button type="button" class="spend-card-check" onclick="openCheckPurchase()">${icon("shopping-cart", "ico-sm")} Can I buy this?</button>
         <div class="spend-card-third tone-${third.tone}">
             <span>${tapLabel(third.label, thirdKey)}</span>
             <strong class="money">${third.value}</strong>

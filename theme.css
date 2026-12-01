@@ -5047,6 +5047,8 @@ main > section { margin-bottom: var(--space-3); }
     #paydayRitualCard { order: 1; }
     #wealthAdvisor { order: 2; }
     #advisorWorkspace .quick-actions { order: 3; }
+    #debtSetupCard { order: 3; }
+    #debtSetupCard:empty { display: none; }
     #advisorOpportunities { order: 4; }
     #homeSummary { order: 5; }
     #balanceCheckCard { order: 6; }

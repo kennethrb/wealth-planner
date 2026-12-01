@@ -517,7 +517,7 @@ function describeDebtKind(kind) {
 
 function formatDebtDate(date) {
     if (!date) return "";
-    return new Date(date).toLocaleDateString("en-PH", { month: "short", day: "numeric" });
+    return formatShortDate(new Date(date));
 }
 
 // A short line for Plan and the account: "Due Dec 3 · ₱10,005 left".

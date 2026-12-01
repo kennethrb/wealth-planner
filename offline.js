@@ -44,7 +44,8 @@ const WP_SAVE_ACTIONS = [
     "addCategory", "updateCategory", "deleteCategory",
     "addRecurringBill", "updateRecurringBill", "deleteRecurringBill",
     "addAdvisorMemory", "updateAdvisorMemory", "saveAdvisorRecommendations", "recordAdvisorOutcomes",
-    "saveMonthlyPlan", "updateMonthlyPlanStep"
+    "saveMonthlyPlan", "updateMonthlyPlanStep",
+    "saveDebtSetup", "saveBillArrived"
 ];
 
 const WP_TABLES = ["accounts", "categories", "goals", "transactions", "recurringBills", "advisorMemory", "monthlyPlans"];

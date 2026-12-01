@@ -194,10 +194,15 @@ function getTier1Protection() {
 // ---------- cash needs (fix 2) ----------
 
 // Cash needs you've chosen not to hold (per item, on this device).
+// Kept per data mode, so Test and Personal bills never mix.
+function cashNeedsMode() {
+    return typeof getCurrentMode === "function" ? getCurrentMode() : "PERSONAL";
+}
+
 function getCashNeedsOff() {
-    return typeof readUserSettingObject === "function"
-        ? (readUserSettingObject("cashNeedsOff", {}) || {})
-        : {};
+    if (typeof readUserSettingObject !== "function") return {};
+    const all = readUserSettingObject("cashNeedsOff", {}) || {};
+    return all[cashNeedsMode()] || {};
 }
 
 function isCashNeedHeld(bill) {
@@ -208,7 +213,8 @@ function setCashNeedHeld(billId, held) {
     const off = { ...getCashNeedsOff() };
     if (held) delete off[billId];
     else off[billId] = true;
-    writeUserSettingObject("cashNeedsOff", off);
+    const all = { ...(readUserSettingObject("cashNeedsOff", {}) || {}), [cashNeedsMode()]: off };
+    writeUserSettingObject("cashNeedsOff", all);
 }
 
 // What you spent on a cash need in a pay cycle: its category,

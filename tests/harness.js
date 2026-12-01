@@ -64,6 +64,7 @@ const SCRIPTS = [
     "transactions.js",
     "bills.js",
     "billWatch.js",
+    "debtsUi.js",
     "dashboard.js",
     "opportunityCards.js",
     "premium.js", "quickEntry.js",
