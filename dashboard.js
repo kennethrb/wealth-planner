@@ -251,16 +251,21 @@ function getAdviceAction(headline) {
         if (!toAccountId) return null;
         // The amount still needed, from the Protection Gap numbers
         // the engine already worked out; editable before saving.
-        const gap = typeof getRankedOpportunities === "function"
-            ? Number(getRankedOpportunities().find(item => item.type === "PROTECTION_GAP")?.details?.gap || 0)
-            : 0;
+        // Only money the protection layer doesn't need: never the
+        // bills, the buffer or what you'll live on until payday. The
+        // full gap stays in the progress ring above the button.
+        const plan = getReserveTopUpPlan();
+        if (plan && !plan.canAddNow) {
+            return { kind: "wait", label: plan.waitText, plan };
+        }
+        const amount = plan ? plan.amount : 0;
         return {
             kind: "move",
-            label: gap > 0 ? `Add ${formatCurrencyWhole(gap)} now` : "Add to your emergency fund",
+            label: amount > 0 ? `Add ${formatCurrencyWhole(amount)} now` : "Add to your emergency fund",
             budgetType: "Savings",
-            amount: gap > 0 ? Math.round(gap * 100) / 100 : 0,
+            amount,
             details: "Emergency fund top-up",
-            fromAccountId: getUsualFundingAccountId(),
+            fromAccountId: plan ? plan.fromAccountId : getUsualFundingAccountId(),
             toAccountId
         };
     }
@@ -273,13 +278,96 @@ function getAdviceAction(headline) {
     return null;
 }
 
+// ---------- How much to add to the emergency fund now ----------
+//
+// The reserve gap can be far bigger than the money you can spare
+// today (₱217,182 to go with ₱11,993 safe to spend). The button
+// only suggests what is free right now:
+//   Safe to Spend (already after bills and the buffer)
+//   less what you usually spend until payday, and never more than
+//   half of Safe to Spend
+//   capped by what the account it comes from can give, and by the gap
+// rounded down to the nearest 100. Less than the smallest useful
+// amount: no button, just "Nothing spare this time. Next payday:
+// add ₱X", where X is your payday share of what you usually have
+// left over each month. Display only: the engines' gap is unchanged.
+
+const RESERVE_TOP_UP_STEP = 100;
+
+// What you usually spend a day on everyday things (bills are
+// already set aside), from the last 60 days of expenses.
+function getUsualDailySpend() {
+    const days = 60;
+    const since = Date.now() - days * 24 * 60 * 60 * 1000;
+    const total = (appData.transactions || []).reduce((sum, tx) => {
+        const type = tx.budgetType || tx["Budget Type"];
+        if (type !== "Expense") return sum;
+        if (tx.recurringBillId || tx["Recurring Bill ID"]) return sum;
+        const position = String(tx.budgetPosition || tx["Budget Position"] || "");
+        if (/balance adjustment/i.test(position)) return sum;
+        const time = typeof getActivityTime === "function" ? getActivityTime(tx) : Date.parse(tx.Date);
+        if (!(time >= since)) return sum;
+        return sum + Math.abs(Number(tx.Amount || tx.amount || 0));
+    }, 0);
+    return total / days;
+}
+
+function getReserveTopUpPlan() {
+    const gapItem = typeof getRankedOpportunities === "function"
+        ? getRankedOpportunities().find(item => item.type === "PROTECTION_GAP")
+        : null;
+    const gap = Number(gapItem?.details?.gap || 0);
+    if (!(gap > 0)) return null;
+
+    const brief = window.qaExecutiveBrief;
+    const safe = Math.max(0, typeof getSafeToSpend === "function"
+        ? Number(getSafeToSpend().safeToSpend || 0)
+        : Number(brief?.safeToSpend || 0));
+    const cycle = typeof getCurrentPayCycle === "function" ? getCurrentPayCycle() : null;
+    const days = Math.max(1, Number(cycle?.daysRemaining) || 1);
+    const keepForSpending = Math.max(getUsualDailySpend() * days, safe / 2);
+    const free = Math.max(0, safe - keepForSpending);
+
+    const fromAccountId = getUsualFundingAccountId();
+    const funds = typeof getAvailableToMove === "function" ? getAvailableToMove(fromAccountId) : null;
+    const accountCanGive = funds ? funds.available : free;
+    const round = value => Math.floor(Math.max(0, value) / RESERVE_TOP_UP_STEP) * RESERVE_TOP_UP_STEP;
+    const amount = round(Math.min(gap, free, accountCanGive));
+    const minimum = Number(CONFIG?.opportunity?.thresholds?.minimumOpportunityImpact || 1000);
+
+    // Next payday: your share of what's usually left each month.
+    const surplus = typeof getRegularMonthlySurplus === "function" ? Number(getRegularMonthlySurplus() || 0) : 0;
+    const paydays = typeof getPaydayDays === "function" ? getPaydayDays().length : 1;
+    const nextAmount = round(Math.min(gap, surplus / Math.max(1, paydays)));
+    const nextPayday = cycle?.nextPayday ? new Date(cycle.nextPayday) : null;
+    const when = cycle?.irregular || !nextPayday
+        ? "When money comes in"
+        : `Next payday${typeof formatShortDate === "function" ? ` (${formatShortDate(nextPayday)})` : ""}`;
+    const waitText = nextAmount >= minimum
+        ? `Nothing spare this time. ${when}: add ${formatCurrencyWhole(nextAmount)}.`
+        : `Nothing spare this time. ${when}, the advisor will suggest an amount.`;
+
+    return {
+        gap,
+        safeToSpend: safe,
+        keepForSpending: Math.round(keepForSpending),
+        free: Math.round(free),
+        fromAccountId,
+        accountCanGive,
+        amount,
+        canAddNow: amount >= Math.min(minimum, gap),
+        nextAmount,
+        waitText
+    };
+}
+
 // The advice record that saving the filled-in transfer marks Done.
 let pendingAdviceRecordId = null;
 
 function runAdviceAction(recordId) {
     const advisor = window.qaWealthBrief;
     const action = advisor ? getAdviceAction(advisor.headline) : null;
-    if (!action) return;
+    if (!action || action.kind === "wait") return;
     if (action.kind === "scroll") {
         scrollToCardStart(action.target, 24);
         return;
@@ -296,6 +384,11 @@ function runAdviceAction(recordId) {
 function renderAdviceActionButton(record, headline) {
     const action = getAdviceAction(headline);
     if (!action) return "";
+    // Nothing to move now: say when instead of a button that can't
+    // be used.
+    if (action.kind === "wait") {
+        return `<p class="advice-wait">${icon("calendar-days", "ico-sm")}<span>${escapeHtml(action.label)}</span></p>`;
+    }
     const id = record ? escapeHtml(record.recommendationId) : "";
     return `<button type="button" class="btn-primary advice-do-it" onclick="runAdviceAction('${id}')">
         ${icon(action.kind === "scroll" ? "arrow-down" : "arrow-right")}<span>${escapeHtml(action.label)}</span>

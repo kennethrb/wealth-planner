@@ -71,3 +71,6 @@ textarea.field-invalid:focus {
 /* Inside the small dialogs the message keeps the risk colour
    (their paragraphs are grey). */
 .confirm-card p.field-error { color: var(--wp-risk); margin: 6px 0 0; }
+
+/* Money boxes (moneyInput.js): figures line up like the app's own. */
+input.money-input { font-variant-numeric: tabular-nums; }

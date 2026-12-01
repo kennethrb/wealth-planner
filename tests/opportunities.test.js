@@ -283,7 +283,7 @@ test("reserve: one card, one set of buttons when the advisor's top action is the
     assert.match(hero, new RegExp(`Saved \\(${gap.details.monthsSaved} months\\)`));
     assert.match(hero, new RegExp(`Target \\(${gap.details.targetMonths} months\\)`));
     assert.match(hero, new RegExp(`Still to go ${sb.get(`formatCurrencyWhole(${gap.details.gap})`)}`));
-    assert.match(hero, /Full by [A-Z][a-z]{2} \d{4} at ₱/);
+    assert.match(hero, /About \d+ months at this pace \(₱[\d,]+ a month\), full by [A-Z][a-z]{2} \d{4}/);
     assert.doesNotMatch(hero, /Record this month's income/);
     const tile = sb.get("getAdvisorThirdTile()");
     assert.equal(tile.label, "Reserve Gap");
@@ -299,8 +299,11 @@ test("reserve: one card, one set of buttons when the advisor's top action is the
     }]); loadAdvisorDashboard();`);
     const page = sb.elements.wealthAdvisor.innerHTML + sb.elements.advisorOpportunities.innerHTML;
     assert.equal((page.match(/AdvisorMemoryStatus\.COMPLETED/g) || []).length, 1);
-    // The advice has its own Do-it button: top up the emergency fund.
-    assert.match(page, new RegExp(`advice-do-it[\\s\\S]*Add ${sb.get(`formatCurrencyWhole(${gap.details.gap})`)} now`));
+    // The advice never asks for the whole gap: only what's free
+    // after bills, the buffer and spending until payday. Here
+    // nothing is, so it says when instead of showing a button.
+    assert.doesNotMatch(page, new RegExp(`Add ${sb.get(`formatCurrencyWhole(${gap.details.gap})`)} now`));
+    assert.match(page, /advice-wait[\s\S]*Nothing spare this time\. Next payday \(Dec 15\): add ₱/);
 });
 
 test("reserve: an old open Protection Gap record isn't listed again under Open", async () => {

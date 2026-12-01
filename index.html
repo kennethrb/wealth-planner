@@ -436,11 +436,11 @@
   </main>
 
   <!-- Account, goal and bill forms (moved out of the Wealth tab so they open from any tab) -->
-  <div id="accountModal" class="modal-overlay">
+  <div id="accountModal" class="modal-overlay sheet-overlay">
   
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="accountFormTitle">
+      <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="accountFormTitle">
   
-          <div class="modal-header">
+          <div class="modal-header sheet-header">
   
               <h2 id="accountFormTitle">
                   <span class="ico-wrap" data-icon="landmark"></span> Add Account
@@ -557,11 +557,11 @@
   
   </div>
 
-  <div id="goalModal" class="modal-overlay">
+  <div id="goalModal" class="modal-overlay sheet-overlay">
 
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="goalFormTitle">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="goalFormTitle">
 
-        <div class="modal-header">
+        <div class="modal-header sheet-header">
 
             <h2 id="goalFormTitle">
                 <span class="ico-wrap" data-icon="target"></span> Add Goal
@@ -649,10 +649,10 @@
 
 </div>
 
-<div id="billModal" class="modal-overlay">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="billFormTitle">
+<div id="billModal" class="modal-overlay sheet-overlay">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="billFormTitle">
 
-        <div class="modal-header">
+        <div class="modal-header sheet-header">
             <h2 id="billFormTitle">
                 <span class="ico-wrap" data-icon="repeat"></span> Add Recurring Bill
             </h2>
@@ -762,11 +762,11 @@
   
   
 
-  <div id="transactionModal" class="modal-overlay">
+  <div id="transactionModal" class="modal-overlay sheet-overlay">
   
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="transactionFormTitle">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="transactionFormTitle">
   
-      <div class="modal-header">
+      <div class="modal-header sheet-header">
         <h2 id="transactionFormTitle"><span class="ico-wrap" data-icon="credit-card"></span> Record Activity</h2>
   
         <button
@@ -851,10 +851,10 @@
   
   </div>
 
-  <div id="categoryModal" class="modal-overlay">
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="categoryFormTitle">
+  <div id="categoryModal" class="modal-overlay sheet-overlay">
+      <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="categoryFormTitle">
   
-          <div class="modal-header">
+          <div class="modal-header sheet-header">
               <h2 id="categoryFormTitle"><span class="ico-wrap" data-icon="tag"></span> Create Category</h2>
   
               <button
@@ -907,11 +907,11 @@
       </div>
   </div>
 
-  <div id="categoryManagerModal" class="modal-overlay">
+  <div id="categoryManagerModal" class="modal-overlay sheet-overlay">
 
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="categoryManagerTitle">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="categoryManagerTitle">
 
-        <div class="modal-header">
+        <div class="modal-header sheet-header">
 
             <h2 id="categoryManagerTitle"><span class="ico-wrap" data-icon="tag"></span> Manage Categories</h2>
 
@@ -929,11 +929,11 @@
 
 </div>
 
-<div id="receiptModal" class="modal-overlay">
+<div id="receiptModal" class="modal-overlay sheet-overlay">
 
-    <div class="modal-card receipt-card" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+    <div class="modal-card sheet-card receipt-card" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
 
-        <div class="modal-header">
+        <div class="modal-header sheet-header">
             <h2 id="receiptTitle"><span class="ico-wrap" data-icon="camera"></span> Scan Receipt</h2>
 
             <button
@@ -1099,11 +1099,11 @@
     </div>
 </div>
 
-<div id="activityMethodModal" class="modal-overlay">
+<div id="activityMethodModal" class="modal-overlay sheet-overlay">
 
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="activityMethodTitle">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="activityMethodTitle">
 
-        <div class="modal-header">
+        <div class="modal-header sheet-header">
             <h2 id="activityMethodTitle"><span class="ico-wrap" data-icon="credit-card"></span> Record Activity</h2>
 
             <button
@@ -1323,12 +1323,14 @@
   <script src="preferences.js"></script>
   <script src="utils.js"></script>
   <script src="formCheck.js"></script>
+  <script src="moneyInput.js"></script>
   <script src="scrollLock.js"></script>
   <script src="appLock.js"></script>
   <script src="guideTerms.js"></script>
   <script src="featureGuide.js"></script>
   <script src="tabs.js"></script>
   <script src="backNav.js"></script>
+  <script src="sheets.js"></script>
   <!-- Business Engines: -->
   <script src="protectionEngine.js"></script>
   <script src="advisorContext.js"></script>

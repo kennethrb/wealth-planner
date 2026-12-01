@@ -133,3 +133,40 @@ test("every form checks before it saves", () => {
     assert.match(read("setup.js"), /setupBillDue/);
     assert.match(read("utils.js"), /Type something first\./);
 });
+
+// ---------- The advisor's reserve button respects protection ----------
+
+test("reserve button: only money the protection layer doesn't need, never the full gap", async () => {
+    const { SCENARIOS } = require("./scenarios");
+    const sb = createSandbox();
+    sb.load(SCENARIOS.ownerLike());
+    sb.setView(2026, "Nov");
+    await sb.refresh();
+    const plan = sb.get("getReserveTopUpPlan()");
+    assert.ok(plan.gap > 100000, "a big gap");
+    // Never more than half of Safe to Spend, or what's left after usual spending.
+    assert.ok(plan.amount <= plan.safeToSpend / 2);
+    assert.ok(plan.amount <= plan.free);
+    assert.ok(plan.amount < plan.gap);
+    assert.equal(plan.amount % 100, 0);
+    const action = sb.get('getAdviceAction("Build Emergency Reserve")');
+    if (plan.canAddNow) {
+        assert.equal(action.kind, "move");
+        assert.equal(action.amount, plan.amount);
+    } else {
+        assert.equal(action.kind, "wait");
+        assert.match(action.label, /^Nothing spare this time\. (Next payday|When money comes in)/);
+        // No button that can't be used.
+        assert.doesNotMatch(sb.get('renderAdviceActionButton(null, "Build Emergency Reserve")'), /<button/);
+    }
+});
+
+test("money boxes: ₱88,000.00 on screen, the plain number to the app", () => {
+    const sb = open();
+    assert.equal(sb.get('formatMoneyText("88000", { finish: true, symbol: "₱" })'), "₱88,000.00");
+    assert.equal(sb.get('formatMoneyText("1234567.8", { symbol: "₱" })'), "₱1,234,567.8");
+    assert.equal(sb.get('formatMoneyText("", { finish: true })'), "");
+    assert.equal(sb.get('cleanMoneyText("₱88,000.509")'), "88000.50");
+    assert.equal(sb.get('cleanMoneyText("abc")'), "");
+    assert.equal(sb.get('getMoneySymbol()'), "₱");
+});
