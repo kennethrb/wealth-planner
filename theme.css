@@ -4001,7 +4001,7 @@ body { font-variant-numeric: normal; }
 .spend-card-third.tone-risk { color: var(--text-soft) !important; }
 
 /* ---------- Home: net worth trend + proof ---------- */
-#homeSummary { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
+#homeSummary { display: grid; gap: var(--space-3); margin: var(--space-3) 0; }
 #homeSummary:empty { display: none; }
 button.card.trend-card,
 button.card.proof-card,
