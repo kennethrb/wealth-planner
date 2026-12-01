@@ -38,7 +38,7 @@ explain more than they show.
 | N2 | Statement import (PDF/CSV) with a "to check" inbox | To do |
 | N3 | Net worth over time, 1M / 6M / 1Y | ✅ PR #31 (replayed from activity) |
 | N4 | Spending this month by category, coloured icons | ✅ PR #31 |
-| N5 | Payday ritual (15th and 30th) + "Remind me on payday" | ✅ PR #35 (no Code.gs change) |
+| N5 | Payday ritual (15th and 30th) + "Remind me on payday" | ✅ PR #36 (no Code.gs change) |
 | N6 | Goals with rings and finish dates | ✅ PR #31 |
 | N7 | Bank badges, accounts grouped with subtotals | ✅ PR #31 |
 | N8 | Share screenshots to the app (Android) | To do |
