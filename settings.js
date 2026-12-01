@@ -136,6 +136,11 @@ function renderSettings() {
             })}
         </div>
 
+        <div class="settings-group-label">Security</div>
+        <div class="settings-group">
+            ${typeof renderAppLockSettings === "function" ? renderAppLockSettings() : ""}
+        </div>
+
         <div class="settings-group-label">Data</div>
         <div class="settings-group">
             ${renderSettingsRow({

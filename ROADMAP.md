@@ -53,7 +53,7 @@ Next up: L1 logins first; L4 PH pack can be built alongside.
 
 | # | What |
 |---|---|
-| L1 | Real accounts and logins (Supabase plan) |
+| L1 | Real accounts and logins (Supabase plan). App lock (fingerprint, face or PIN) already done: PR #51 |
 | L2 | Free trial, paywall and onboarding |
 | L3 | Weekly email or push note |
 | L4 | PH professional pack (13th month, SSS / PhilHealth / Pag-IBIG, BIR 8%, HMO) |
