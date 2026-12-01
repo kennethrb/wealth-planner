@@ -287,6 +287,9 @@
       <!-- Spent this month, by category (premium.js) -->
       <div id="activitySummary"></div>
 
+      <!-- Statement items to check (statementImport.js) -->
+      <div id="statementInbox"></div>
+
       <div class="activity-toolbar">
       
           <input
@@ -1137,6 +1140,28 @@
 
             </button>
 
+            <button
+                class="activity-choice-btn"
+                onclick="openStatementImport()">
+
+                <div class="activity-icon">
+                    <span class="ico-wrap" data-icon="file-text"></span>
+                </div>
+
+                <div class="activity-content">
+
+                    <div class="activity-title">
+                        Import a Statement
+                    </div>
+
+                    <div class="activity-subtitle">
+                        Find what you forgot, from a PDF or CSV
+                    </div>
+
+                </div>
+
+            </button>
+
         </div>
 
     </div>
@@ -1293,6 +1318,7 @@
   <script src="receiptImage.js"></script>
   <script src="receipt.js"></script>
   <script src="bankText.js"></script>
+  <script src="statementImport.js"></script>
   <script src="balanceCheck.js"></script>
   <!-- Application Bootstrap: -->  
   <script src="app.js"></script>

@@ -35,7 +35,7 @@ explain more than they show.
 | # | What | Status |
 |---|---|---|
 | N1 | Monthly review, save as PDF | ✅ PR #31 (from past activity, no Code.gs change) |
-| N2 | Statement import (PDF/CSV) with a "to check" inbox | To do |
+| N2 | Statement import (PDF/CSV) with a "to check" inbox | ✅ statementImport.js (read on the phone, no Code.gs change) |
 | N3 | Net worth over time, 1M / 6M / 1Y | ✅ PR #31 (replayed from activity) |
 | N4 | Spending this month by category, coloured icons | ✅ PR #31 |
 | N5 | Payday ritual (15th and 30th) | To do |
