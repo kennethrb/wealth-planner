@@ -39,6 +39,7 @@ const BANK_TEXT_SOURCES = [
     { pattern: /\btonik\b/i, name: "Tonik" },
     { pattern: /\bgotyme\b/i, name: "GoTyme" },
     { pattern: /\bseabank\b/i, name: "SeaBank" },
+    { pattern: /\bmari\s?bank\b/i, name: "MariBank" },
     { pattern: /\baub\b/i, name: "AUB" }
 ];
 
@@ -177,11 +178,16 @@ function findAccountForBankText(parsed) {
     const accounts = (appData.accounts || []).filter(a =>
         a.active !== false && String(a.accountName || a.name || "").toLowerCase().includes(name));
     if (!accounts.length) return "";
-    const wantsCard = parsed.card && (parsed.card.kind === "credit" || parsed.card.last4);
+    // A bank account's last 4 digits (kind "debit") never mean a
+    // credit card.
+    const wantsCard = parsed.card && (parsed.card.kind === "credit" || (parsed.card.last4 && parsed.card.kind !== "debit"));
     const card = wantsCard && typeof isCardAccount === "function"
         ? accounts.find(a => isCardAccount(a))
         : null;
-    return (card || accounts[0]).accountId;
+    const bank = parsed.card?.kind === "debit" && typeof isCardAccount === "function"
+        ? accounts.find(a => !isCardAccount(a))
+        : null;
+    return (card || bank || accounts[0]).accountId;
 }
 
 // ---------- The Paste step ----------
