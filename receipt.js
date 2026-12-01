@@ -1750,7 +1750,9 @@ async function saveReceiptExpense() {
     if (receiptState.saving) return;
     const form = readReceiptForm();
     if (form.error) {
-        showStatus(form.error, "warning");
+        // Under the field that needs it (formCheck.js).
+        if (typeof showFieldError === "function" && document.getElementById(form.field)) showFieldError(form.field, form.error);
+        else showStatus(form.error, "warning");
         document.getElementById(form.field)?.focus();
         setReceiptTag(form.field, "check");
         return;

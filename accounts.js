@@ -102,8 +102,13 @@ function readDebtRateField() {
             )
         };
     } catch (error) {
-        showStatus(error.message, "warning");
-        document.getElementById("debtRate")?.focus();
+        if (typeof showFieldError === "function") {
+            showFieldError("debtRate", error.message);
+            document.getElementById("debtRate")?.focus();
+        } else {
+            showStatus(error.message, "warning");
+            document.getElementById("debtRate")?.focus();
+        }
         return { ok: false, entry: null };
     }
 }
@@ -409,7 +414,25 @@ async function handleAccountFormSubmit(event) {
     const isProtected = protectedSelect ? protectedSelect.value === "true" : false;
     const minimumBalance = parseFloat(document.getElementById("minimumBalance")?.value) || 0;
 
-    if (!name) {
+    const cardLast4 = String(document.getElementById("cardLast4")?.value || "").replace(/\D/g, "");
+    if (typeof checkFields === "function") {
+        // Every problem under its own field (formCheck.js).
+        const balanceText = document.getElementById("openingBalance")?.value || "";
+        const balanceValue = readAmount(balanceText);
+        const minimumText = document.getElementById("minimumBalance")?.value || "";
+        const sameName = (appData?.accounts || []).some(a => a.accountId !== editingAccountId &&
+            String(a.accountName || a.name || "").trim().toLowerCase() === name.toLowerCase());
+        const typedLast4 = String(document.getElementById("cardLast4")?.value || "").trim();
+        const ok = checkFields([
+            { field: "accountName", ok: !!name, message: "Give the account a name, like the bank or e-wallet." },
+            { field: "accountName", ok: !sameName, message: "You already have an account with this name. Use a different one." },
+            { field: "openingBalance", ok: balanceText.trim() !== "" && Number.isFinite(balanceValue), message: balanceText.trim() ? "Type numbers only, like 15250.50." : "Enter the balance. Type 0 if it's empty." },
+            { field: "openingBalance", ok: netWorthType !== "Liability" || !(balanceValue < 0), message: "Enter what you owe as a positive amount." },
+            { field: "minimumBalance", ok: isZeroOrMore(minimumText), message: "Enter 0 or more." },
+            { field: "cardLast4", ok: !typedLast4 || /^\d{4}$/.test(typedLast4), message: "Enter only the last 4 digits of the card, or leave it blank." }
+        ], "accountModal");
+        if (!ok) return;
+    } else if (!name) {
         showStatus("Please enter an account name", "warning");
         return;
     }
@@ -417,7 +440,6 @@ async function handleAccountFormSubmit(event) {
     const rateField = readDebtRateField();
     if (!rateField.ok) return;
 
-    const cardLast4 = String(document.getElementById("cardLast4")?.value || "").replace(/\D/g, "");
     if (cardLast4 && cardLast4.length !== 4) {
         showStatus("Enter only the last 4 digits of the card, or leave it blank", "warning");
         document.getElementById("cardLast4")?.focus();

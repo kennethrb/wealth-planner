@@ -2441,8 +2441,8 @@ html.setup-open, html.setup-open body { overflow: hidden; }
     border: 1px solid var(--border);
     border-left: 2px solid var(--wp-opportunity);
     border-radius: var(--radius-md);
-    padding: 14px 16px;
-    margin-bottom: 14px;
+    padding: var(--space-4);
+    margin-bottom: var(--space-3);
     color: var(--text-main);
     font-family: var(--font-sans);
     cursor: pointer;
@@ -5048,6 +5048,9 @@ main > section { margin-bottom: var(--space-3); }
     #paydayRitualCard:not(:empty),
     #balanceCheckCard:not(:empty) { margin-bottom: 0; }
     #homeSummary { margin: 0; }
+    /* The Personalize prompt used to add its own 14px on top of
+       the 12px column gap (26px). The gap alone spaces it now. */
+    #advisorWorkspace > #setupPrompt .setup-prompt { margin-bottom: 0; }
     #advisorWorkspace .quick-actions { margin: var(--space-1) 0; }
     #advisorOpportunities .opp-list { margin-top: 0; }
     #advisorOpportunities .opp-list > .opp-card:last-child { margin-bottom: 0; }
@@ -5481,3 +5484,72 @@ main > section { margin-bottom: var(--space-3); }
     color: inherit;
 }
 .monthly-plan-card .plan-step:last-of-type { padding-bottom: 4px; }
+
+/* =====================================================
+   ONE POP-UP STANDARD (Dec 2026)
+   Every pop-up shares the same parts:
+   - centre pop-ups: 10px corners, 24px padding, the same
+     width on a phone, the same dimmed and blurred backdrop
+   - bottom sheets: 14px top corners, 20px padding
+   - header: serif 22px title, round 36px close (X) on the right,
+     a hairline under it
+   - main button: full width, 48px tall, 12px corners (the same
+     as the advice button on Home)
+   - the page behind stays still, and Back or Escape closes
+     the pop-up on top (scrollLock.js, backNav.js)
+   ===================================================== */
+
+/* Small confirm and input dialogs: same width, backdrop and
+   surface as the other centre pop-ups. */
+.confirm-modal { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.confirm-card {
+    width: 95%;
+    max-width: 420px;
+    border-radius: var(--radius-lg);
+    box-shadow: none;
+}
+.confirm-card h3 { margin: 0 0 8px; }
+.confirm-card p { margin-bottom: var(--space-5); }
+.confirm-card input { width: 100%; }
+.confirm-actions,
+#inputModal .confirm-actions { display: flex; gap: var(--space-2); margin-top: var(--space-5) !important; }
+.confirm-card p + .confirm-actions { margin-top: 0 !important; }
+.confirm-actions button {
+    flex: 1 1 0;
+    height: 48px;
+    min-height: 0;
+    border-radius: 12px;
+    font-size: 15px;
+}
+
+/* Centre pop-up headers get the same hairline as the sheets. */
+.modal-overlay:not(.sheet-overlay) > .modal-card > .modal-header {
+    padding-bottom: 14px;
+    margin-bottom: var(--space-4);
+    border-bottom: 1px solid var(--border);
+}
+
+/* Main buttons in every pop-up. */
+.modal-card .form-actions button,
+.modal-card .form-actions .btn-primary,
+#balanceCheckSave,
+.review-actions button,
+.payday-finish > .btn-primary {
+    height: 48px;
+    min-height: 0;
+    border-radius: 12px;
+    font-size: 15px;
+}
+.modal-card .btn-primary,
+.modal-card .btn-secondary,
+.confirm-card .btn-secondary { border-radius: 12px; }
+.modal-card .modal-close,
+.modal-card .modal-close:hover { border-radius: 50%; }
+
+/* The Money guide's title matches every other pop-up title. */
+#featureGuideModal .guide-title {
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}

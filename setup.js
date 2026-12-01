@@ -430,7 +430,15 @@ function setupAddAccount() {
     const draft = setupState.accountDraft;
     if (!draft) return;
     const name = String(draft.name || "").trim();
-    if (!name) {
+    if (typeof checkFields === "function") {
+        const balanceText = String(draft.balance || "").replace(/[₱,\s]/g, "");
+        const ok = checkFields([
+            { field: "setupAccountName", ok: !!name, message: "Give the account a name, e.g. BPI Savings." },
+            { field: "setupAccountBalance", ok: !balanceText || (Number.isFinite(Number(balanceText)) && Number(balanceText) >= 0),
+                message: "Type the amount in numbers, like 15250.50." }
+        ], document.getElementById("setupFlow"));
+        if (!ok) return;
+    } else if (!name) {
         showStatus("Give the account a name, e.g. BPI Savings.", "warning");
         return;
     }
@@ -569,7 +577,15 @@ function setupAddBill() {
     if (!draft) return;
     const amount = setupParseMoney(draft.amount);
     const dueDay = Math.floor(Number(draft.dueDay));
-    if (!String(draft.name).trim() || !amount || !(dueDay >= 1 && dueDay <= 31)) {
+    if (typeof checkFields === "function") {
+        const day = Number(draft.dueDay);
+        const ok = checkFields([
+            { field: "setupBillName", ok: !!String(draft.name).trim(), message: "Give the bill a name, like Rent." },
+            { field: "setupBillAmount", ok: amount > 0, message: "Enter an amount above zero." },
+            { field: "setupBillDue", ok: Number.isInteger(day) && day >= 1 && day <= 31, message: "Enter a day from 1 to 31." }
+        ], document.getElementById("setupFlow"));
+        if (!ok) return;
+    } else if (!String(draft.name).trim() || !amount || !(dueDay >= 1 && dueDay <= 31)) {
         showStatus("Add a name, an amount and a due day (1 to 31).", "warning");
         return;
     }

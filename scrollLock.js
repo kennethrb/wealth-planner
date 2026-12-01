@@ -1,7 +1,7 @@
 // ==================== FILE: scrollLock.js ====================
 //
 // While any pop-up is open (a form, a sheet, a confirm dialog,
-// the Money guide, first-run setup or the tour), the page behind
+// the Money guide, first-run setup, the app lock or the tour), the page behind
 // it stays still. Only the pop-up's own content scrolls.
 //
 // The lock follows the page itself: whenever an overlay is shown
@@ -18,6 +18,7 @@ const SCROLL_LOCK_OPEN_SELECTOR = [
     ".modal-overlay.show",
     ".confirm-modal.show",
     ".setup-overlay.show",
+    "#appLock.show",
     "body.guide-tour-open"
 ].join(", ");
 

@@ -630,6 +630,13 @@ async function paydayRitualDone(itemId, options = {}) {
         paydayRitualChange(missing.id);
         return;
     }
+    // A move bigger than its account holds opens in the form, which
+    // says what's there and offers to move that instead.
+    const uncovered = typeof findUncoveredMove === "function" ? findUncoveredMove(items) : null;
+    if (uncovered) {
+        paydayRitualChange(uncovered.id);
+        return;
+    }
     const ids = items.map(item => item.id);
     const bulk = items.length > 1;
     ids.forEach(id => paydaySaving.add(id));

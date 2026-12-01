@@ -160,6 +160,16 @@ async function saveBalanceCheck() {
     const button = document.getElementById("balanceCheckSave");
     const inputs = [...document.querySelectorAll(".balance-check-row input[data-account-id]")];
     const changes = [];
+    // Every box with something other than a number gets its own
+    // message (formCheck.js), not just the first.
+    if (typeof checkFields === "function") {
+        const ok = checkFields(inputs.map(input => {
+            if (!input.id) input.id = `balanceCheck-${input.dataset.accountId}`;
+            const text = String(input.value || "").replace(/,/g, "").trim();
+            return { field: input.id, ok: !text || isFinite(Number(text)), message: "Type numbers only, like 15250.50." };
+        }), document.getElementById("detailSheetBody"));
+        if (!ok) return;
+    }
     for (const input of inputs) {
         const text = String(input.value || "").replace(/,/g, "").trim();
         if (!text) continue;

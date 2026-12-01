@@ -36,6 +36,7 @@ const SCRIPTS = [
     "demoProfile.js",
     "icons.js",
     "utils.js",
+    "formCheck.js",
     "scrollLock.js",
     "appLock.js",
     "guideTerms.js",
