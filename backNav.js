@@ -7,6 +7,7 @@
 //                                           with what you typed
 //   a "?" guide page                     -> back to the guide list
 //   Payday step 2                        -> back to step 1
+//   a cash need opened from the breakdown -> back to the breakdown
 //   a pop-up opened on the Plan tab      -> back to the Plan tab
 //
 // How it works: every pop-up that is open has its own entry in
@@ -175,12 +176,119 @@ function onBackNavPopState() {
 
 // ---------- Steps inside a pop-up ----------
 
-// The detail sheet: Payday steps go back one step.
+// The detail sheet is one pop-up that shows many pages: Safe to
+// Spend's breakdown, a cash need opened from it, the payday check
+// opened from that. Each page opened on top of another is kept, so
+// Back goes to the page under it (with fresh numbers) instead of
+// closing the sheet:
+//
+//   breakdown > Wet Market       Back -> breakdown
+//   account > statement check    Back -> account
+//
+// Every function that opens a page in the sheet is listed below.
+// While one runs, it notes how to open that page again; when the
+// sheet is already open, the page showing now is kept under it.
+const DETAIL_SHEET_OPENERS = [
+    "openAccountDetail", "openBalanceCheck",
+    "openBillWatchFix", "openCashNeed", "openForgottenBill", "openSafeToSpendBreakdown",
+    "openBillDetail",
+    "openBillArrived", "openCheckPurchase", "openDebtSetup", "openNextPayCheck", "openStatementCheck",
+    "openPaydayRitual",
+    "openMonthlyReview",
+    "openStatementInbox",
+    "openTransactionDetail",
+    "openAdviceNotice", "openDownloadMyData"
+];
+
+// Pages under the one showing, oldest first: { key, reopen }.
+let detailSheetPages = [];
+// The page showing now, or null when it can't be opened again.
+let detailSheetPage = null;
+// The page being opened (set while an opener runs).
+let detailSheetOpening = null;
+
+function detailSheetPageKey(name, args) {
+    // Payday steps are one page: Back between steps is handled
+    // by backInsideDetailSheet itself.
+    if (name === "openPaydayRitual") return name;
+    try {
+        return `${name}(${JSON.stringify(args.filter(arg => typeof arg !== "object" || arg === null))})`;
+    } catch (error) {
+        return name;
+    }
+}
+
+function wrapDetailSheetOpener(scope, name) {
+    const original = scope[name];
+    if (typeof original !== "function" || original.wpSheetPage) return;
+    const wrapped = function (...args) {
+        // An opener called by another opener: the outer one decides.
+        if (detailSheetOpening) return original.apply(this, args);
+        detailSheetOpening = {
+            key: detailSheetPageKey(name, args),
+            reopen: () => wrapped(...args)
+        };
+        try {
+            return original.apply(this, args);
+        } finally {
+            detailSheetOpening = null;
+        }
+    };
+    wrapped.wpSheetPage = true;
+    scope[name] = wrapped;
+}
+
+function wrapDetailSheetOpeners(scope) {
+    DETAIL_SHEET_OPENERS.forEach(name => wrapDetailSheetOpener(scope, name));
+}
+
+// Called by openDetailSheet before the new page is drawn.
+function noteDetailSheetPage(wasOpen) {
+    const next = detailSheetOpening ? { key: detailSheetOpening.key, reopen: detailSheetOpening.reopen } : null;
+    if (!wasOpen) {
+        detailSheetPages = [];
+    } else if (next) {
+        const lower = detailSheetPages.findIndex(page => page.key === next.key);
+        if (lower >= 0) {
+            // Going back to a page underneath ("Done", "Back to
+            // breakdown"): the pages above it are finished.
+            detailSheetPages = detailSheetPages.slice(0, lower);
+        } else if (detailSheetPage && detailSheetPage.key !== next.key) {
+            detailSheetPages.push(detailSheetPage);
+        }
+    }
+    // A page drawn again with no opener (after a save) keeps its place.
+    if (next || !wasOpen) detailSheetPage = next;
+}
+
+function forgetDetailSheetPages() {
+    detailSheetPages = [];
+    detailSheetPage = null;
+}
+
+// The detail sheet: Payday steps go back one step, and a page
+// opened from another page goes back to it.
 function backInsideDetailSheet() {
     const onPayday = document.querySelector("#detailSheetBody .payday-steps");
     if (onPayday && typeof paydayRitualStep === "number" && paydayRitualStep > 0 && typeof openPaydayRitual === "function") {
         openPaydayRitual(paydayRitualStep - 1);
         return true;
+    }
+    while (detailSheetPages.length) {
+        const page = detailSheetPages.pop();
+        const under = detailSheetPages.slice();
+        try {
+            page.reopen();
+            // Reopening counts as "going back to it": what was under
+            // it stays under it.
+            detailSheetPages = under;
+            detailSheetPage = page;
+            return true;
+        } catch (error) {
+            // That page can't be shown any more (deleted): try the next.
+            console.error(error);
+            detailSheetPages = under;
+        }
     }
     return false;
 }
@@ -238,6 +346,8 @@ if (typeof window !== "undefined" && typeof history !== "undefined" && typeof Mu
     window.addEventListener("keydown", noteBackNavEscapeTop, true);
     document.addEventListener("keydown", onBackNavEscape);
     document.addEventListener("DOMContentLoaded", () => {
+        // Every script has loaded: note how each sheet page opens.
+        wrapDetailSheetOpeners(window);
         // A reload with a pop-up open: nothing is open now.
         if (backNavDepth() > 0) {
             try {

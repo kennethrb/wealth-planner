@@ -348,6 +348,8 @@ function openDetailSheet(title, bodyHtml) {
     const titleEl = document.getElementById("detailSheetTitle");
     const body = document.getElementById("detailSheetBody");
     if (!sheet || !body) return;
+    // Back returns to the page showing now (backNav.js).
+    if (typeof noteDetailSheetPage === "function") noteDetailSheetPage(sheet.classList.contains("show"));
     if (titleEl) titleEl.textContent = title;
     body.innerHTML = bodyHtml;
     sheet.classList.add("show");
@@ -357,6 +359,7 @@ function openDetailSheet(title, bodyHtml) {
 }
 
 function closeDetailSheet() {
+    if (typeof forgetDetailSheetPages === "function") forgetDetailSheetPages();
     document.getElementById("detailSheet")?.classList.remove("show");
 }
 
