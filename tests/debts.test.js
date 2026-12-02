@@ -451,3 +451,58 @@ test("money profile: a suggested goal you already have shows as added and isn't 
     sb.run("setupToggleSuggestion(0)");
     assert.equal(sb.get("setupState.goals.filter(g => g.isNew).length"), 0);
 });
+
+// ---------- cash need sheet (Dec 2): skip one pay period, pick categories ----------
+
+test("cash needs: skipping holds nothing until payday, keeps the next-pay plan, then comes back", async () => {
+    const market = { ...bill("RB_WM", "Wet Market", "CASH_REQUIREMENT", "Expense", 2000, 13), budgetPosition: "Wet Market" };
+    const data = household({ extraBills: [market] });
+    const sb = await open(data);
+    const nextBefore = sb.get("getNextPaydayCheck().total");
+    const safeBefore = sb.get("getSafeToSpend().safeToSpend");
+    sb.run(`setCashNeedSkipped("RB_WM", true)`);
+    await sb.refresh();
+    assert.equal(sb.get("getTier1Protection().cashNeedsHeld"), 0);
+    assert.equal(Math.round(sb.get("getSafeToSpend().safeToSpend") - safeBefore), 2000, "exactly the one item, not twice");
+    assert.equal(sb.get("getNextPaydayCheck().total"), nextBefore, "the next pay still plans for it");
+    const need = plain(sb.get(`getCycleCashNeeds(getCurrentPayCycle(), { includeOff: true }).find(n => n.billId === "RB_WM")`));
+    assert.equal(need.skipped, true);
+    sb.run("openSafeToSpendBreakdown()");
+    assert.match(sb.elements.detailSheetBody.innerHTML, /Skipped until Dec 15/);
+
+    // Next pay period: held again without doing anything.
+    const saved = sb.get(`localStorage.getItem("wpCashNeedSkips")`);
+    assert.ok(saved);
+    const later = createSandbox({ today: "2026-12-16T10:00:00" });
+    later.run(`localStorage.setItem("wpCashNeedSkips", ${JSON.stringify(saved)})`);
+    later.load(data);
+    later.setView(2026, "Dec");
+    await later.refresh();
+    assert.equal(later.get(`isCashNeedSkipped(appData.recurringBills.find(b => b.billId === "RB_WM"))`), false);
+});
+
+test("cash needs: categories you add count toward it, and the sheet shows them", async () => {
+    const market = { ...bill("RB_WM", "Wet Market", "CASH_REQUIREMENT", "Expense", 2000, 13), budgetPosition: "Wet Market" };
+    const data = household({
+        extraBills: [market],
+        extraTx: [tx(sheetDate(2026, 11, 22), 1450, "Expense", "ACC_CHK", { budgetPosition: "Groceries", Details: "Puregold" })]
+    });
+    data.categories = [
+        { categoryId: "C1", budgetType: "Expense", categoryName: "Wet Market" },
+        { categoryId: "C2", budgetType: "Expense", categoryName: "Groceries" },
+        { categoryId: "C3", budgetType: "Income", categoryName: "Salary" }
+    ];
+    const sb = await open(data);
+    const spent = () => sb.get(`getCycleCashNeeds().find(n => n.billId === "RB_WM").spent`);
+    assert.equal(spent(), 0);
+    await sb.run(`toggleCashNeedCategory("RB_WM", "Groceries")`);
+    assert.equal(spent(), 1450);
+    assert.equal(sb.get(`getCycleCashNeeds().find(n => n.billId === "RB_WM").left`), 550);
+    const html = sb.get(`renderCashNeedBody("RB_WM")`);
+    assert.match(html, /Counts spending in/);
+    assert.match(html, /cn-chip on[^"]*" aria-pressed="true"[^>]*data-name="Groceries"/);
+    assert.doesNotMatch(html, /Salary/, "income categories aren't offered");
+    assert.match(html, /Skip until Dec 15/);
+    await sb.run(`toggleCashNeedCategory("RB_WM", "Groceries")`);
+    assert.equal(spent(), 0);
+});

@@ -170,8 +170,10 @@
     color: inherit;
     font: inherit;
     text-align: left;
-    text-decoration: underline dotted;
-    text-underline-offset: 3px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     transform: none;
     box-shadow: none;
 }

@@ -193,28 +193,70 @@ function getTier1Protection() {
 
 // ---------- cash needs (fix 2) ----------
 
-// Cash needs you've chosen not to hold (per item, on this device).
-// Kept per data mode, so Test and Personal bills never mix.
+// Cash needs on this device, kept per data mode so Test and
+// Personal bills never mix:
+//   skips       a cash need skipped for one pay period; it is held
+//               again from the next payday on its own
+//   categories  more categories whose spending counts toward it
 function cashNeedsMode() {
     return typeof getCurrentMode === "function" ? getCurrentMode() : "PERSONAL";
 }
 
-function getCashNeedsOff() {
+function readCashNeedSetting(name) {
     if (typeof readUserSettingObject !== "function") return {};
-    const all = readUserSettingObject("cashNeedsOff", {}) || {};
+    const all = readUserSettingObject(name, {}) || {};
     return all[cashNeedsMode()] || {};
 }
 
-function isCashNeedHeld(bill) {
-    return !getCashNeedsOff()[bill.billId];
+function writeCashNeedSetting(name, value) {
+    if (typeof writeUserSettingObject !== "function") return;
+    const all = { ...(readUserSettingObject(name, {}) || {}), [cashNeedsMode()]: value };
+    writeUserSettingObject(name, all);
+}
+
+// One pay period, named by the day it starts.
+function cashNeedCycleKey(cycle = getCurrentPayCycle()) {
+    const d = new Date(cycle.cycleStart);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function isCashNeedSkipped(bill, cycle = getCurrentPayCycle()) {
+    return readCashNeedSetting("cashNeedSkips")[bill.billId] === cashNeedCycleKey(cycle);
+}
+
+function isCashNeedHeld(bill, cycle = getCurrentPayCycle()) {
+    return !isCashNeedSkipped(bill, cycle);
+}
+
+// Skip (or hold again) for the current pay period only.
+function setCashNeedSkipped(billId, skipped, cycle = getCurrentPayCycle()) {
+    const key = cashNeedCycleKey(cycle);
+    const skips = {};
+    // Skips from earlier pay periods have run out: drop them.
+    Object.entries(readCashNeedSetting("cashNeedSkips")).forEach(([id, value]) => {
+        if (value === key && id !== String(billId)) skips[id] = value;
+    });
+    if (skipped) skips[billId] = key;
+    writeCashNeedSetting("cashNeedSkips", skips);
 }
 
 function setCashNeedHeld(billId, held) {
-    const off = { ...getCashNeedsOff() };
-    if (held) delete off[billId];
-    else off[billId] = true;
-    const all = { ...(readUserSettingObject("cashNeedsOff", {}) || {}), [cashNeedsMode()]: off };
-    writeUserSettingObject("cashNeedsOff", all);
+    setCashNeedSkipped(billId, !held);
+}
+
+// The categories you added to a cash need (its own category always
+// counts and isn't listed here).
+function getCashNeedCategories(bill) {
+    const list = readCashNeedSetting("cashNeedCategories")[bill.billId];
+    return Array.isArray(list) ? list.filter(Boolean).map(String) : [];
+}
+
+function setCashNeedCategories(billId, categories) {
+    const all = { ...readCashNeedSetting("cashNeedCategories") };
+    const list = [...new Set((categories || []).map(c => String(c).trim()).filter(Boolean))];
+    if (list.length) all[billId] = list;
+    else delete all[billId];
+    writeCashNeedSetting("cashNeedCategories", all);
 }
 
 // What you spent on a cash need in a pay cycle: its category,
@@ -227,6 +269,8 @@ function getCashNeedSpent(bill, cycle) {
     // it is linked to the item, filed under its category, or named
     // like it ("Gas", "Gas - Petron").
     const names = [norm(bill.budgetPosition), norm(bill.billName)].filter(Boolean);
+    // Categories you picked for it count too (by category only).
+    const extra = (typeof getCashNeedCategories === "function" ? getCashNeedCategories(bill) : []).map(norm).filter(Boolean);
     const nameInText = text => names.some(name =>
         text === name || new RegExp(`(^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(text)
     );
@@ -239,7 +283,7 @@ function getCashNeedSpent(bill, cycle) {
         const categories = [
             tx.budgetPosition, tx["Budget Position"], tx.categoryName, tx["Category Name"], tx.Category
         ].map(norm).filter(Boolean);
-        const byCategory = categories.some(c => names.includes(c));
+        const byCategory = categories.some(c => names.includes(c) || extra.includes(c));
         const byName = nameInText(norm(tx.Details || tx.details));
         if (linked || byCategory || byName) {
             return sum + Number(tx.Amount || tx.amount || 0);
@@ -263,7 +307,7 @@ function getCycleCashNeeds(cycle = getCurrentPayCycle(), { includeOff = false } 
         .map(bill => {
             const amount = Number(bill.defaultAmount || 0);
             const spent = Math.round(getCashNeedSpent(bill, cycle) * 100) / 100;
-            const held = isCashNeedHeld(bill);
+            const held = isCashNeedHeld(bill, cycle);
             return {
                 bill,
                 billId: bill.billId,
@@ -271,6 +315,7 @@ function getCycleCashNeeds(cycle = getCurrentPayCycle(), { includeOff = false } 
                 amount,
                 spent,
                 held,
+                skipped: !held,
                 left: held ? Math.max(0, Math.round((amount - spent) * 100) / 100) : 0
             };
         })

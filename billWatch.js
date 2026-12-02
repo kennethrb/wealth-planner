@@ -711,9 +711,19 @@ function getSafeToSpendBreakdown() {
 
 function openSafeToSpendBreakdown() {
     const b = getSafeToSpendBreakdown();
-    const minus = n => `−${formatCurrencyWhole(n)}`;
+    const minus = n => (Number(n) > 0 ? `−${formatCurrencyWhole(n)}` : formatCurrencyWhole(0));
     const billRows = b.bills.map(bill => `<div class="bw-subrow"><span>${escapeHtml(bill.name)}${bill.extra > 0 ? ` <em>+${formatCurrencyWhole(bill.extra)}</em>` : ""}${bill.estimate ? " <em>estimate</em>" : ""}${bill.debt && bill.debt.overdue ? " <em>overdue</em>" : ""}</span><span>${formatCurrencyWhole(bill.amount)}</span></div>`).join("");
-    const needRows = b.cashNeeds.map(need => `<div class="bw-subrow bw-need"><label><input type="checkbox" ${need.held ? "checked" : ""} onchange="toggleCashNeed('${escapeHtml(need.billId)}', this.checked)"> ${escapeHtml(need.name)}${need.spent > 0 ? ` <em>${formatCurrencyWhole(need.spent)} spent</em>` : ""}</label><span>${!need.held ? "not held" : need.left <= 0 ? "paid" : formatCurrencyWhole(need.left)}</span></div>`).join("");
+    const needRows = b.cashNeeds.map(need => {
+        const status = need.skipped ? "skipped" : need.left <= 0 ? "paid" : formatCurrencyWhole(need.left);
+        const tag = need.skipped
+            ? ` <span class="bw-need-pill">Skipped until ${formatShortDate(getCurrentPayCycle().nextPayday)}</span>`
+            : need.spent > 0 ? ` <em>${formatCurrencyWhole(need.spent)} spent</em>` : "";
+        return `<button type="button" class="bw-need-row${need.skipped ? " is-skipped" : ""}" onclick="openCashNeed('${escapeHtml(need.billId)}')">
+            <span class="bw-need-name">${escapeHtml(need.name)}${tag}</span>
+            <span class="bw-need-value">${status}</span>
+            <span class="tap-chev">${icon("chevron-right")}</span>
+        </button>`;
+    }).join("");
     const later = b.cardsLater.map(c => `<div class="bw-why"><b>On ${escapeHtml(c.name)}, due after payday: ${formatCurrencyWhole(c.statement.left)}.</b> ${formatShortDate(c.statement.closeDate)} statement${c.statement.closed ? "" : " so far"}, due ${formatShortDate(c.statement.dueDate)}. Not taken from today's money; your next pay covers it.</div>`).join("");
     const np = b.nextPay;
     openDetailSheet(`How we got ${formatCurrencyWhole(b.safe)}`, `
@@ -722,24 +732,130 @@ function openSafeToSpendBreakdown() {
             <div class="bw-kv"><span>Bills and debts until payday</span><b>${minus(b.billsHeld)}</b></div>
             ${billRows}
             ${b.coveredBySetAside > 0 ? `<div class="bw-subrow"><span>Already in set-aside accounts</span><span>${minus(b.coveredBySetAside)}</span></div>` : ""}
-            ${b.cashNeeds.length ? `<div class="bw-kv"><span>Cash needs until payday</span><b>${minus(b.cashNeedsHeld)}</b></div>${needRows}<p class="bw-need-note">What you log in Activity since ${formatShortDate(getCurrentPayCycle().cycleStart)} under the same category or name comes off each one.</p>` : ""}
+            ${b.cashNeeds.length ? `<div class="bw-kv"><span>Cash needs until payday</span><b>${minus(b.cashNeedsHeld)}</b></div>${needRows}<p class="bw-need-note">What you log in Activity since ${formatShortDate(getCurrentPayCycle().cycleStart)} comes off each one. Tap one to choose its categories or skip it until payday.</p>` : ""}
             <div class="bw-kv"><span>Small buffer</span><b>${minus(b.buffer)}</b></div>
             ${b.goals > 0 ? `<div class="bw-kv"><span>Protected goal money</span><b>${minus(b.goals)}</b></div>` : ""}
             ${b.nextPayShortfall > 0 ? `<div class="bw-kv"><span>Gap in your next pay</span><b>${minus(b.nextPayShortfall)}</b></div>` : ""}
             <div class="bw-kv bw-total"><span>Safe to spend</span><b>${formatCurrencyWhole(b.safe)}</b></div>
             ${later}
-            ${np && !np.skipped ? `<button type="button" class="bw-next-pay" onclick="openNextPayCheck()">Your ${formatShortDate(np.payday)} pay needs about <b>${formatCurrencyWhole(np.total)}</b>${np.needsTakeHome ? "" : np.shortfall > 0 ? `, ${formatCurrencyWhole(np.shortfall)} more than it brings` : ", and covers it"} ›</button>` : ""}
+            ${np && !np.skipped ? `<button type="button" class="bw-next-pay" onclick="openNextPayCheck()"><span>Your ${formatShortDate(np.payday)} pay needs about <b>${formatCurrencyWhole(np.total)}</b>${np.needsTakeHome ? "" : np.shortfall > 0 ? `, ${formatCurrencyWhole(np.shortfall)} more than it brings` : ", and covers it"}</span><span class="tap-chev">${icon("chevron-right")}</span></button>` : ""}
             ${b.extra > 0
                 ? `<div class="bw-why"><b>Bill watch added ${formatCurrencyWhole(b.extra)}.</b> Some bills cost more than the amount you set, so we protect what you actually pay. For bills that change, that's the higher of your 3-month average and last month.</div>`
                 : `<div class="bw-why">Every bill is protected at the amount you set. Bill watch adds more only when what you actually pay runs higher.</div>`}
         </div>`);
 }
 
-// Hold (or stop holding) one cash need, then redraw.
-function toggleCashNeed(billId, held) {
-    if (typeof setCashNeedHeld !== "function") return;
-    setCashNeedHeld(billId, held);
+// ---------- one cash need: categories and skip ----------
+
+function getCashNeedView(billId) {
+    const cycle = getCurrentPayCycle();
+    const need = getCycleCashNeeds(cycle, { includeOff: true }).find(n => String(n.billId) === String(billId));
+    if (need) return { need, cycle };
+    const bill = (appData.recurringBills || []).find(b => String(b.billId) === String(billId));
+    if (!bill) return null;
+    // Not due this pay period: still lets you pick its categories.
+    const spent = getCashNeedSpent(bill, cycle);
+    return { need: { bill, billId: bill.billId, name: bill.billName, amount: Number(bill.defaultAmount || 0), spent, held: true, skipped: false, left: 0, notDue: true }, cycle };
+}
+
+// Expense categories to choose from: the ones already counting
+// first, then the rest A to Z.
+function getCashNeedCategoryChoices(bill) {
+    const own = String(bill.budgetPosition || "").trim();
+    const picked = getCashNeedCategories(bill);
+    const names = (appData.categories || [])
+        .filter(c => String(c.budgetType || "Expense") === "Expense")
+        .map(c => String(c.categoryName || "").trim())
+        .filter(Boolean);
+    const all = [...new Set([own, ...picked, ...names].filter(Boolean))];
+    const on = name => name === own || picked.includes(name);
+    return all
+        .map(name => ({ name, on: on(name), own: name === own }))
+        .sort((a, b) => (b.on - a.on) || (b.own - a.own) || a.name.localeCompare(b.name));
+}
+
+// Sheets showing every category (after "More categories").
+const cashNeedAllCategories = new Set();
+const CASH_NEED_FIRST_CHOICES = 8;
+
+function showAllCashNeedCategories(billId) {
+    cashNeedAllCategories.add(String(billId));
+    const body = document.getElementById("detailSheetBody");
+    if (body) body.innerHTML = renderCashNeedBody(billId);
+}
+
+function renderCashNeedBody(billId) {
+    const view = getCashNeedView(billId);
+    if (!view) return "";
+    const { need, cycle } = view;
+    const bill = need.bill;
+    const id = escapeHtml(String(billId));
+    const payday = formatShortDate(cycle.nextPayday);
+    const choices = getCashNeedCategoryChoices(bill);
+    const onCount = choices.filter(c => c.on).length;
+    const showAll = cashNeedAllCategories.has(String(billId)) || choices.length <= onCount + CASH_NEED_FIRST_CHOICES;
+    const shown = showAll ? choices : choices.slice(0, onCount + CASH_NEED_FIRST_CHOICES);
+    const hidden = choices.length - shown.length;
+    const chips = shown.map(c => c.own
+        ? `<span class="cn-chip on is-own" title="Its own category always counts">${icon("check", "ico-sm")}${escapeHtml(c.name)}</span>`
+        : `<button type="button" class="cn-chip${c.on ? " on" : ""}" aria-pressed="${c.on}" onclick="toggleCashNeedCategory('${id}', this.dataset.name)" data-name="${escapeHtml(c.name)}">${c.on ? icon("check", "ico-sm") : ""}${escapeHtml(c.name)}</button>`
+    ).join("") + (hidden > 0
+        ? `<button type="button" class="cn-chip cn-more" onclick="showAllCashNeedCategories('${id}')">${icon("plus", "ico-sm")}${hidden} more</button>`
+        : "");
+    const held = need.notDue
+        ? "Not due this pay period"
+        : need.skipped ? `Skipped until ${payday}` : need.left <= 0 ? "Paid" : formatCurrencyWhole(need.left);
+    const action = need.notDue
+        ? ""
+        : need.skipped
+            ? `<button type="button" class="btn-secondary cn-skip" onclick="skipCashNeed('${id}', false)">Hold it again</button>`
+            : `<button type="button" class="btn-secondary cn-skip" onclick="skipCashNeed('${id}', true)">Skip until ${payday}</button>`;
+    return `<div class="bw-sheet cn-sheet">
+        <p class="cn-meta">${formatCurrencyWhole(need.amount)} each pay period · due on the ${escapeHtml(formatDueDay(bill.dueDay).replace(/^Due on the /i, ""))}</p>
+        <div class="bw-kv"><span>Spent since ${formatShortDate(cycle.cycleStart)}</span><b>${formatCurrencyWhole(need.spent)}</b></div>
+        <div class="bw-kv"><span>Still held</span><b>${held}</b></div>
+        <div class="cn-label">Counts spending in</div>
+        <div class="cn-chips">${chips || `<span class="cn-empty">No categories yet. Add some in Manage Categories.</span>`}</div>
+        <p class="cn-help">Activity filed under these categories, or named "${escapeHtml(need.name)}", comes off what's held.</p>
+        ${action ? `<div class="cn-label">This pay period</div>${action}` : ""}
+        ${need.skipped || need.notDue ? "" : `<p class="cn-help">Skipping stops holding it until ${payday}. It's held again from then on, and your ${payday} pay still plans for it.</p>`}
+        <button type="button" class="btn-primary cn-done" onclick="openSafeToSpendBreakdown()">Done</button>
+    </div>`;
+}
+
+function openCashNeed(billId) {
+    const view = getCashNeedView(billId);
+    if (!view) return;
+    openDetailSheet(view.need.name, renderCashNeedBody(billId));
+}
+
+// Redraw the app's numbers, then the sheet in place (no jump).
+function redrawCashNeed(billId) {
+    const draw = () => {
+        const body = document.getElementById("detailSheetBody");
+        if (body && body.querySelector(".cn-sheet")) body.innerHTML = renderCashNeedBody(billId);
+    };
+    if (typeof clearEngineMemo === "function") clearEngineMemo();
     if (typeof refreshUI === "function") {
-        Promise.resolve(refreshUI()).then(openSafeToSpendBreakdown).catch(error => console.error(error));
+        return Promise.resolve(refreshUI()).then(draw).catch(error => console.error(error));
     }
+    draw();
+    return Promise.resolve();
+}
+
+function toggleCashNeedCategory(billId, name) {
+    const bill = (appData.recurringBills || []).find(b => String(b.billId) === String(billId));
+    if (!bill || !name) return;
+    const list = getCashNeedCategories(bill);
+    setCashNeedCategories(bill.billId, list.includes(name) ? list.filter(c => c !== name) : [...list, name]);
+    return redrawCashNeed(billId);
+}
+
+function skipCashNeed(billId, skipped) {
+    setCashNeedSkipped(billId, skipped);
+    if (typeof showStatus === "function") {
+        const payday = formatShortDate(getCurrentPayCycle().nextPayday);
+        showStatus(skipped ? `Skipped until ${payday}` : "Held again");
+    }
+    return redrawCashNeed(billId);
 }
