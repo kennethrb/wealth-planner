@@ -84,3 +84,77 @@ test("back nav: a pop-up that stays open keeps its Back step", () => {
     page.pressBack();
     assert.equal(page.depth(), 1);
 });
+
+// The detail sheet shows many pages (breakdown, a cash need, the
+// payday check). A page opened from another goes back to it.
+function sheetPage() {
+    const page = makePage();
+    page.run(`
+        var shown = [];
+        function openDetailSheet(title) {
+            const sheet = document.getElementById("detailSheet");
+            noteDetailSheetPage(sheet.classList.contains("show"));
+            sheet.classList.add("show");
+            shown.push(title);
+        }
+        function closeDetailSheet() {
+            forgetDetailSheetPages();
+            document.getElementById("detailSheet").classList.remove("show");
+        }
+        function openSafeToSpendBreakdown() { openDetailSheet("breakdown"); }
+        function openCashNeed(id) { openDetailSheet("need " + id); }
+        function openNextPayCheck() { openDetailSheet("next pay"); }
+        wrapDetailSheetOpeners(globalThis);
+    `);
+    const open = code => { page.run(code); page.run("syncBackNav()"); };
+    const title = () => page.run("document.getElementById('detailSheet').classList.contains('show') ? shown[shown.length - 1] : null");
+    return { ...page, open, title };
+}
+
+test("back nav: Back from a cash need goes back to the breakdown, then closes", () => {
+    const page = sheetPage();
+    page.open("openSafeToSpendBreakdown()");
+    page.open("openCashNeed('WM')");
+    assert.equal(page.title(), "need WM");
+    assert.equal(page.depth(), 1);
+
+    page.pressBack();
+    assert.equal(page.title(), "breakdown");
+    assert.equal(page.depth(), 1);
+
+    page.pressBack();
+    assert.equal(page.title(), null);
+    assert.equal(page.depth(), 0);
+});
+
+test("back nav: going back to a page with Done drops the pages above it", () => {
+    const page = sheetPage();
+    page.open("openSafeToSpendBreakdown()");
+    page.open("openCashNeed('WM')");
+    page.open("openSafeToSpendBreakdown()");
+    assert.equal(page.title(), "breakdown");
+    page.pressBack();
+    assert.equal(page.title(), null);
+});
+
+test("back nav: drawing the same page again (a save) adds no Back step", () => {
+    const page = sheetPage();
+    page.open("openSafeToSpendBreakdown()");
+    page.open("openCashNeed('WM')");
+    page.open("openCashNeed('WM')");
+    page.pressBack();
+    assert.equal(page.title(), "breakdown");
+    page.pressBack();
+    assert.equal(page.title(), null);
+});
+
+test("back nav: a closed sheet starts fresh next time", () => {
+    const page = sheetPage();
+    page.open("openSafeToSpendBreakdown()");
+    page.open("openNextPayCheck()");
+    page.open("closeDetailSheet()");
+    assert.equal(page.run("detailSheetPages.length"), 0);
+    page.open("openCashNeed('WM')");
+    assert.equal(page.run("detailSheetPages.length"), 0);
+    assert.equal(page.run("backInsideDetailSheet()"), false);
+});
