@@ -390,3 +390,64 @@ test("set up: a loan finds the bill its payments already went to", async () => {
     assert.equal(s.paymentAmount, 16395.83);
     assert.equal(s.dueDay, 22);
 });
+
+// ---------- feedback after testing (Dec 2) ----------
+
+test("cash needs: activity named like the item counts too, and a paid item holds nothing", async () => {
+    const allowance = { ...bill("RB_PA", "Parent Allowance", "CASH_REQUIREMENT", "Expense", 3000, 15), budgetPosition: "Family Support" };
+    const gas = { ...bill("RB_GAS", "Gas", "CASH_REQUIREMENT", "Expense", 1000, 13), budgetPosition: "Gas", amountType: "Variable" };
+    const data = household({
+        extraBills: [allowance, gas],
+        extraTx: [
+            tx(sheetDate(2026, 11, 15), 3000, "Expense", "ACC_CHK", { budgetPosition: "Family", Details: "Parent allowance Nov" }),
+            tx(sheetDate(2026, 11, 20), 700, "Expense", "ACC_CHK", { budgetPosition: "Transport", Details: "Gas - Petron" }),
+            tx(sheetDate(2026, 11, 21), 900, "Expense", "ACC_CHK", { budgetPosition: "Transport", Details: "Gasoline is not gas" })
+        ]
+    });
+    const sb = await open(data);
+    const needs = plain(sb.get("getCycleCashNeeds().map(n => ({ name: n.name, spent: n.spent, left: n.left }))"));
+    const pa = needs.find(n => n.name === "Parent Allowance");
+    assert.equal(pa.spent, 3000);
+    assert.equal(pa.left, 0);
+    // "Gas - Petron" and "...not gas" both name it; "Gasoline" alone wouldn't.
+    assert.equal(needs.find(n => n.name === "Gas").spent, 1600);
+    // A cash need is a budget, never an Estimate waiting for a bill.
+    assert.equal(sb.get(`isEstimateBill(appData.recurringBills.find(b => b.billId === "RB_GAS"))`), false);
+});
+
+test("card bill in Plan: with nothing due now it shows the next statement so far", async () => {
+    const sb = await open(household());
+    const view = plain(sb.get(`getDebtBillPlanView(appData.recurringBills[0])`));
+    assert.equal(view.amount, 10004.6);
+    assert.equal(view.next, true);
+    assert.equal(new Date(view.dueDate).getDate(), 3);
+    assert.match(sb.get(`renderDebtBillTag(appData.recurringBills[0])`), /next due Jan 3/);
+});
+
+test("emergency target is months of costs, even with an Emergency goal", async () => {
+    const data = household();
+    data.goals = [{ goalId: "G_EF", goal: "Emergency Fund", target: 150000, current: 100000, goalMode: "VIRTUAL", protectionRole: "EMERGENCY", status: "ACTIVE" }];
+    const sb = await open(data);
+    const position = plain(sb.get("getCapitalPosition()"));
+    assert.equal(position.targetFromGoal, false);
+    assert.equal(position.bufferTarget, position.suggestedTarget);
+    assert.ok(position.bufferTarget > 0);
+    assert.equal(position.emergencyGoalTarget, 150000);
+});
+
+test("money profile: a suggested goal you already have shows as added and isn't added twice", async () => {
+    const data = household();
+    data.goals = [{ goalId: "G_H", goal: "House down payment", target: 787000, current: 0, goalMode: "VIRTUAL", status: "ACTIVE" },
+        { goalId: "G_R", goal: "Retirement Fund", target: 1000000, current: 0, goalMode: "VIRTUAL", status: "ACTIVE" }];
+    const sb = await open(data);
+    sb.run(`setupState = buildSetupState({})`);
+    const html = sb.get("renderSetupGoals()");
+    assert.match(html, /House down payment · added/);
+    assert.match(html, /Retirement · added/);
+    assert.doesNotMatch(html, /Travel · added/);
+    // Another name for the same thing counts too.
+    sb.run(`setupState.goals.push({ goalId: "G_J", name: "Japan Trip", target: 150000, current: 0, isNew: false })`);
+    assert.match(sb.get("renderSetupGoals()"), /Travel · added/);
+    sb.run("setupToggleSuggestion(0)");
+    assert.equal(sb.get("setupState.goals.filter(g => g.isNew).length"), 0);
+});

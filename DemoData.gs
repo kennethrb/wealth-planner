@@ -589,8 +589,8 @@ function demoBuildDataset_(today, story) {
      it should be TODAY, so the cards look the same whatever day
      the demo is reset. */
   const reserveTarget = {
-    GROWING: 436800,
-    BONUS: 436800,
+    GROWING: 460000,
+    BONUS: 460000,
     BUILDING: 268400
   }[story];
 
@@ -721,7 +721,7 @@ function demoBuildDataset_(today, story) {
     {
       "Goal ID": "GOAL_DEMO_EF",
       "Goal": "Emergency Fund",
-      "Target": 425000,
+      "Target": 450000,
       "Current": 0,
       "Monthly Contribution": story === WP_DEMO_STORIES.BUILDING ? 15000 : 0,
       "Goal Mode": "PROTECTED",

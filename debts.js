@@ -475,6 +475,25 @@ function getDebtMonthlyAmount(bill) {
     return setup.paymentAmount || Number(bill.defaultAmount || 0);
 }
 
+// What the Plan list shows for a debt's payment bill: what is due
+// this pay cycle; for a card with nothing due now, the next
+// statement so far, with its due date.
+function getDebtBillPlanView(bill) {
+    const account = getDebtForBill(bill);
+    if (!account) return null;
+    const due = getLinkedDebtDue(bill);
+    if (due && due.inCycle && due.amountDue > 0) {
+        return { amount: due.amountDue, dueDate: due.dueDate, next: false, paid: due.left <= 0 };
+    }
+    if (getDebtKind(account) === DEBT_KIND.CARD) {
+        const cycle = getCurrentPayCycle();
+        const end = debtDayEnd(cycle.cycleEnd);
+        const next = getCardStatements(account).find(st => st.dueDate > end && st.amountDue > 0);
+        if (next) return { amount: next.amountDue, dueDate: next.dueDate, closeDate: next.closeDate, next: true, estimate: !next.closed };
+    }
+    return { amount: getDebtMonthlyAmount(bill), dueDate: null, next: false };
+}
+
 // ---------- interest split (loans) ----------
 
 // The interest part of a loan payment, when the loan says to

@@ -215,18 +215,31 @@ test("emergency reserve: one 6-month rule shared by every engine", async () => {
     assert.doesNotMatch(text(sb, "monthlyWealthActionPlan"), /Increase Emergency Fund Reserves/);
 });
 
-test("emergency reserve: the Emergency goal's target is the target", async () => {
-    // The Emergency Fund goal says 300,000 and its protected
-    // account holds 300,000: met. The 6-month figure (318,000)
-    // is only a suggestion now. Spare is 200,000 minus the 43,000
-    // of bills due before payday minus the 8,600 buffer: 148,400.
+test("emergency reserve: 6 months of costs is the target, the Emergency goal's money counts", async () => {
+    // 6 months of costs is 318,000; the Emergency Fund goal's
+    // protected account holds 318,000: met. Spare is 200,000
+    // minus the 43,000 of bills due before payday minus the 8,600
+    // buffer: 148,400.
     const sb = await open("protectedEmergencyAccount");
     const position = sb.get("getCapitalPosition()");
-    assert.equal(position.bufferTarget, 300000);
-    assert.equal(position.targetFromGoal, true);
+    assert.equal(position.bufferTarget, 318000);
+    assert.equal(position.targetFromGoal, false);
     assert.equal(position.suggestedTarget, 318000);
     assert.equal(position.bufferShortfall, 0);
     assert.equal(position.excessCash, 148400);
+});
+
+test("emergency reserve: a smaller Emergency goal doesn't lower the target", async () => {
+    // The goal says 300,000 but 6 months of costs is 318,000:
+    // 18,000 is still to save.
+    const data = SCENARIOS.protectedEmergencyAccount();
+    data.accounts.find(a => a.accountId === "ACC_EF").openingBalance = 300000;
+    Object.assign(data.goals[0], { target: 300000, current: 300000 });
+    const sb = await open(data);
+    const position = sb.get("getCapitalPosition()");
+    assert.equal(position.bufferTarget, 318000);
+    assert.equal(position.emergencyGoalTarget, 300000);
+    assert.equal(position.bufferShortfall, 18000);
 });
 
 test("emergency reserve: everyday cash never counts as saved", async () => {

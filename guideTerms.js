@@ -121,7 +121,7 @@ const GUIDE_TERMS = [
             return {
                 label: "Your cushion target",
                 value: guidePeso(position.bufferTarget),
-                note: position.targetFromGoal ? "Your Emergency Fund goal" : `${CONFIG.protection.emergencyFundMonths} months of bills (suggested)`
+                note: position.targetFromGoal ? "Your Emergency Fund goal" : `${CONFIG.protection.emergencyFundMonths} months of your costs`
             };
         }
     },

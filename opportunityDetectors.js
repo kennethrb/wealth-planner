@@ -348,7 +348,7 @@ function detectProtectionGapOpportunities() {
         description: fromGoal
             ? `You have ${formatCurrencyWhole(saved)} of your ${formatCurrencyWhole(position.bufferTarget)} Emergency Fund goal (about ${monthsSaved} months of costs). Until it's full, ` +
               "extra money goes here before goals or investing."
-            : `You have ${monthsSaved} of a suggested ${targetMonths} months saved. Until it's full, ` +
+            : `You have ${monthsSaved} of ${targetMonths} months of costs saved. Until it's full, ` +
               "extra money goes here before goals or investing.",
         wealthImpact: gap,
         priority: OpportunityPriority.HIGH,

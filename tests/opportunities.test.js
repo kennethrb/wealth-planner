@@ -286,7 +286,7 @@ test("reserve: one card, one set of buttons when the advisor's top action is the
     assert.match(hero, new RegExp(`Saved \\(${gap.details.monthsSaved} months\\)`));
     assert.match(hero, gap.details.targetFromGoal
         ? /Target \(your goal\)/
-        : new RegExp(`Target \\(suggested ${gap.details.targetMonths} months\\)`));
+        : new RegExp(`Target \\(${gap.details.targetMonths} months of costs\\)`));
     assert.match(hero, new RegExp(`Still to go ${sb.get(`formatCurrencyWhole(${gap.details.gap})`)}`));
     assert.match(hero, /About \d+ months at this pace \(₱[\d,]+ a month\), full by [A-Z][a-z]{2} \d{4}/);
     assert.doesNotMatch(hero, /Record this month's income/);

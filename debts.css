@@ -184,3 +184,45 @@
 .debt-check > span { display: block; }
 .debt-detail { border-top: 0; padding-top: 0; }
 .bw-next-pay { padding-right: 16px; }
+
+/* ---------- Text stays on screen ---------- */
+/* Buttons don't wrap by default (style.css); these hold sentences. */
+.spend-card-nextpay,
+.bw-next-pay,
+.spend-card-check,
+.debt-tag,
+.debt-tag:hover,
+.debt-statement .btn-secondary {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+/* Plan rows: the tag gets its own line under the due date, never
+   the 28px chevron column. */
+.commitment-card .debt-tag {
+    grid-column: 1 / 3;
+    justify-self: start;
+    order: 2;
+    margin-top: 6px;
+    text-align: left;
+}
+/* Nothing may make the page wider than the phone. */
+html, body { overflow-x: clip; }
+.status-banner { max-width: calc(100vw - 24px); overflow-wrap: anywhere; }
+.link-button,
+.link-button:hover {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.bw-need-note { margin: 2px 0 8px 28px; font-size: 12px; line-height: 1.4; color: var(--text-muted); }

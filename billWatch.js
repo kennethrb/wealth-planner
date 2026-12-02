@@ -243,6 +243,10 @@ function getBilledAmount(bill, cycle) {
 function isEstimateBill(bill) {
     if (!bill || getBilledAmount(bill) !== null) return false;
     if (typeof getDebtForBill === "function" && getDebtForBill(bill)) return false;
+    // Cash needs and everyday spending are budgets you set, not
+    // bills that arrive with a new amount.
+    const kind = String(bill.commitmentType || "").toUpperCase();
+    if (kind === "CASH_REQUIREMENT" || kind === "LIFESTYLE") return false;
     return String(bill.amountType || "").toLowerCase() === "variable";
 }
 
@@ -434,9 +438,8 @@ function renderBillWatchAmount(bill) {
     // A set-up debt shows what its debt says (a statement, a
     // loan payment); a bill that arrived shows its real amount.
     if (typeof getDebtForBill === "function" && getDebtForBill(bill)) {
-        const due = getLinkedDebtDue(bill);
-        const amount = due && due.inCycle ? due.amountDue : getDebtMonthlyAmount(bill);
-        return formatCurrencyWhole(amount);
+        const view = getDebtBillPlanView(bill);
+        return formatCurrencyWhole(view ? view.amount : getDebtMonthlyAmount(bill));
     }
     const billed = getBilledAmount(bill);
     if (billed !== null) return formatCurrencyWhole(billed);
@@ -710,7 +713,7 @@ function openSafeToSpendBreakdown() {
     const b = getSafeToSpendBreakdown();
     const minus = n => `−${formatCurrencyWhole(n)}`;
     const billRows = b.bills.map(bill => `<div class="bw-subrow"><span>${escapeHtml(bill.name)}${bill.extra > 0 ? ` <em>+${formatCurrencyWhole(bill.extra)}</em>` : ""}${bill.estimate ? " <em>estimate</em>" : ""}${bill.debt && bill.debt.overdue ? " <em>overdue</em>" : ""}</span><span>${formatCurrencyWhole(bill.amount)}</span></div>`).join("");
-    const needRows = b.cashNeeds.map(need => `<div class="bw-subrow bw-need"><label><input type="checkbox" ${need.held ? "checked" : ""} onchange="toggleCashNeed('${escapeHtml(need.billId)}', this.checked)"> ${escapeHtml(need.name)}${need.spent > 0 ? ` <em>${formatCurrencyWhole(need.spent)} spent</em>` : ""}</label><span>${need.held ? formatCurrencyWhole(need.left) : "not held"}</span></div>`).join("");
+    const needRows = b.cashNeeds.map(need => `<div class="bw-subrow bw-need"><label><input type="checkbox" ${need.held ? "checked" : ""} onchange="toggleCashNeed('${escapeHtml(need.billId)}', this.checked)"> ${escapeHtml(need.name)}${need.spent > 0 ? ` <em>${formatCurrencyWhole(need.spent)} spent</em>` : ""}</label><span>${!need.held ? "not held" : need.left <= 0 ? "paid" : formatCurrencyWhole(need.left)}</span></div>`).join("");
     const later = b.cardsLater.map(c => `<div class="bw-why"><b>On ${escapeHtml(c.name)}, due after payday: ${formatCurrencyWhole(c.statement.left)}.</b> ${formatShortDate(c.statement.closeDate)} statement${c.statement.closed ? "" : " so far"}, due ${formatShortDate(c.statement.dueDate)}. Not taken from today's money; your next pay covers it.</div>`).join("");
     const np = b.nextPay;
     openDetailSheet(`How we got ${formatCurrencyWhole(b.safe)}`, `
@@ -719,7 +722,7 @@ function openSafeToSpendBreakdown() {
             <div class="bw-kv"><span>Bills and debts until payday</span><b>${minus(b.billsHeld)}</b></div>
             ${billRows}
             ${b.coveredBySetAside > 0 ? `<div class="bw-subrow"><span>Already in set-aside accounts</span><span>${minus(b.coveredBySetAside)}</span></div>` : ""}
-            ${b.cashNeeds.length ? `<div class="bw-kv"><span>Cash needs until payday</span><b>${minus(b.cashNeedsHeld)}</b></div>${needRows}` : ""}
+            ${b.cashNeeds.length ? `<div class="bw-kv"><span>Cash needs until payday</span><b>${minus(b.cashNeedsHeld)}</b></div>${needRows}<p class="bw-need-note">What you log in Activity since ${formatShortDate(getCurrentPayCycle().cycleStart)} under the same category or name comes off each one.</p>` : ""}
             <div class="bw-kv"><span>Small buffer</span><b>${minus(b.buffer)}</b></div>
             ${b.goals > 0 ? `<div class="bw-kv"><span>Protected goal money</span><b>${minus(b.goals)}</b></div>` : ""}
             ${b.nextPayShortfall > 0 ? `<div class="bw-kv"><span>Gap in your next pay</span><b>${minus(b.nextPayShortfall)}</b></div>` : ""}
