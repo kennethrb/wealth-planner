@@ -480,12 +480,12 @@ function renderNextPayLine() {
     if (!check || check.skipped) return "";
     const when = formatShortDate(check.payday);
     if (check.needsTakeHome) {
-        return `<button type="button" class="spend-card-nextpay" onclick="openNextPayCheck()">Your ${when} pay needs about <b class="money">${formatCurrencyWhole(check.total)}</b>. Add your take-home pay to check it.</button>`;
+        return `<button type="button" class="spend-card-nextpay" onclick="openNextPayCheck()"><span>Your ${when} pay needs about <b class="money">${formatCurrencyWhole(check.total)}</b>. Add your take-home pay to check it.</span><span class="tap-chev">${icon("chevron-right")}</span></button>`;
     }
     if (check.shortfall > 0) {
-        return `<button type="button" class="spend-card-nextpay is-short" onclick="openNextPayCheck()">Your ${when} pay is <b class="money">${formatCurrencyWhole(check.shortfall)}</b> short of what's due after it, so we hold that now.</button>`;
+        return `<button type="button" class="spend-card-nextpay is-short" onclick="openNextPayCheck()"><span>Your ${when} pay is <b class="money">${formatCurrencyWhole(check.shortfall)}</b> short of what's due after it, so we hold that now.</span><span class="tap-chev">${icon("chevron-right")}</span></button>`;
     }
-    return `<button type="button" class="spend-card-nextpay is-ok" onclick="openNextPayCheck()">Your ${when} pay covers the <b class="money">${formatCurrencyWhole(check.total)}</b> due after it.</button>`;
+    return `<button type="button" class="spend-card-nextpay is-ok" onclick="openNextPayCheck()"><span>Your ${when} pay covers the <b class="money">${formatCurrencyWhole(check.total)}</b> due after it.</span><span class="tap-chev">${icon("chevron-right")}</span></button>`;
 }
 
 function renderNextPayRows(check) {
@@ -562,7 +562,7 @@ function renderDebtBillTag(bill) {
         return `<span class="debt-tag">Pays ${name}${when}</span>`;
     }
     if (typeof isEstimateBill === "function" && isEstimateBill(bill) && !isBillPaidThisCycle(bill)) {
-        return `<span role="button" tabindex="0" class="debt-tag is-estimate" onclick="event.stopPropagation(); openBillArrived('${escapeHtml(bill.billId)}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); openBillArrived('${escapeHtml(bill.billId)}'); }">Estimate · Bill arrived?</span>`;
+        return `<span role="button" tabindex="0" class="debt-tag is-estimate" onclick="event.stopPropagation(); openBillArrived('${escapeHtml(bill.billId)}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); openBillArrived('${escapeHtml(bill.billId)}'); }" aria-label="Bill arrived? Add the amount">${icon("pencil", "ico-sm")} Bill arrived? Add amount</span>`;
     }
     const paidByCard = getBillPaidByCard(bill);
     if (paidByCard) return `<span class="debt-tag">Paid by card</span>`;

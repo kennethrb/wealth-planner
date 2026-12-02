@@ -45,7 +45,8 @@ const USER_SETTINGS = {
     paydayReminder: "wpPaydayReminder",
     incomePattern: "wpIncomePattern",
     billWatch: "wpBillWatch",
-    cashNeedsOff: "wpCashNeedsOff",
+    cashNeedSkips: "wpCashNeedSkips",
+    cashNeedCategories: "wpCashNeedCategories",
     debtSetupLater: "wpDebtSetupLater"
 };
 

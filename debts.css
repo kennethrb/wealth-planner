@@ -127,8 +127,6 @@
 .purchase-verdict .purchase-advice { font-size: 13px; color: var(--text-muted); }
 
 /* ---------- Breakdown sheet ---------- */
-.bw-need label { display: flex; align-items: center; gap: 8px; }
-.bw-need input { margin: 0; }
 .bw-next-pay,
 .bw-next-pay:hover {
     display: block;
@@ -226,3 +224,133 @@ html, body { overflow-x: clip; }
     cursor: pointer;
 }
 .bw-need-note { margin: 2px 0 8px 28px; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+
+/* ============================================================
+   ONE TAP LANGUAGE
+   › opens more (chevron on the right); an outline, icon and verb
+   does something; a dotted underline explains a word; anything
+   else is just information. Every tappable thing shades when
+   pressed.
+   ============================================================ */
+.tap-chev { flex: none; display: inline-flex; align-items: center; color: var(--text-muted); }
+.tap-chev .ico { width: 16px; height: 16px; }
+.tap-chev .ico.ico-sm { width: 14px; height: 14px; }
+.spend-card-nextpay,
+.spend-card-nextpay:hover,
+.bw-next-pay,
+.bw-next-pay:hover {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.spend-card-nextpay > span:first-child,
+.bw-next-pay > span:first-child { min-width: 0; }
+.spend-card-nextpay.is-short .tap-chev { color: var(--wp-attention); }
+.bw-next-pay { padding-right: 12px; }
+
+/* "Bill arrived?" is an action: outline, pencil, verb. */
+.debt-tag.is-estimate,
+.debt-tag.is-estimate:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--wp-attention) 55%, transparent);
+}
+.debt-tag.is-estimate .ico { width: 12px; height: 12px; }
+
+/* Pressed shade */
+.spend-card-nextpay:active,
+.bw-next-pay:active,
+.bw-need-row:active,
+.commitment-card-button:active,
+.bw-row:active,
+.settings-row:active,
+.proof-card:active,
+.trend-card:active,
+.review-card:active { filter: brightness(.96); }
+.spend-card-aside:active,
+.spend-card-check:active,
+.debt-tag.is-estimate:active { opacity: .7; }
+
+/* ---------- Cash needs in the breakdown: rows open their sheet ---------- */
+.bw-need-row,
+.bw-need-row:hover {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 7px 0 7px 4px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+    white-space: normal;
+    color: var(--text-soft);
+}
+.bw-need-name { min-width: 0; overflow-wrap: anywhere; }
+.bw-need-name em { font-style: normal; font-weight: 600; font-size: 12px; color: var(--wp-attention); margin-left: 4px; }
+.bw-need-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bw-need-pill {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-soft);
+    background: var(--surface-sunken);
+}
+.bw-need-row.is-skipped .bw-need-value { color: var(--text-muted); }
+.bw-need-note { margin: 2px 0 8px 4px; }
+
+/* ---------- One cash need sheet ---------- */
+.cn-meta { margin: 0 0 10px; font-size: 13px; color: var(--text-muted); }
+.cn-label {
+    margin: 16px 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.cn-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cn-chip,
+.cn-chip:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    margin: 0;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-soft);
+    white-space: normal;
+}
+.cn-chip.on,
+.cn-chip.on:hover { background: var(--text-main); border-color: var(--text-main); color: var(--surface); }
+.cn-chip.is-own { opacity: .85; cursor: default; }
+.cn-chip .ico { width: 13px; height: 13px; }
+.cn-chip:active { opacity: .7; }
+.cn-empty, .cn-help { font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+.cn-help { margin: 8px 0 0; }
+.cn-skip { width: 100%; }
+.cn-done { width: 100%; margin-top: 18px; }
+.cn-chip.cn-more { border-style: dashed; }

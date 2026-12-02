@@ -192,7 +192,7 @@ function renderSafeToSpendCard(executiveBrief, cycle, third) {
             <i class="spend-bar-free" style="width:${100 - asidePct}%"></i>
         </div>
         <div class="spend-card-foot">
-            <button type="button" class="spend-card-aside" onclick="openSafeToSpendBreakdown()">Set aside for bills and goals <span class="money">${formatCurrencyWhole(setAside)}</span></button>
+            <button type="button" class="spend-card-aside" onclick="openSafeToSpendBreakdown()">Set aside for bills and goals <span class="money">${formatCurrencyWhole(setAside)}</span><span class="tap-chev">${icon("chevron-right", "ico-sm")}</span></button>
             <span>${footRight}</span>
         </div>
         ${typeof renderNextPayLine === "function" ? renderNextPayLine() : ""}
