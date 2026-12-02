@@ -120,6 +120,8 @@ function toggleTransactionFields() {
             "txBudgetType"
         )?.value;
 
+    if (typeof updateDebtPaymentHint === "function") updateDebtPaymentHint();
+
     renderRecentPlaces();
 
     const positionContainer =
@@ -172,6 +174,8 @@ function toggleTransactionFields() {
             ) {
                 category.selectedIndex = 0;
             }
+
+            if (typeof updateDebtPaymentHint === "function") updateDebtPaymentHint();
         
         }, 0);
 
@@ -258,6 +262,10 @@ async function addTransaction() {
     // Pass 'id' so backend updateTransaction(params) can read params.id
     if (editingTransactionId) {
         payload.id = editingTransactionId;
+    } else if (typeof getDebtPaymentBillId === "function") {
+        // A payment to a card or loan pays its bill (debtsUi.js).
+        const billId = getDebtPaymentBillId(budgetType, transferToAccount);
+        if (billId) payload.recurringBillId = billId;
     }
     
     // Saved from the advice's Do-it button: the advice is done.

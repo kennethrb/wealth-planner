@@ -66,7 +66,12 @@ var WP_DEMO_TAB_HEADERS = {
     "Account ID", "Account Name", "Type", "Asset Class",
     "Opening Balance", "Active", "Net Worth Type",
     "Last Reconciled Date", "Last Reconciled Balance",
-    "Protected", "Minimum Balance", "Icon"
+    "Protected", "Minimum Balance", "Icon",
+    // How each debt gets paid (blank on assets).
+    "Debt Kind", "Statement Day", "Due Day", "Pay Plan",
+    "Payment Amount", "Minimum Percent", "Pay From Account ID",
+    "Due Date", "Split Interest", "Last Statement Date",
+    "Last Statement Amount", "Interest Rate", "Rate Per"
   ],
   Categories: [
     "Category ID", "Budget Type", "Group", "Category Name",
@@ -81,7 +86,7 @@ var WP_DEMO_TAB_HEADERS = {
     "Bill ID", "Bill Name", "Commitment Type", "Budget Type",
     "Budget Position", "Amount Type", "Default Amount", "Due Day",
     "Account", "Account ID", "Transfer To Account",
-    "Transfer To Account ID", "Active"
+    "Transfer To Account ID", "Active", "Billed Amount", "Billed Due Date"
   ],
   Transactions: [
     "Transaction ID", "Date", "Amount", "Details", "Account",
@@ -95,7 +100,8 @@ var WP_DEMO_TAB_HEADERS = {
 var WP_DEMO_TEXT_COLUMNS = [
   "Account ID", "Category ID", "Goal ID", "Bill ID",
   "Transaction ID", "Goal Account ID", "Preferred Funding Source ID",
-  "Recurring Bill ID", "Transfer To Account ID",
+  "Recurring Bill ID", "Transfer To Account ID", "Pay From Account ID",
+  "Due Date", "Last Statement Date", "Billed Due Date",
   "Recommendation ID", "Plan ID", "Financial Month",
   "Alternatives", "Execution Steps", "Baseline Snapshot",
   "Outcome Snapshot", "Outcome Metric", "Recommendation Type"
@@ -261,7 +267,8 @@ var WP_DEMO_ACCOUNT = {
   INDEX: "ACC_DEMO_INDEX",
   BDO: "ACC_DEMO_BDO",
   METRO: "ACC_DEMO_METRO",
-  CAR: "ACC_DEMO_CAR"
+  CAR: "ACC_DEMO_CAR",
+  TITA: "ACC_DEMO_TITA"
 };
 
 // Small, repeatable random numbers: the same story every reset.
@@ -326,8 +333,21 @@ function demoBuildDataset_(today, story) {
     { id: A.INDEX, name: "COL Index Fund", cls: "Investment", nw: "Asset", icon: "icon:trending-up|teal" },
     { id: A.BDO, name: "BDO Visa Platinum", cls: "Credit Card", nw: "Liability", icon: "auto|bank" },
     { id: A.METRO, name: "Metrobank Mastercard", cls: "Credit Card", nw: "Liability", icon: "auto|bank" },
-    { id: A.CAR, name: "Car Loan · Vios", cls: "Car Loan", nw: "Liability", icon: "icon:car|rose" }
+    { id: A.CAR, name: "Car Loan · Vios", cls: "Car Loan", nw: "Liability", icon: "icon:car|rose" },
+    { id: A.TITA, name: "Loan from Tita Rosa", cls: "Other Debt", nw: "Liability", icon: "icon:hand-coins|orange" }
   ];
+
+  /* ----- How each debt gets paid ----- */
+  // BDO: a card with a statement on the 3rd, due the 25th, paid a
+  // fixed ₱9,500 a month (it carries a balance). Car loan: a
+  // monthly payment linked to its bill. Tita Rosa: a one-time
+  // debt paid back in one go. Metrobank is left NOT set up, so
+  // Home shows "Set up your debts" for it.
+  const titaDue = new Date(todayStart.getFullYear(), todayStart.getMonth(), todayStart.getDate() + 40);
+  const debtSetup = {};
+  debtSetup[A.BDO] = { kind: "CARD", statementDay: 3, dueDay: 25, plan: "FIXED", payment: 9500, from: A.BPI, rate: 3, per: "month" };
+  debtSetup[A.CAR] = { kind: "LOAN", dueDay: 8, plan: "FIXED", payment: 14850, from: A.BPI, rate: 7.5, per: "year" };
+  debtSetup[A.TITA] = { kind: "ONE_TIME", dueDate: demoDateText_(titaDue), plan: "FIXED", payment: 0, from: A.BPI };
   const accountName = {};
   accountDefs.forEach(def => { accountName[def.id] = def.name; });
 
@@ -343,7 +363,15 @@ function demoBuildDataset_(today, story) {
     { id: "RB007", name: "Netflix", type: "BILL", budget: "Expense", position: "Subscriptions", amountType: "Fixed", amount: 549, day: 10, account: A.BDO },
     { id: "RB008", name: "Spotify", type: "BILL", budget: "Expense", position: "Subscriptions", amountType: "Fixed", amount: 279, day: 14, account: A.BDO },
     { id: "RB010", name: "Allowance for Mama and Papa", type: "BILL", budget: "Expense", position: "Family Support", amountType: "Fixed", amount: 5000, day: 16, account: A.BPI },
-    { id: "RB009", name: "Groceries", type: "LIFESTYLE", budget: "Expense", position: "Groceries", amountType: "Variable", amount: 12000, day: 20, account: A.BPI }
+    { id: "RB009", name: "Groceries", type: "LIFESTYLE", budget: "Expense", position: "Groceries", amountType: "Variable", amount: 12000, day: 20, account: A.BPI },
+    // The BDO card's own payment bill: the amount comes from each
+    // statement. Its payments are added with the cards below.
+    { id: "RB011", name: "BDO Visa payment", type: "DEBT", budget: "Debt", position: "Credit Card", amountType: "Statement", amount: 9500, day: 25, account: A.BPI, to: A.BDO, manual: true },
+    // Tita Rosa's loan: everything owed, on one date.
+    { id: "RB012", name: "Loan from Tita Rosa payment", type: "DEBT", budget: "Debt", position: "Other Debt", amountType: "Fixed", amount: 15000, day: titaDue.getDate(), account: A.BPI, to: A.TITA, manual: true },
+    // A cash need: held before payday like a bill, less what you
+    // already spent on tolls and parking.
+    { id: "RB013", name: "Tolls and parking cash", type: "CASH_REQUIREMENT", budget: "Expense", position: "Parking & Tolls", amountType: "Fixed", amount: 1500, day: 28, account: A.CASH }
   ];
 
   /* ----- Categories ----- */
@@ -378,7 +406,9 @@ function demoBuildDataset_(today, story) {
     ["Savings", "Investments", "Pag-IBIG MP2", A.BPI],
     ["Savings", "Investments", "COL Index Fund", A.BPI],
     ["Debt", "Debt", "Car Loan", A.BPI],
-    ["Debt", "Debt", "Credit Card", A.BPI]
+    ["Debt", "Debt", "Credit Card", A.BPI],
+    ["Debt", "Debt", "Other Debt", A.BPI],
+    ["Expense", "Debt", "Interest and Fees", A.BPI]
   ];
   const Categories = categoryDefs.map((def, index) => ({
     "Category ID": "CAT_DEMO_" + demoPad_(index + 1),
@@ -453,7 +483,7 @@ function demoBuildDataset_(today, story) {
 
     // Bills on their due days.
     bills.forEach(bill => {
-      if (bill.type === "LIFESTYLE") return;
+      if (bill.type === "LIFESTYLE" || bill.type === "CASH_REQUIREMENT" || bill.manual) return;
       let amount = bill.amount;
       if (bill.id === "RB005") amount = between(2780, 3640);
       add(day(bill.day), amount, bill.name, bill.budget, bill.position, bill.account, bill.to, bill.id);
@@ -478,7 +508,7 @@ function demoBuildDataset_(today, story) {
     // Cards. BDO carries a balance and gets ₱9,500 a month (a
     // debt payment). Metrobank is only for fuel and is cleared in
     // full each month, which is just moving money (a transfer).
-    add(day(25), 9500, "BDO Visa payment", "Debt", "Credit Card", A.BPI, A.BDO);
+    add(day(25), 9500, "BDO Visa payment", "Debt", "Credit Card", A.BPI, A.BDO, "RB011");
     add(day(27), 0, "Metrobank card payment", "Transfer", "", A.BPI, A.METRO);
 
     // E-wallet and cash top-ups.
@@ -574,7 +604,8 @@ function demoBuildDataset_(today, story) {
       : new Date(todayStart.getFullYear(), todayStart.getMonth() + 1, 15);
   let billsBeforePayday = 0;
   bills.forEach(bill => {
-    if (bill.type !== "BILL" && bill.type !== "DEBT") return;
+    if (bill.type !== "BILL" && bill.type !== "DEBT" && bill.type !== "CASH_REQUIREMENT") return;
+    if (bill.id === "RB012") return;
     [0, 1].forEach(offset => {
       const year = todayStart.getFullYear();
       const month = todayStart.getMonth() + offset;
@@ -599,6 +630,7 @@ function demoBuildDataset_(today, story) {
   target[A.INDEX] = 148750.8;
   target[A.BDO] = 18437.6;
   target[A.CAR] = 486300;
+  target[A.TITA] = 15000;
 
   const flow = {};
   accountDefs.forEach(def => { flow[def.id] = 0; });
@@ -635,7 +667,20 @@ function demoBuildDataset_(today, story) {
       "Last Reconciled Balance": "",
       "Protected": def.protected ? true : false,
       "Minimum Balance": def.id === A.BPI ? 2000 : 0,
-      "Icon": def.icon || ""
+      "Icon": def.icon || "",
+      "Debt Kind": debtSetup[def.id] ? debtSetup[def.id].kind : "",
+      "Statement Day": debtSetup[def.id] && debtSetup[def.id].statementDay || "",
+      "Due Day": debtSetup[def.id] && debtSetup[def.id].dueDay || "",
+      "Pay Plan": debtSetup[def.id] ? debtSetup[def.id].plan : "",
+      "Payment Amount": debtSetup[def.id] && debtSetup[def.id].payment || "",
+      "Minimum Percent": "",
+      "Pay From Account ID": debtSetup[def.id] ? debtSetup[def.id].from : "",
+      "Due Date": debtSetup[def.id] && debtSetup[def.id].dueDate || "",
+      "Split Interest": false,
+      "Last Statement Date": "",
+      "Last Statement Amount": "",
+      "Interest Rate": debtSetup[def.id] && debtSetup[def.id].rate || "",
+      "Rate Per": debtSetup[def.id] && debtSetup[def.id].per || ""
     };
   });
 
@@ -666,7 +711,9 @@ function demoBuildDataset_(today, story) {
     "Account ID": bill.account,
     "Transfer To Account": accountName[bill.to] || "",
     "Transfer To Account ID": bill.to || "",
-    "Active": true
+    "Active": true,
+    "Billed Amount": "",
+    "Billed Due Date": ""
   }));
 
   /* ----- Goals ----- */
@@ -702,6 +749,19 @@ function demoBuildDataset_(today, story) {
       "Goal Mode": "VIRTUAL",
       "Protection Role": "OPTIONAL",
       "Goal Account ID": "",
+      "Status": "ACTIVE"
+    },
+    {
+      // A payoff goal: paid by the Car Loan bill, so no monthly
+      // contribution of its own.
+      "Goal ID": "GOAL_DEMO_VIOS",
+      "Goal": "Pay off the Vios",
+      "Target": 650000,
+      "Current": 0,
+      "Monthly Contribution": 0,
+      "Goal Mode": "PROTECTED",
+      "Protection Role": "OPTIONAL",
+      "Goal Account ID": A.CAR,
       "Status": "ACTIVE"
     },
     {

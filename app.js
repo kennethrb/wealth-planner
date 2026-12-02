@@ -326,6 +326,7 @@ function replayAccountBalances(transactions, onEach) {
 }
 
 function recalculateAccountBalances() {
+    if (typeof clearEngineMemo === "function") clearEngineMemo();
 
     const balances =
         replayAccountBalances(appData.transactions);
@@ -389,6 +390,7 @@ function writeSavedAppData(text) {
 }
 
 function applyAppData(result) {
+    if (typeof clearEngineMemo === "function") clearEngineMemo();
     appData.accounts = result.accounts || [];
     appData.categories = result.categories || [];
     appData.goals = result.goals || [];
@@ -744,6 +746,16 @@ async function changeViewPeriod() {
 }
 
 async function refreshUI() {
+    // Each engine runs once for this redraw (debts.js, fix 7).
+    if (typeof startEngineMemo === "function") startEngineMemo();
+    try {
+        await drawAllScreens();
+    } finally {
+        if (typeof endEngineMemo === "function") endEngineMemo();
+    }
+}
+
+async function drawAllScreens() {
     loadViewYearDropdown();
     
     loadCategoryDropdown();
@@ -796,6 +808,7 @@ async function refreshUI() {
     if (typeof renderBalanceCheckCard === "function") renderBalanceCheckCard();
     if (typeof renderPaydayRitualCard === "function") renderPaydayRitualCard();
     if (typeof renderBillWatchCard === "function") renderBillWatchCard();
+    if (typeof renderDebtSetupCard === "function") renderDebtSetupCard();
     if (typeof renderHomeSummary === "function") renderHomeSummary();
     if (typeof renderPlanReviewCard === "function") renderPlanReviewCard();
     if (typeof renderActivitySummary === "function") renderActivitySummary();

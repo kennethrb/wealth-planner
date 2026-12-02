@@ -29,7 +29,21 @@ function toAppData(rows) {
             protected: String(r["Protected"]).toLowerCase() === "true",
             minimumBalance: Number(r["Minimum Balance"] || 0),
             icon: r["Icon"] !== undefined ? String(r["Icon"] || "") : null,
-            reconciled: false
+            reconciled: false,
+            // Same fields as Code.gs getAccounts.
+            debtKind: String(r["Debt Kind"] || "").toUpperCase(),
+            statementDay: Number(r["Statement Day"] || 0),
+            debtDueDay: Number(r["Due Day"] || 0),
+            payPlan: String(r["Pay Plan"] || "").toUpperCase(),
+            paymentAmount: Number(r["Payment Amount"] || 0),
+            minimumPercent: Number(r["Minimum Percent"] || 0),
+            payFromAccountId: String(r["Pay From Account ID"] || ""),
+            debtDueDate: String(r["Due Date"] || ""),
+            splitInterest: String(r["Split Interest"]).toLowerCase() === "true",
+            lastStatementDate: String(r["Last Statement Date"] || ""),
+            lastStatementAmount: r["Last Statement Amount"] === "" || r["Last Statement Amount"] === undefined ? null : Number(r["Last Statement Amount"]),
+            interestRate: r["Interest Rate"] === "" || r["Interest Rate"] === undefined ? null : Number(r["Interest Rate"]),
+            ratePer: String(r["Rate Per"] || "")
         })),
         categories: rows.Categories.map(r => ({
             categoryId: r["Category ID"],
@@ -65,7 +79,9 @@ function toAppData(rows) {
             accountId: r["Account ID"],
             transferToAccount: r["Transfer To Account"],
             transferToAccountId: r["Transfer To Account ID"],
-            active: r["Active"]
+            active: r["Active"],
+            billedAmount: r["Billed Amount"] === "" || r["Billed Amount"] === undefined ? null : Number(r["Billed Amount"]),
+            billedDueDate: String(r["Billed Due Date"] || "")
         })),
         transactions: rows.Transactions.map((r, i) => ({
             rowNumber: i + 2,

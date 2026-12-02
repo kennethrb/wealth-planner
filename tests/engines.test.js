@@ -133,11 +133,13 @@ test("bills due before payday: a bill paid this cycle drops off", async () => {
 test("safe to spend = cash - bills due before payday - safety buffer", async () => {
     const sb = await open("idleCash");
     const s = sb.get("getSafeToSpend()");
-    assert.equal(s.availableCash, 1050000);
+    // 600,000 checking + 50,000 of November net income; the
+    // 400,000 savings is a protected reserve, not everyday cash.
+    assert.equal(s.availableCash, 650000);
     assert.equal(s.protectedBills, 43000);
     // 20% of the 43,000 of monthly bills and debt.
     assert.equal(s.protectedBuffer, 8600);
-    assert.equal(s.safeToSpend, 998400);
+    assert.equal(s.safeToSpend, 598400);
 });
 
 test("goal progress follows the linked account balance", async () => {
@@ -198,8 +200,8 @@ test("protected goal money held in everyday cash is still reserved", async () =>
     const data = SCENARIOS.idleCash();
     data.goals = [goal("GOAL_EF", "Rainy Day", 100000, 100000, { protectionRole: "EMERGENCY" })];
     const sb = await open(data);
-    // 998,400 safe to spend minus the 100,000 set aside.
-    assert.equal(sb.get("getSafeToSpend().safeToSpend"), 898400);
+    // 598,400 safe to spend minus the 100,000 set aside.
+    assert.equal(sb.get("getSafeToSpend().safeToSpend"), 498400);
 });
 
 test("emergency reserve: one 6-month rule shared by every engine", async () => {
@@ -213,17 +215,42 @@ test("emergency reserve: one 6-month rule shared by every engine", async () => {
     assert.doesNotMatch(text(sb, "monthlyWealthActionPlan"), /Increase Emergency Fund Reserves/);
 });
 
-test("emergency reserve: a protected emergency account counts toward the target", async () => {
-    // 200,000 everyday cash + 300,000 protected emergency fund
-    // against a 318,000 target: met. Spare is 200,000 minus the
-    // 43,000 of bills due before payday minus the 18,000 of the
-    // reserve that the protected account doesn't cover (larger
-    // than the 8,600 safety buffer): 139,000.
+test("emergency reserve: the Emergency goal's target is the target", async () => {
+    // The Emergency Fund goal says 300,000 and its protected
+    // account holds 300,000: met. The 6-month figure (318,000)
+    // is only a suggestion now. Spare is 200,000 minus the 43,000
+    // of bills due before payday minus the 8,600 buffer: 148,400.
     const sb = await open("protectedEmergencyAccount");
     const position = sb.get("getCapitalPosition()");
-    assert.equal(position.bufferTarget, 318000);
+    assert.equal(position.bufferTarget, 300000);
+    assert.equal(position.targetFromGoal, true);
+    assert.equal(position.suggestedTarget, 318000);
     assert.equal(position.bufferShortfall, 0);
-    assert.equal(position.excessCash, 139000);
+    assert.equal(position.excessCash, 148400);
+});
+
+test("emergency reserve: everyday cash never counts as saved", async () => {
+    // 1,050,000 in checking and savings that are NOT kept apart,
+    // no Emergency goal: the 6-month suggestion (318,000) is
+    // still to save, because spending money isn't a reserve.
+    const data = SCENARIOS.idleCash();
+    data.accounts.find(a => a.accountId === "ACC_SAV").protected = false;
+    const sb = await open(data);
+    const position = sb.get("getCapitalPosition()");
+    assert.equal(position.targetFromGoal, false);
+    assert.equal(position.bufferTarget, 318000);
+    assert.equal(position.reserveTotal, 0);
+    assert.equal(position.bufferShortfall, 318000);
+    assert.equal(position.reserveStillNeeded, 318000);
+});
+
+test("emergency reserve: goal contributions are not costs", async () => {
+    // A 5,000 a month goal used to raise the 6-month target by
+    // 30,000. Saving is not a cost, so it doesn't any more.
+    const data = SCENARIOS.idleCash();
+    data.goals = [goal("GOAL_CAR", "New Car", 900000, 0, { goalMode: "PROTECTED", goalAccountId: "ACC_SAV", monthlyContribution: 5000 })];
+    const sb = await open(data);
+    assert.equal(sb.get("getCapitalPosition().bufferTarget"), 318000);
 });
 
 test("no debt: never suggests paying down debt", async () => {
@@ -250,14 +277,17 @@ test("3-year benefit is investment growth, not the money moved", async () => {
 
 test("purchase check: safe, stretch and risk are all reachable", async () => {
     const sb = await open("idleCash");
-    // Safe to spend 998,400; bills due before payday 43,000;
-    // cash 1,050,000.
+    // Safe to spend 598,400; bills due before payday 43,000;
+    // everyday cash 650,000.
     await sb.run("loadPurchaseEvaluator(100000)");
     assert.equal(sb.get("qaPurchase.purchaseState"), "PURCHASE_SAFE");
-    await sb.run("loadPurchaseEvaluator(1000000)");
+    assert.equal(sb.get("qaPurchase.verdict"), "YES");
+    await sb.run("loadPurchaseEvaluator(600000)");
     assert.equal(sb.get("qaPurchase.purchaseState"), "PURCHASE_STRETCH");
-    await sb.run("loadPurchaseEvaluator(1020000)");
+    assert.equal(sb.get("qaPurchase.verdict"), "TIGHT");
+    await sb.run("loadPurchaseEvaluator(620000)");
     assert.equal(sb.get("qaPurchase.purchaseState"), "PURCHASE_RISK");
+    assert.equal(sb.get("qaPurchase.verdict"), "NO");
 });
 
 test("purchase check: a what-if amount is not saved as real advice", async () => {

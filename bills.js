@@ -622,6 +622,7 @@ function loadRecurringBills() {
                             </div>
 
                             ${typeof renderBillWatchTag === "function" ? renderBillWatchTag(bill) : ""}
+                            ${typeof renderDebtBillTag === "function" ? renderDebtBillTag(bill) : ""}
 
                         </div>
 
@@ -835,6 +836,14 @@ function isBillPaidThisCycle(bill) {
 
     const cycle = getCurrentPayCycle();
 
+    // A bill paying a set-up debt is paid once what is due on the
+    // debt is covered: payments TO the card or loan count, even
+    // when they weren't linked to the bill (debts.js).
+    if (typeof getLinkedDebtDue === "function") {
+        const due = getLinkedDebtDue(bill, cycle);
+        if (due) return due.left <= 0;
+    }
+
     return (appData.transactions || [])
         .some(tx => {
 
@@ -1002,6 +1011,9 @@ function loadBillExecutionQueue() {
 // last month), which you change to the amount on the bill.
 function isChangingBill(bill) {
     if (!bill) return false;
+    // A card statement or a loan payment comes from the debt, and
+    // can be paid in part: always an amount box.
+    if (typeof getDebtForBill === "function" && getDebtForBill(bill)) return true;
     if (String(bill.amountType || "").toLowerCase() === "variable") return true;
     const info = typeof getBillWatchInfo === "function" ? getBillWatchInfo(bill) : null;
     return !!info && info.kind === "changes";
@@ -1009,6 +1021,10 @@ function isChangingBill(bill) {
 
 // The amount a bill is expected to be when you record it.
 function getBillRecordAmount(bill) {
+    if (typeof getLinkedDebtDue === "function") {
+        const due = getLinkedDebtDue(bill);
+        if (due) return Number(due.left || due.amountDue || 0);
+    }
     if (isChangingBill(bill) && typeof getProtectedBillAmount === "function") {
         return Number(getProtectedBillAmount(bill)) || Number(bill.defaultAmount || 0);
     }
@@ -1065,7 +1081,11 @@ async function generateSelectedBills() {
             await apiSave("generateSingleBill", {
                 billId,
                 mode: appMode,
-                ...getBillPaidAmountParams(billId)
+                ...getBillPaidAmountParams(billId),
+                // A split loan payment: the interest part (debts.js).
+                ...(typeof getDebtBillSaveParams === "function"
+                    ? getDebtBillSaveParams(billId, getBillPaidAmountParams(billId).amount)
+                    : {})
             });
             done += 1;
         }

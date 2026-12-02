@@ -6,8 +6,13 @@ function getCommitmentSummary() {
     const activeBills = (appData.recurringBills || []).filter(bill => bill.active !== false);
     const protectedBills = activeBills.filter(bill => bill.commitmentType === "BILL").reduce(
         (sum, bill) => sum + Number(bill.defaultAmount || 0), 0);
+    // A set-up debt counts at what a month of it really costs
+    // (a card's statement by plan, a loan's payment); a one-time
+    // debt is not monthly and adds nothing (debts.js).
     const protectedDebt = activeBills.filter(bill => bill.commitmentType === "DEBT").reduce(
-        (sum, bill) => sum + Number(bill.defaultAmount || 0), 0);
+        (sum, bill) => sum + (typeof getDebtMonthlyAmount === "function"
+            ? Number(getDebtMonthlyAmount(bill) || 0)
+            : Number(bill.defaultAmount || 0)), 0);
     const cashRequirements = activeBills.filter(bill => bill.commitmentType === "CASH_REQUIREMENT").reduce(
         (sum, bill) => sum + Number(bill.defaultAmount || 0), 0);
     const lifestyleCommitments = activeBills.filter(bill => bill.commitmentType === "LIFESTYLE").reduce(
@@ -27,11 +32,18 @@ function getCommitmentSummary() {
     
         return (
             current < target &&
-            goalMode === "PROTECTED"
+            goalMode === "PROTECTED" &&
+            // A payoff goal is paid by its debt's bill, which is
+            // already counted above.
+            !(typeof isPaidByDebtBill === "function" && isPaidByDebtBill(goal))
         );
     }).reduce(
         (sum, goal) => sum + Number(goal.monthlyContribution || 0), 0);
-    const totalCommitments = protectedBills + protectedDebt + cashRequirements + lifestyleCommitments + goalFunding;
+    // What a month of living costs: bills, debts, cash needs and
+    // lifestyle. Goal contributions are savings, not costs, so the
+    // emergency reserve leaves them out (fix 6).
+    const monthlyCosts = protectedBills + protectedDebt + cashRequirements + lifestyleCommitments;
+    const totalCommitments = monthlyCosts + goalFunding;
     const availableCash = getTotalLiquidAssets(appData.accounts || []);
     const availableCapital = Math.max(0, availableCash - protectedBills - protectedDebt - goalFunding);
     return {
@@ -40,6 +52,7 @@ function getCommitmentSummary() {
         cashRequirements,
         lifestyleCommitments,
         goalFunding,
+        monthlyCosts,
         totalCommitments,
         availableCash,
         availableCapital
@@ -84,7 +97,10 @@ function getWealthFlowSummary() {
                 goalMode === "PROTECTED"
             );
         }).reduce((sum, goal) => sum + Number(goal.monthlyContribution || 0), 0);
-    const monthlySurplus = income - expense - debt - goalFunding;
+    // One formula everywhere (fix 4): what you kept after spending
+    // and debt payments. Money moved to goals is still yours, so it
+    // is part of the surplus, not taken from it.
+    const monthlySurplus = income - expense - debt;
     return {
         income,
         expense,
@@ -92,6 +108,113 @@ function getWealthFlowSummary() {
         goalFunding,
         monthlySurplus
     };
+}
+
+// Income, spending and debt payments for one calendar month.
+function getMonthFlow(year, monthIndex) {
+    let income = 0;
+    let expense = 0;
+    let debt = 0;
+    (appData.transactions || []).forEach(tx => {
+        const date = new Date(tx.Date || tx.date);
+        if (date.getFullYear() !== year || date.getMonth() !== monthIndex) return;
+        const amount = Number(tx.Amount || tx.amount || 0);
+        const type = String(tx["Budget Type"] || tx.budgetType || "");
+        if (type === "Income") income += amount;
+        if (type === "Expense") expense += amount;
+        if (type === "Debt") debt += amount;
+    });
+    return { income, expense, debt };
+}
+
+// A steady month for the health check (fix 4). Early in a month
+// only part of it has happened (often no salary yet), which made
+// the savings rate swing. So the health check reads the average
+// of the last 3 full months that had income, or the last full
+// month, and only falls back to this month when there is no
+// earlier month at all.
+function getSteadyFlowSummary() {
+    const today = new Date();
+    const months = [];
+    for (let back = 1; back <= 3; back++) {
+        const date = new Date(today.getFullYear(), today.getMonth() - back, 1);
+        const flow = getMonthFlow(date.getFullYear(), date.getMonth());
+        if (flow.income > 0) months.push({ ...flow, date });
+    }
+    if (!months.length) {
+        return { ...getWealthFlowSummary(), basis: "THIS_MONTH", months: 0 };
+    }
+    const avg = key => roundMoney(months.reduce((s, m) => s + m[key], 0) / months.length);
+    const income = avg("income");
+    const expense = avg("expense");
+    const debt = avg("debt");
+    return {
+        income,
+        expense,
+        debt,
+        goalFunding: 0,
+        monthlySurplus: roundMoney(income - expense - debt),
+        basis: months.length > 1 ? "AVERAGE" : "LAST_MONTH",
+        months: months.length
+    };
+}
+
+// What you owe now, and what you paid on debts this calendar
+// month: the health check shows both, so "debt" isn't only the
+// payments (fix 4).
+function getDebtPicture() {
+    const today = new Date();
+    return {
+        owed: roundMoney(typeof getTotalDebt === "function" ? getTotalDebt() : 0),
+        paidThisMonth: roundMoney(getMonthFlow(today.getFullYear(), today.getMonth()).debt)
+    };
+}
+
+// Active Emergency goals (the reserve you are building).
+function getEmergencyGoals() {
+    return (appData.goals || []).filter(goal =>
+        String(goal.protectionRole || "").toUpperCase() === "EMERGENCY" &&
+        getGoalLifecycleState(goal) !== "ARCHIVED" &&
+        Number(goal.target || 0) > 0
+    );
+}
+
+// The emergency target (fix 6): your Emergency goal's target when
+// you have one; otherwise months of costs, as a suggestion.
+function getEmergencyTarget(monthlyCosts = getCommitmentSummary().monthlyCosts) {
+    const goals = getEmergencyGoals();
+    const suggested = roundMoney(monthlyCosts * CONFIG.protection.emergencyFundMonths);
+    if (goals.length) {
+        return {
+            fromGoal: true,
+            goals,
+            target: roundMoney(goals.reduce((s, g) => s + Number(g.target || 0), 0)),
+            saved: roundMoney(goals.reduce((s, g) => s + Math.max(0, getGoalCurrent(g)), 0)),
+            suggested
+        };
+    }
+    return { fromGoal: false, goals: [], target: suggested, saved: 0, suggested };
+}
+
+// Protected reserve accounts that no Emergency goal is linked to
+// (their money counts toward the reserve on its own).
+function getUnlinkedReserve(emergencyGoals = []) {
+    const linked = new Set(emergencyGoals
+        .map(g => (getGoalLinkedAccount(g) || {}).accountId)
+        .filter(Boolean));
+    return (appData.accounts || [])
+        .filter(account =>
+            account.netWorthType === "Asset" &&
+            isLiquidAccount(account) &&
+            account.protected &&
+            !linked.has(account.accountId) &&
+            (typeof countsTowardReserve !== "function" || countsTowardReserve(account))
+        )
+        .reduce((sum, account) => sum + Math.max(
+            0,
+            Number(account.currentBalance ?? account.balance ?? 0) -
+            Number(account.minimumBalance ?? 0)
+        ), 0);
 }
 
 //Create Capital Position Engine
@@ -108,12 +231,19 @@ function getCapitalPosition() {
     const commitments =
         getCommitmentSummary();
 
+    // A month of costs (bills, debts, cash needs, lifestyle).
+    // Goal contributions are left out: they are savings.
     const monthlyObligations =
-        commitments.totalCommitments;
+        commitments.monthlyCosts;
 
+    const emergency =
+        getEmergencyTarget(monthlyObligations);
+
+    // The emergency target is your Emergency Fund goal's target.
+    // With no such goal, the 6-month figure is used, and shown
+    // only as a suggestion (fix 6).
     const bufferTarget =
-        monthlyObligations *
-        CONFIG.protection.emergencyFundMonths;
+        emergency.target;
 
     // Money in protected cash accounts (an emergency fund kept
     // apart) can't be spent or invested, but it does count toward
@@ -137,13 +267,19 @@ function getCapitalPosition() {
                 0
             );
 
+    // What is saved toward it: the Emergency goals' money (wherever
+    // it sits) plus protected reserve accounts no Emergency goal
+    // already counts. Everyday cash is spending money, so it never
+    // counts as saved.
     const reserveTotal =
-        protection.totalCash + protectedReserve;
+        roundMoney(emergency.saved + getUnlinkedReserve(emergency.goals));
 
     const bufferShortfall =
-        Math.max(
-            0,
-            bufferTarget - reserveTotal
+        roundMoney(
+            Math.max(
+                0,
+                bufferTarget - reserveTotal
+            )
         );
 
     // Spare cash: the ONE figure every card uses for money that
@@ -166,24 +302,17 @@ function getCapitalPosition() {
     const protectedGoalMoney =
         protection.strategicProtection;
 
-    const emergencyGoalMoneyInCash =
-        (appData.goals || [])
-            .filter(goal =>
-                String(goal.protectionRole || "").toUpperCase() === "EMERGENCY" &&
-                getGoalLifecycleState(goal) !== "ARCHIVED" &&
-                isGoalMoneyInAvailableCash(goal)
-            )
-            .reduce((sum, goal) => sum + getGoalCurrent(goal), 0);
-
+    // The same gap the reserve card shows (one figure).
     const reserveStillNeeded =
-        Math.max(
-            0,
-            bufferTarget - protectedReserve - emergencyGoalMoneyInCash
-        );
+        bufferShortfall;
+
+    const nextPayShortfall =
+        protection.nextPayShortfall || 0;
 
     const heldBack =
         billsBeforePayday +
         protectedGoalMoney +
+        nextPayShortfall +
         Math.max(safetyBuffer, reserveStillNeeded);
 
     const excessCash =
@@ -200,6 +329,12 @@ function getCapitalPosition() {
 
         bufferTarget,
 
+        targetFromGoal:
+            emergency.fromGoal,
+
+        suggestedTarget:
+            emergency.suggested,
+
         protectedReserve,
 
         reserveTotal,
@@ -211,6 +346,8 @@ function getCapitalPosition() {
         safetyBuffer,
 
         protectedGoalMoney,
+
+        nextPayShortfall,
 
         reserveStillNeeded,
 
@@ -231,8 +368,10 @@ function getOpportunityCapital() {
     const commitments =
         getCommitmentSummary();
     
+    // Months of costs that cash covers. Goal savings are not
+    // costs (fix 6), so they are left out here too.
     const protectedRecurringBills =
-        commitments.totalCommitments;
+        commitments.monthlyCosts;
     const remainingBills = getOutstandingCycleBills().reduce(
         (sum, bill) => sum + Number(bill.defaultAmount || 0), 0);
     // Months of commitments that cash covers. With no
@@ -1770,6 +1909,13 @@ function getCurrentPayCycle() {
  */
 // The date a bill falls due inside the current pay cycle.
 function getCycleDueDate(bill, cycle = getCurrentPayCycle()) {
+    // A bill that pays a set-up debt is due when the debt says:
+    // a card on its statement's due date, a one-time debt on its
+    // date (debts.js).
+    if (bill && bill.billId && typeof getLinkedDebtDue === "function") {
+        const due = getLinkedDebtDue(bill, cycle);
+        if (due && due.dueDate) return new Date(due.dueDate);
+    }
     const dueDay = Number(bill.dueDay);
     return dueDay >= cycle.cycleStart.getDate()
         ? new Date(cycle.cycleStart.getFullYear(), cycle.cycleStart.getMonth(), dueDay)
@@ -1791,14 +1937,23 @@ function getCycleBills() {
                 bill.commitmentType === "BILL" ||
                 bill.commitmentType === "DEBT"
         )
-        .filter(bill => {
-            const dueDate = getCycleDueDate(bill, cycle);
-            return (
-                dueDate >= cycle.cycleStart &&
-                dueDate <= cycle.cycleEnd
-            );
-        });
+        .filter(bill => isBillDueInCycle(bill, cycle));
 
+}
+
+// True when a bill falls due in a pay cycle. A set-up debt counts
+// when something is due on it in the cycle, or an earlier amount
+// is still unpaid (debts.js).
+function isBillDueInCycle(bill, cycle = getCurrentPayCycle()) {
+    if (typeof getLinkedDebtDue === "function") {
+        const due = getLinkedDebtDue(bill, cycle);
+        if (due) return !!due.inCycle;
+    }
+    const dueDate = getCycleDueDate(bill, cycle);
+    return (
+        dueDate >= cycle.cycleStart &&
+        dueDate <= cycle.cycleEnd
+    );
 }
 
 function getOutstandingCycleBills() {
@@ -1837,6 +1992,11 @@ function getSafeToSpend() {
 
     const strategicProtection =
         protection.tier3.requiredAmount;
+
+    // What your next pay can't cover of the bills due right after
+    // payday (fix 3).
+    const nextPayShortfall =
+        protection.nextPayShortfall || 0;
     
     const safeToSpend =
         Math.round(
@@ -1845,7 +2005,8 @@ function getSafeToSpend() {
                 availableCash -
                 protectedBills -
                 protectedBuffer -
-                strategicProtection
+                strategicProtection -
+                nextPayShortfall
             ) * 100
         ) / 100;
 
@@ -1853,7 +2014,69 @@ function getSafeToSpend() {
         availableCash,
         protectedBills,
         protectedBuffer,
+        strategicProtection,
+        nextPayShortfall,
         safeToSpend
+    };
+}
+
+// "Can I buy this?" (fix 1): ONE answer used by Ask, the
+// purchase check and Home. It reads Safe to Spend, the same
+// number on the Home card:
+//   YES            fits in Safe to Spend with room to spare.
+//   WAIT_FOR_BILL  fits, but a bill that changes (Meralco) hasn't
+//                  arrived yet and could eat the room left. Tap
+//                  "Bill arrived" when it comes, then check again.
+//   TIGHT          goes past Safe to Spend: bills before payday
+//                  are still covered, but the small buffer or
+//                  protected goal money gets used.
+//   NO             would leave too little for bills before payday.
+// The emergency reserve is advice, never a blocker: when the
+// price is more than spare cash, the answer says how much the
+// reserve still needs.
+function evaluatePurchase(amount) {
+    const price = Math.max(0, Number(amount || 0));
+    const status = getUnifiedProtectionStatus(appData.accounts, appData.recurringBills, appData.goals, []);
+    const safe = getSafeToSpend().safeToSpend;
+    const cash = Number(status.totalCash || 0);
+    const billsHeld = Number(status.tier1.requiredAmount || 0);
+    const estimateBills = getOutstandingCycleBills()
+        .filter(bill => typeof isEstimateBill === "function" && isEstimateBill(bill))
+        .map(bill => {
+            const held = typeof getProtectedBillAmount === "function"
+                ? getProtectedBillAmount(bill)
+                : Number(bill.defaultAmount || 0);
+            return { billId: bill.billId, name: bill.billName, amount: held };
+        });
+    // How much an estimate could still move: a fifth of what it
+    // holds (bills that change rarely jump more than that).
+    const margin = roundMoney(estimateBills.reduce((sum, b) => sum + b.amount * 0.2, 0));
+    const leftAfter = roundMoney(safe - price);
+    let verdict = "YES";
+    if (price > 0 && cash - price < billsHeld) {
+        verdict = "NO";
+    } else if (price > safe) {
+        verdict = "TIGHT";
+    } else if (estimateBills.length && leftAfter < margin) {
+        verdict = "WAIT_FOR_BILL";
+    }
+    const position = getCapitalPosition();
+    const spare = position.excessCash;
+    const reserveGap = Math.max(0, Number(position.bufferShortfall || 0));
+    return {
+        verdict,
+        amount: price,
+        safeToSpend: safe,
+        leftAfter,
+        cash,
+        billsHeld,
+        shortBy: roundMoney(Math.max(0, price - safe)),
+        estimateBills,
+        margin,
+        spare,
+        // The price dips into money your reserve still needs.
+        usesReserveMoney: verdict !== "NO" && reserveGap > 0 && price > spare,
+        reserveGap
     };
 }
 
@@ -2810,6 +3033,13 @@ async function loadNetWorthVelocity() {
 }
 
 
+// Plain words for what the health check is based on.
+function describeHealthBasis(flow) {
+    if (flow.basis === "AVERAGE") return `Based on your last ${flow.months} full months (average).`;
+    if (flow.basis === "LAST_MONTH") return "Based on your last full month.";
+    return "Based on this month so far (no full month recorded yet).";
+}
+
 /*---ADVISOR---*/
 async function loadFinancialHealthAdvisor() {
 
@@ -2818,8 +3048,13 @@ async function loadFinancialHealthAdvisor() {
             "financialHealthAdvisor"
         );
 
+    // A steady month (last full month or a 3-month average), not
+    // a half-finished one (fix 4).
     const flow =
-        getWealthFlowSummary();
+        getSteadyFlowSummary();
+
+    const debtPicture =
+        getDebtPicture();
 
     const income =
         flow.income;
@@ -2924,6 +3159,12 @@ async function loadFinancialHealthAdvisor() {
         monthlySurplus,
         savingsGapAmount,
         wealthImpact,
+
+        // What the numbers are based on, and the debt picture.
+        basis: flow.basis,
+        basisMonths: flow.months,
+        debtOwed: debtPicture.owed,
+        debtPaidThisMonth: debtPicture.paidThisMonth,
 
         evidence
 
@@ -3038,6 +3279,8 @@ async function loadFinancialHealthAdvisor() {
             <h2>
                 ${icon("target")} Financial Health Evidence
             </h2>
+
+            <p class="health-basis">${describeHealthBasis(flow)} Debt: ${formatCurrencyWhole(debtPicture.owed)} owed, ${formatCurrencyWhole(debtPicture.paidThisMonth)} paid this month.</p>
 
             <div class="advisor-action priority">
 
@@ -3651,6 +3894,31 @@ async function loadPurchaseEvaluator(testAmount = null) {
     const coversBillsDue =
         cashAfterPurchase >= billsDueBeforePayday;
 
+    // The one purchase answer (evaluatePurchase), mapped to the
+    // card's states: YES → SAFE, TIGHT or WAIT_FOR_BILL → STRETCH,
+    // NO → RISK.
+    const purchaseCheck =
+        evaluatePurchase(purchaseAmount);
+
+    if (
+        purchaseCheck.verdict === "WAIT_FOR_BILL"
+    ) {
+
+        purchaseState =
+            "PURCHASE_STRETCH";
+
+        confidence = purchaseConfidence.PURCHASE_STRETCH;
+
+        evidence.push({
+            type: "ESTIMATE_BILL_PENDING",
+            severity: "MEDIUM",
+            confidence: CONFIG.advisor.evidenceConfidence.SAFE_SPEND_EXCEEDED,
+            message:
+                "A bill that changes hasn't arrived yet; wait for it before buying."
+        });
+
+    }
+
     if (
         purchaseAmount >
         safeSpend.safeToSpend
@@ -3734,6 +4002,11 @@ async function loadPurchaseEvaluator(testAmount = null) {
             ),
 
         purchaseState,
+
+        verdict:
+            purchaseCheck.verdict,
+
+        purchaseCheck,
 
         confidence,
 

@@ -214,13 +214,43 @@ function getBillWatchInfo(bill) {
 // What Safe to Spend sets aside for a bill (protectionEngine.js).
 function getProtectedBillAmount(bill) {
     if (!bill) return 0;
+    // A set-up debt holds what is left to pay on it (debts.js).
+    if (typeof getLinkedDebtDue === "function") {
+        const due = getLinkedDebtDue(bill);
+        if (due) return due.left;
+    }
+    // The bill arrived: hold its real amount for that due date.
+    const billed = getBilledAmount(bill);
+    if (billed !== null) return billed;
     const info = getBillWatchInfo(bill);
     return info ? info.protect : Number(bill.defaultAmount || 0);
+}
+
+// The amount typed with "Bill arrived" for the due date in this
+// pay cycle, or null (fix 5).
+function getBilledAmount(bill, cycle) {
+    if (!bill || bill.billedAmount === null || bill.billedAmount === undefined || bill.billedAmount === "") return null;
+    const amount = Number(bill.billedAmount);
+    if (!Number.isFinite(amount) || amount < 0) return null;
+    const billedDue = String(bill.billedDueDate || "").slice(0, 10);
+    if (!billedDue || typeof getCycleDueDate !== "function") return null;
+    const due = getCycleDueDate(bill, cycle || getCurrentPayCycle());
+    return typeof debtYmd === "function" && debtYmd(due) === billedDue ? amount : null;
+}
+
+// An unpaid bill that changes each month, due before payday, with
+// no real amount yet: Safe to Spend is holding an estimate.
+function isEstimateBill(bill) {
+    if (!bill || getBilledAmount(bill) !== null) return false;
+    if (typeof getDebtForBill === "function" && getDebtForBill(bill)) return false;
+    return String(bill.amountType || "").toLowerCase() === "variable";
 }
 
 function getBillWatchAlerts() {
     return (appData.recurringBills || [])
         .filter(bill => bill.active !== false)
+        // Card and loan payments follow the debt, not a pattern.
+        .filter(bill => !(typeof getDebtForBill === "function" && getDebtForBill(bill)))
         .map(getBillWatchInfo)
         .filter(info => info && info.alert)
         .sort((a, b) => Math.abs(b.alert.to - b.alert.from) - Math.abs(a.alert.to - a.alert.from));
@@ -401,6 +431,15 @@ function renderBillWatchPlanBlock() {
 // Plan bill card: the protected amount, with what you typed
 // crossed out when Bill watch protects more.
 function renderBillWatchAmount(bill) {
+    // A set-up debt shows what its debt says (a statement, a
+    // loan payment); a bill that arrived shows its real amount.
+    if (typeof getDebtForBill === "function" && getDebtForBill(bill)) {
+        const due = getLinkedDebtDue(bill);
+        const amount = due && due.inCycle ? due.amountDue : getDebtMonthlyAmount(bill);
+        return formatCurrencyWhole(amount);
+    }
+    const billed = getBilledAmount(bill);
+    if (billed !== null) return formatCurrencyWhole(billed);
     const info = getBillWatchInfo(bill);
     if (!info || !info.smart) return formatCurrency(bill.defaultAmount);
     return `<s class="bw-typed">${formatCurrencyWhole(info.typed)}</s> ${formatCurrencyWhole(info.protect)}`;
@@ -624,18 +663,44 @@ function refreshBillWatchViews() {
 function getSafeToSpendBreakdown() {
     const status = getUnifiedProtectionStatus(appData.accounts, appData.recurringBills, appData.goals, []);
     const bills = getOutstandingCycleBills().map(bill => {
+        const debt = typeof getLinkedDebtDue === "function" ? getLinkedDebtDue(bill) : null;
+        if (debt) {
+            return { name: bill.billName, amount: debt.left, extra: 0, choice: null, debt, estimate: !!debt.estimate };
+        }
         const info = getBillWatchInfo(bill);
-        return { name: bill.billName, amount: info.protect, extra: info.extra, choice: info.choice };
+        const billed = getBilledAmount(bill);
+        return {
+            name: bill.billName,
+            amount: billed !== null ? billed : info.protect,
+            extra: billed !== null ? 0 : info.extra,
+            choice: info.choice,
+            billed: billed !== null,
+            estimate: isEstimateBill(bill)
+        };
     }).sort((a, b) => b.amount - a.amount);
     const safe = getSafeToSpend();
+    // Card statements due after payday: shown, not held today
+    // (the next-payday check covers them).
+    const cardsLater = (typeof getLiabilityAccounts === "function" ? getLiabilityAccounts() : [])
+        .filter(a => isDebtSetUp(a) && getDebtKind(a) === DEBT_KIND.CARD)
+        .map(a => {
+            const after = getCardStatements(a, 0, 2).find(st => st.dueDate > getCurrentPayCycle().cycleEnd && st.left > 0);
+            return after ? { name: a.accountName, statement: after } : null;
+        })
+        .filter(Boolean);
     return {
         cash: Number(status.totalCash || 0),
         bills,
         billsTotal: Number(status.tier1.totalDue || 0),
         coveredBySetAside: Number(status.tier1.coveredBySetAside || 0),
-        billsHeld: Number(status.tier1.requiredAmount || 0),
+        billsHeld: Math.max(0, Number(status.tier1.requiredAmount || 0) - Number(status.tier1.cashNeedsHeld || 0)),
+        cashNeeds: typeof getCycleCashNeeds === "function" ? getCycleCashNeeds(getCurrentPayCycle(), { includeOff: true }) : [],
+        cashNeedsHeld: Number(status.tier1.cashNeedsHeld || 0),
         buffer: Number(status.tier2.requiredAmount || 0),
         goals: Number(status.tier3.requiredAmount || 0),
+        nextPay: status.nextPayday || null,
+        nextPayShortfall: Number(status.nextPayShortfall || 0),
+        cardsLater,
         extra: bills.reduce((s, b) => s + b.extra, 0),
         safe: Number(safe.safeToSpend || 0)
     };
@@ -644,18 +709,34 @@ function getSafeToSpendBreakdown() {
 function openSafeToSpendBreakdown() {
     const b = getSafeToSpendBreakdown();
     const minus = n => `−${formatCurrencyWhole(n)}`;
-    const billRows = b.bills.map(bill => `<div class="bw-subrow"><span>${escapeHtml(bill.name)}${bill.extra > 0 ? ` <em>+${formatCurrencyWhole(bill.extra)}</em>` : ""}</span><span>${formatCurrencyWhole(bill.amount)}</span></div>`).join("");
+    const billRows = b.bills.map(bill => `<div class="bw-subrow"><span>${escapeHtml(bill.name)}${bill.extra > 0 ? ` <em>+${formatCurrencyWhole(bill.extra)}</em>` : ""}${bill.estimate ? " <em>estimate</em>" : ""}${bill.debt && bill.debt.overdue ? " <em>overdue</em>" : ""}</span><span>${formatCurrencyWhole(bill.amount)}</span></div>`).join("");
+    const needRows = b.cashNeeds.map(need => `<div class="bw-subrow bw-need"><label><input type="checkbox" ${need.held ? "checked" : ""} onchange="toggleCashNeed('${escapeHtml(need.billId)}', this.checked)"> ${escapeHtml(need.name)}${need.spent > 0 ? ` <em>${formatCurrencyWhole(need.spent)} spent</em>` : ""}</label><span>${need.held ? formatCurrencyWhole(need.left) : "not held"}</span></div>`).join("");
+    const later = b.cardsLater.map(c => `<div class="bw-why"><b>On ${escapeHtml(c.name)}, due after payday: ${formatCurrencyWhole(c.statement.left)}.</b> ${formatShortDate(c.statement.closeDate)} statement${c.statement.closed ? "" : " so far"}, due ${formatShortDate(c.statement.dueDate)}. Not taken from today's money; your next pay covers it.</div>`).join("");
+    const np = b.nextPay;
     openDetailSheet(`How we got ${formatCurrencyWhole(b.safe)}`, `
         <div class="bw-sheet bw-breakdown">
             <div class="bw-kv"><span>Everyday cash</span><b>${formatCurrencyWhole(b.cash)}</b></div>
-            <div class="bw-kv"><span>Bills until payday</span><b>${minus(b.billsHeld)}</b></div>
+            <div class="bw-kv"><span>Bills and debts until payday</span><b>${minus(b.billsHeld)}</b></div>
             ${billRows}
             ${b.coveredBySetAside > 0 ? `<div class="bw-subrow"><span>Already in set-aside accounts</span><span>${minus(b.coveredBySetAside)}</span></div>` : ""}
+            ${b.cashNeeds.length ? `<div class="bw-kv"><span>Cash needs until payday</span><b>${minus(b.cashNeedsHeld)}</b></div>${needRows}` : ""}
             <div class="bw-kv"><span>Small buffer</span><b>${minus(b.buffer)}</b></div>
             ${b.goals > 0 ? `<div class="bw-kv"><span>Protected goal money</span><b>${minus(b.goals)}</b></div>` : ""}
+            ${b.nextPayShortfall > 0 ? `<div class="bw-kv"><span>Gap in your next pay</span><b>${minus(b.nextPayShortfall)}</b></div>` : ""}
             <div class="bw-kv bw-total"><span>Safe to spend</span><b>${formatCurrencyWhole(b.safe)}</b></div>
+            ${later}
+            ${np && !np.skipped ? `<button type="button" class="bw-next-pay" onclick="openNextPayCheck()">Your ${formatShortDate(np.payday)} pay needs about <b>${formatCurrencyWhole(np.total)}</b>${np.needsTakeHome ? "" : np.shortfall > 0 ? `, ${formatCurrencyWhole(np.shortfall)} more than it brings` : ", and covers it"} ›</button>` : ""}
             ${b.extra > 0
                 ? `<div class="bw-why"><b>Bill watch added ${formatCurrencyWhole(b.extra)}.</b> Some bills cost more than the amount you set, so we protect what you actually pay. For bills that change, that's the higher of your 3-month average and last month.</div>`
                 : `<div class="bw-why">Every bill is protected at the amount you set. Bill watch adds more only when what you actually pay runs higher.</div>`}
         </div>`);
+}
+
+// Hold (or stop holding) one cash need, then redraw.
+function toggleCashNeed(billId, held) {
+    if (typeof setCashNeedHeld !== "function") return;
+    setCashNeedHeld(billId, held);
+    if (typeof refreshUI === "function") {
+        Promise.resolve(refreshUI()).then(openSafeToSpendBreakdown).catch(error => console.error(error));
+    }
 }

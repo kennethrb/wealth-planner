@@ -176,6 +176,13 @@ function isCreditCardAccount(account) {
 // (your real rate when saved, else the typical card or loan
 // rate), and the most owed when rates tie. With no rates saved
 // that is the card with the most owed, else the largest loan.
+// True unless the debt is a set-up card paid in full each month.
+function debtCarriesInterest(account) {
+    if (typeof isDebtSetUp !== "function" || !isDebtSetUp(account)) return true;
+    const setup = getDebtSetup(account);
+    return !(setup.kind === DEBT_KIND.CARD && setup.payPlan === PAY_PLAN.FULL);
+}
+
 function getDebtToPayFirst() {
     const owed = (appData.accounts || [])
         .filter(account =>
@@ -183,8 +190,12 @@ function getDebtToPayFirst() {
             account.active !== false &&
             getAccountBalance(account) > 0
         )
-        .map(account => ({ account, rate: getDebtRate(account).monthlyRate }))
+        .map(account => ({ account, rate: getDebtRate(account).monthlyRate, carried: debtCarriesInterest(account) }))
+        // A card paid on the minimum carries its balance and builds
+        // interest; one paid in full each month doesn't, so it goes
+        // last (debts.js).
         .sort((a, b) =>
+            (Number(b.carried) - Number(a.carried)) ||
             (b.rate - a.rate) ||
             (getAccountBalance(b.account) - getAccountBalance(a.account))
         );
@@ -321,18 +332,24 @@ function detectProtectionGapOpportunities() {
     }
 
     const targetMonths = CONFIG.protection.emergencyFundMonths;
-    const monthly = targetMonths > 0 ? position.bufferTarget / targetMonths : 0;
+    // Months of real costs (bills, debts, cash needs, lifestyle),
+    // whatever the target is.
+    const monthly = Number(position.monthlyObligations || 0) ||
+        (targetMonths > 0 ? position.bufferTarget / targetMonths : 0);
     const saved = roundMoney(Math.min(position.reserveTotal, position.bufferTarget));
     const monthsSaved = monthly > 0 ? Math.floor((saved / monthly) * 10) / 10 : 0;
     const surplus = getRegularMonthlySurplus();
     const monthsToFill = surplus > 0 ? Math.ceil(gap / surplus) : null;
+    const fromGoal = !!position.targetFromGoal;
 
     return [createOpportunity({
         type: OpportunityType.PROTECTION_GAP,
         title: "Fill your emergency fund first",
-        description:
-            `You have ${monthsSaved} of your ${targetMonths} months saved. Until it's full, ` +
-            "extra money goes here before goals or investing.",
+        description: fromGoal
+            ? `You have ${formatCurrencyWhole(saved)} of your ${formatCurrencyWhole(position.bufferTarget)} Emergency Fund goal (about ${monthsSaved} months of costs). Until it's full, ` +
+              "extra money goes here before goals or investing."
+            : `You have ${monthsSaved} of a suggested ${targetMonths} months saved. Until it's full, ` +
+              "extra money goes here before goals or investing.",
         wealthImpact: gap,
         priority: OpportunityPriority.HIGH,
         confidence: CONFIG.opportunity.confidence.protectionGap,
@@ -352,6 +369,8 @@ function detectProtectionGapOpportunities() {
             target: roundMoney(position.bufferTarget),
             monthsSaved,
             targetMonths,
+            targetFromGoal: fromGoal,
+            suggestedTarget: roundMoney(position.suggestedTarget || 0),
             monthlySurplus: surplus,
             monthsToFill
         }

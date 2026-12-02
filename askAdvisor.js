@@ -437,38 +437,85 @@ function answerAffordability(ask) {
     }
     readAs.push(askMoney(ask.amount), ask.month?.said || "this month");
 
-    const spare = getSpareCash();
     const price = ask.amount;
     const thing = ask.item ? `a ${askMoney(price)} ${ask.item}` : askMoney(price);
     const context = { kind: "AFFORD", amount: price, item: ask.item };
+    const the = ask.item ? `the ${ask.item}` : "it";
 
-    if (price <= spare.amount) {
-        const left = spare.amount - price;
+    // One answer for every screen (evaluatePurchase): Safe to
+    // Spend decides; the reserve is advice, not a blocker.
+    const check = evaluatePurchase(price);
+    const safe = check.safeToSpend;
+    const reserveNote = check.usesReserveMoney
+        ? `Advice: your emergency fund still needs ${askMoney(check.reserveGap)}. Buying is fine; just keep adding to the fund on payday.`
+        : "Safe to Spend already sets aside bills before payday, a small buffer and protected goal money.";
+
+    if (check.verdict === "YES") {
         return askAnswer(AskType.AFFORD, {
             tone: "opportunity",
             badge: "Yes",
-            title: `Yes. You can buy ${ask.item ? `the ${ask.item}` : "it"} now.`,
-            body: `It comes out of your Spare Cash of ${askMoney(spare.amount)} and leaves ${askMoney(left)}. ` +
-                "Bills before payday, goal money and your reserve stay untouched.",
+            title: `Yes. You can buy ${the} now.`,
+            body: `It fits in your Safe to Spend of ${askMoney(safe)} and leaves ${askMoney(check.leftAfter)}. ` +
+                "Bills before payday and protected goal money stay untouched.",
             facts: [
                 { label: "Price", value: askMoney(price) },
-                { label: "Spare Cash now", value: askMoney(spare.amount) },
-                { label: "Left after", value: askMoney(left), tone: "opportunity" },
-                { label: "Reserve", value: "Untouched" }
+                { label: "Safe To Spend now", value: askMoney(safe) },
+                { label: "Left after", value: askMoney(check.leftAfter), tone: "opportunity" },
+                { label: "Bills before payday", value: "Covered" }
             ],
-            note: "Spare Cash already sets aside bills before payday, goal money and your 6-month reserve.",
+            note: reserveNote,
             readAs,
             context
         });
     }
 
-    const short = price - spare.amount;
+    if (check.verdict === "WAIT_FOR_BILL") {
+        const names = check.estimateBills.map(b => b.name).join(" and ");
+        return askAnswer(AskType.AFFORD, {
+            tone: "attention",
+            badge: "Wait for bill",
+            title: `Wait for your ${names} bill first.`,
+            body: `${askMoney(price)} fits in your Safe to Spend of ${askMoney(safe)}, but ${names} hasn't arrived yet and we're holding an estimate. ` +
+                `It could run about ${askMoney(check.margin)} higher, which is more than the ${askMoney(check.leftAfter)} you'd have left. ` +
+                "Tap Bill arrived on Plan when it comes, then ask again.",
+            facts: [
+                { label: "Price", value: askMoney(price) },
+                { label: "Safe To Spend now", value: askMoney(safe) },
+                { label: "Left after", value: askMoney(check.leftAfter), tone: "attention" },
+                ...check.estimateBills.map(b => ({ label: `${b.name} (estimate)`, value: askMoney(b.amount) }))
+            ],
+            note: reserveNote,
+            readAs,
+            context
+        });
+    }
+
+    if (check.verdict === "TIGHT") {
+        return askAnswer(AskType.AFFORD, {
+            tone: "attention",
+            badge: "Tight",
+            title: `It's tight. ${ask.item ? `The ${ask.item}` : "It"} is ${askMoney(check.shortBy)} more than Safe to Spend.`,
+            body: `Your bills before payday are still covered, but buying it now uses ${askMoney(check.shortBy)} of your small buffer or protected goal money. ` +
+                "Waiting until payday is safer.",
+            facts: [
+                { label: "Price", value: askMoney(price) },
+                { label: "Safe To Spend now", value: askMoney(safe) },
+                { label: "Short by", value: askMoney(check.shortBy), tone: "attention" },
+                { label: "Bills before payday", value: "Covered" }
+            ],
+            note: reserveNote,
+            readAs,
+            context
+        });
+    }
+
+    const short = check.shortBy;
     const position = getCapitalPosition();
     const leftOver = getAskMonthlyLeftOver();
-    const reserveGap = Math.max(0, Number(position.bufferShortfall || 0));
+    const reserveGap = 0;
     const facts = [
         { label: "Price", value: askMoney(price) },
-        { label: "Spare Cash now", value: askMoney(spare.amount) },
+        { label: "Safe To Spend now", value: askMoney(safe) },
         { label: "Short by", value: askMoney(short), tone: "attention" }
     ];
     const actions = [];
@@ -476,8 +523,8 @@ function answerAffordability(ask) {
     let body;
 
     if (leftOver <= 0) {
-        title = "Not yet.";
-        body = `Your Spare Cash is ${askMoney(spare.amount)}, so you're ${askMoney(short)} short. ` +
+        title = "Not yet: it would cut into bills before payday.";
+        body = `Your Safe to Spend is ${askMoney(safe)}, so you're ${askMoney(short)} short. ` +
             "Record this month's income and I can tell you when you'll have enough.";
         facts.push({ label: "Ready by", value: "Not yet" });
     } else {
@@ -490,9 +537,9 @@ function answerAffordability(ask) {
             ? formatShortDate(ready)
             : askMonthName(ready, "short");
         title = `Not this month. You can buy it ${reserveMonths + saveMonths <= 12 ? "on" : "in"} ${when}.`;
-        const have = spare.amount > 0
-            ? `Your Spare Cash is ${askMoney(spare.amount)}, so you're ${askMoney(short)} short`
-            : "You have no Spare Cash right now";
+        const have = safe > 0
+            ? `Your Safe to Spend is ${askMoney(safe)}, so you're ${askMoney(short)} short`
+            : "You have nothing safe to spend right now";
         body = reserveGap > 0
             ? `${have}, and your emergency fund still needs ${askMoney(reserveGap)}. ` +
               `Fill that first (about ${askPlural(reserveMonths, "month")}), then put ${askMoney(perMonth)} aside for ${askPlural(saveMonths, "payday")}.`
@@ -526,7 +573,7 @@ function answerAffordability(ask) {
         body,
         facts,
         actions,
-        note: "Spare Cash already sets aside bills before payday, goal money and your 6-month reserve.",
+        note: "Buying this now would leave too little for bills due before payday.",
         followUps: [
             { text: `Try ${askMoney(askRoundDown(price * 0.6, 1000))} instead`, ask: `Can I afford ${ask.item ? `a ${ask.item} for ` : ""}${askMoney(askRoundDown(price * 0.6, 1000))}?` }
         ],
@@ -787,6 +834,11 @@ function answerReserveTiming(ask, extra = 0) {
 }
 
 function getAskGoalPace(goal) {
+    // A payoff goal moves at its debt's bill (debts.js).
+    const bill = typeof getPayoffGoalBill === "function" ? getPayoffGoalBill(goal) : null;
+    if (bill) {
+        return Math.max(0, Number(typeof getDebtMonthlyAmount === "function" ? getDebtMonthlyAmount(bill) : bill.defaultAmount) || 0);
+    }
     return Math.max(0, Number(goal.monthlyContribution || 0));
 }
 

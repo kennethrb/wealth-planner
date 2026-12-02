@@ -19,7 +19,7 @@ function household() {
     return {
         accounts: [
             account("ACC_CHK", "Checking", "Checking", "Asset", 420000),
-            account("ACC_SAV", "Savings", "Savings", "Asset", 150000),
+            account("ACC_SAV", "Savings", "Savings", "Asset", 350000, { protected: true }),
             account("ACC_BPI", "BPI Credit Card", "Credit Card", "Liability", 42300),
             account("ACC_CAR", "Car Loan", "Car Loan", "Liability", 300000)
         ],
@@ -95,14 +95,16 @@ test("reads the question type, amount, month, category, goal and debt", async ()
     assert.equal(read(sb, "blue elephants dancing").type, "UNKNOWN");
 });
 
-test("affordability uses the one Spare Cash figure", async () => {
+test("affordability uses the one Safe To Spend figure", async () => {
     const sb = await open();
-    const spare = sb.get("getSpareCash().amount");
+    const spare = sb.get("getSafeToSpend().safeToSpend");
     assert.ok(spare > 0);
 
     const yes = ask(sb, `Can I afford a ${peso(Math.floor(spare / 2))} phone?`);
     assert.equal(yes.badge, "Yes");
-    assert.ok(yes.facts.some(f => f.label === "Spare Cash now" && f.value === peso(spare)));
+    assert.ok(yes.facts.some(f => f.label === "Safe To Spend now" && f.value === peso(spare)));
+    // Ask, the purchase check and Home give the same answer.
+    assert.equal(sb.get(`evaluatePurchase(${Math.floor(spare / 2)}).verdict`), "YES");
 
     const price = Math.ceil(spare) + 30000;
     const no = ask(sb, `Can I afford a ${peso(price)} phone this month?`);

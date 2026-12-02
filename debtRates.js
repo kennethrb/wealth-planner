@@ -55,11 +55,22 @@ function cleanDebtRate(value, per) {
 }
 
 // The saved rate for one account, as entered: { rate, per } or null.
+// The rate saved on this device wins; otherwise the rate kept on
+// the account row in the Sheet (saved with the debt setup), so a
+// new phone still knows it.
 function getSavedDebtRate(accountId) {
     if (!accountId) return null;
     const saved = (readDebtRateStore()[getDebtRateMode()] || {})[accountId];
-    if (!saved || !Number.isFinite(Number(saved.rate))) return null;
-    return { rate: Number(saved.rate), per: saved.per === "year" ? "year" : "month" };
+    if (saved && Number.isFinite(Number(saved.rate))) {
+        return { rate: Number(saved.rate), per: saved.per === "year" ? "year" : "month" };
+    }
+    const account = (typeof appData !== "undefined" && appData && appData.accounts || [])
+        .find(a => a.accountId === accountId);
+    if (account && account.interestRate !== null && account.interestRate !== undefined &&
+        account.interestRate !== "" && Number.isFinite(Number(account.interestRate)) && Number(account.interestRate) > 0) {
+        return { rate: Number(account.interestRate), per: account.ratePer === "year" ? "year" : "month" };
+    }
+    return null;
 }
 
 // Saves (or clears, when rate is null) one account's rate.

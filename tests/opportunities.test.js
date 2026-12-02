@@ -167,15 +167,18 @@ test("windfall: no debt means the debt share is invested", async () => {
 });
 
 test("windfall: the reserve gap it leaves behind is filled first", async () => {
-    // fourMonthsCash is 6,000 short of its reserve before the bonus.
+    // fourMonthsCash keeps all its money in everyday cash, so the
+    // whole 318,000 reserve is still to save. The bonus fills as
+    // much of it as it can first.
     const before = await open("fourMonthsCash");
     const gapBefore = before.get("getCapitalPosition().bufferShortfall");
     assert.ok(gapBefore > 0);
 
     const sb = await open(withWindfall("fourMonthsCash", 60000));
     const split = opp(sb, "WINDFALL").details;
-    assert.equal(cents(split.reserve), cents(gapBefore));
-    assert.equal(cents(split.rest), cents(60000 - gapBefore));
+    const reserve = Math.min(60000, gapBefore);
+    assert.equal(cents(split.reserve), cents(reserve));
+    assert.equal(cents(split.rest), cents(60000 - reserve));
 });
 
 test("windfall: the parts always add up to the total", async () => {
@@ -281,7 +284,9 @@ test("reserve: one card, one set of buttons when the advisor's top action is the
     const pct = Math.round((gap.details.saved / gap.details.target) * 100);
     assert.match(sb.elements.wealthAdvisor.innerHTML, new RegExp(`reserve-ring[\\s\\S]*${pct}%`));
     assert.match(hero, new RegExp(`Saved \\(${gap.details.monthsSaved} months\\)`));
-    assert.match(hero, new RegExp(`Target \\(${gap.details.targetMonths} months\\)`));
+    assert.match(hero, gap.details.targetFromGoal
+        ? /Target \(your goal\)/
+        : new RegExp(`Target \\(suggested ${gap.details.targetMonths} months\\)`));
     assert.match(hero, new RegExp(`Still to go ${sb.get(`formatCurrencyWhole(${gap.details.gap})`)}`));
     assert.match(hero, /About \d+ months at this pace \(₱[\d,]+ a month\), full by [A-Z][a-z]{2} \d{4}/);
     assert.doesNotMatch(hero, /Record this month's income/);

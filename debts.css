@@ -1,0 +1,186 @@
+/* ============================================================
+   DEBTS (debtsUi.js)
+   "How you pay it" fields, Home "Set up your debts", the debt
+   part of an account's detail, Can I buy this?, Bill arrived,
+   the next-payday line on Safe to Spend and the Plan tags.
+   ============================================================ */
+
+/* ---------- How you pay it ---------- */
+.debt-setup-group { margin: 4px 0 0; }
+.debt-fields {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 14px 4px;
+    background: var(--surface-sunken);
+}
+.debt-fields-title,
+.debt-detail-title {
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--text-main);
+    margin: 0 0 12px;
+}
+.debt-fields .form-group { margin-bottom: 14px; }
+.debt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.debt-two .form-group { min-width: 0; }
+.debt-under { margin-top: 8px; }
+.debt-inline { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.debt-inline input { width: 72px; flex: none; }
+.debt-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--text-soft); margin: 0 0 14px; }
+.debt-check small { display: block; color: var(--text-muted); }
+.debt-check input { margin-top: 2px; }
+.debt-bill-line { margin: 0 0 12px; }
+.debt-seg button { font-size: 13px; }
+
+/* ---------- Sheets ---------- */
+.debt-sheet { padding-top: 4px; }
+.debt-lead { font-size: 15px; line-height: 1.45; color: var(--text-main); margin: 0 0 16px; }
+.debt-lead b { font-weight: 600; }
+.debt-save { width: 100%; margin-top: 8px; }
+
+/* ---------- Home: Set up your debts ---------- */
+#debtSetupCard > .card { margin: 0; }
+.debt-setup-card { padding: 16px; }
+.debt-setup-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--wp-attention); }
+.debt-setup-name { font-family: var(--font-serif); font-size: 22px; line-height: 1.2; margin: 4px 0 6px; color: var(--text-main); }
+.debt-setup-card p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; color: var(--text-soft); }
+.debt-setup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- Account detail ---------- */
+.debt-detail { margin: 16px 0 4px; padding-top: 14px; border-top: 1px solid var(--border); }
+.debt-detail p { font-size: 14px; color: var(--text-soft); margin: 0 0 12px; }
+.debt-detail > .btn-secondary,
+.debt-detail > .btn-primary { width: 100%; margin-top: 10px; }
+.debt-statement {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--surface-sunken);
+    display: grid;
+    gap: 6px;
+}
+.debt-statement > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.debt-statement > div span { color: var(--text-soft); }
+.debt-statement small { font-size: 12px; color: var(--text-muted); }
+.debt-statement .btn-secondary { margin-top: 4px; }
+
+/* ---------- Safe to Spend card ---------- */
+.spend-card-nextpay,
+.spend-card-nextpay:hover {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    margin-top: var(--space-3);
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 12px;
+    text-align: left;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-soft);
+    background: var(--surface-sunken);
+    box-shadow: none;
+}
+.spend-card-nextpay b { color: var(--text-main); font-weight: 600; }
+.spend-card-nextpay.is-short { color: var(--text-main); background: color-mix(in srgb, var(--wp-attention) 12%, transparent); }
+.spend-card-nextpay.is-short b { color: var(--wp-attention); }
+.spend-card-check,
+.spend-card-check:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+    margin-top: var(--space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+/* ---------- Can I buy this? ---------- */
+.purchase-verdict {
+    margin-top: 4px;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    display: grid;
+    gap: 6px;
+}
+.purchase-verdict strong { font-family: var(--font-serif); font-weight: 400; font-size: 20px; color: var(--text-main); }
+.purchase-verdict p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-soft); }
+.purchase-badge {
+    justify-self: start;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+.purchase-verdict.tone-opportunity .purchase-badge { color: var(--wp-opportunity); background: color-mix(in srgb, var(--wp-opportunity) 13%, transparent); }
+.purchase-verdict.tone-attention .purchase-badge { color: var(--wp-attention); background: color-mix(in srgb, var(--wp-attention) 13%, transparent); }
+.purchase-verdict.tone-risk .purchase-badge { color: var(--wp-risk); background: color-mix(in srgb, var(--wp-risk) 13%, transparent); }
+.purchase-verdict .purchase-advice { font-size: 13px; color: var(--text-muted); }
+
+/* ---------- Breakdown sheet ---------- */
+.bw-need label { display: flex; align-items: center; gap: 8px; }
+.bw-need input { margin: 0; }
+.bw-next-pay,
+.bw-next-pay:hover {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: none;
+    box-shadow: none;
+    text-align: left;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text-soft);
+}
+.bw-next-pay b { color: var(--text-main); }
+
+/* ---------- Plan tags ---------- */
+.debt-tag,
+.debt-tag:hover {
+    display: inline-block;
+    min-height: 0;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: none;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    color: var(--text-soft);
+    background: var(--surface-sunken);
+}
+.debt-tag.is-estimate { color: var(--wp-attention); background: color-mix(in srgb, var(--wp-attention) 12%, transparent); cursor: pointer; }
+
+/* ---------- Activity form hint ---------- */
+.debt-pay-hint { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
+.debt-pay-hint.is-warning { color: var(--wp-attention); }
+.goal-paid-by { margin: 0; font-size: 14px; color: var(--text-soft); line-height: 1.45; }
+.reserve-stats > .reserve-suggest { font-size: 12px; }
+.debt-fields .debt-seg { width: 100%; align-self: stretch; margin-left: 0; }
+.debt-check,
+.debt-check small {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
+}
+.debt-check { font-size: 13px; color: var(--text-soft); line-height: 1.4; cursor: pointer; }
+.debt-check small { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.debt-check > span { display: block; }
+.debt-detail { border-top: 0; padding-top: 0; }
+.bw-next-pay { padding-right: 16px; }
