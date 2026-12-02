@@ -28,13 +28,15 @@
 const SETUP_DISMISSED_KEY = "setupDismissed"; // setting name in userSettings.js
 const SETUP_STEPS = 5;
 
+// "like" finds a goal you already have under another name, so the
+// suggestion shows as added instead of making a second one.
 const GOAL_SUGGESTIONS = [
-    { name: "House down payment", iconName: "house" },
-    { name: "Travel", iconName: "plane" },
-    { name: "Pay off a loan early", iconName: "credit-card" },
-    { name: "Child's education", iconName: "graduation-cap" },
-    { name: "Retirement", iconName: "piggy-bank" },
-    { name: "New car", iconName: "car" }
+    { name: "House down payment", iconName: "house", like: /down ?payment|\b(house|home|condo)\b/, unless: /\bpay ?off\b|\bpayoff\b|\bloan\b/ },
+    { name: "Travel", iconName: "plane", like: /\b(travel|trip|vacation|holiday)\b/ },
+    { name: "Pay off a loan early", iconName: "credit-card", like: /\bpay ?off\b|\bpayoff\b/ },
+    { name: "Child's education", iconName: "graduation-cap", like: /\b(education|tuition|school|college)\b/ },
+    { name: "Retirement", iconName: "piggy-bank", like: /\bretire/ },
+    { name: "New car", iconName: "car", like: /\b(car|vehicle)\b/, unless: /\bpay ?off\b|\bpayoff\b|\bloan\b/ }
 ];
 
 const DEBT_KINDS = ["Credit Card", "Car Loan", "Housing Loan", "Personal Loan", "Student Loan", "Other Debt"];
@@ -315,6 +317,12 @@ async function saveSetupGoals() {
     for (const goal of setupState.goals) {
         if (!goal.isNew) continue;
         if (!goal.name || !goal.target) continue;
+        // Typed a goal you already have: keep the one you have.
+        if (setupFindExistingGoal(goal.name, goal)) {
+            goal.isNew = false;
+            goal.duplicate = true;
+            continue;
+        }
         const result = await setupApi("addGoal", {
             goal: goal.name,
             target: goal.target,
@@ -328,7 +336,7 @@ async function saveSetupGoals() {
         goal.isNew = false;
         setupState.dirty = true;
     }
-    setupState.goals = setupState.goals.filter(goal => !goal.isNew);
+    setupState.goals = setupState.goals.filter(goal => !goal.isNew && !goal.duplicate);
 }
 
 function getSetupProfile() {
@@ -682,9 +690,30 @@ function renderSetupIncome() {
 
 // ---------- Step 3: goals ----------
 
+// A goal you already have, matched by name ("Retirement" matches
+// "Retirement Fund"), so a suggestion never adds it twice.
+function setupGoalKey(name) {
+    return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function setupFindExistingGoal(name, skip) {
+    const key = setupGoalKey(name);
+    if (!key) return null;
+    const suggestion = GOAL_SUGGESTIONS.find(item => item.name === name);
+    return (setupState.goals || []).find(goal => {
+        if (goal === skip || goal.isNew) return false;
+        const other = setupGoalKey(goal.name);
+        if (!other) return false;
+        if (other === key || ` ${other} `.includes(` ${key} `) || ` ${key} `.includes(` ${other} `)) return true;
+        return !!(suggestion && suggestion.like && suggestion.like.test(other) &&
+            !(suggestion.unless && suggestion.unless.test(other)));
+    }) || null;
+}
+
 function setupToggleSuggestion(suggestionIndex) {
     const name = (GOAL_SUGGESTIONS[suggestionIndex] || {}).name;
     if (!name) return;
+    if (setupFindExistingGoal(name)) return;
     const existing = setupState.goals.findIndex(goal => goal.isNew && goal.name === name);
     if (existing >= 0) {
         setupState.goals.splice(existing, 1);
@@ -715,6 +744,8 @@ function setupRemoveGoal(index) {
 }
 
 function renderGoalHint(goal) {
+    const have = goal.custom ? setupFindExistingGoal(goal.name, goal) : null;
+    if (have) return `${icon("info")} You already have ${escapeHtml(have.name)}, so this won't be added twice.`;
     const monthly = setupGoalMonthly(goal);
     if (!monthly) return `${icon("target")} Add an amount and a date to see the monthly saving.`;
     const pay = setupState.income.takeHome;
@@ -725,6 +756,10 @@ function renderGoalHint(goal) {
 function renderSetupGoals() {
     const chosen = new Set(setupState.goals.filter(goal => goal.isNew).map(goal => goal.name));
     const chips = GOAL_SUGGESTIONS.map((item, suggestionIndex) => {
+        const have = setupFindExistingGoal(item.name);
+        if (have) {
+            return `<button type="button" class="setup-chip have" disabled aria-disabled="true" title="You already have ${escapeHtml(have.name)}">${icon("check")}${escapeHtml(item.name)} · added</button>`;
+        }
         const on = chosen.has(item.name);
         return `<button type="button" class="setup-chip ${on ? "on" : ""}" aria-pressed="${on}"
             onclick="setupToggleSuggestion(${suggestionIndex})">${on ? icon("check") : ""}${escapeHtml(item.name)}</button>`;

@@ -134,10 +134,10 @@ test("protected accounts (emergency fund, loan set-aside) are never spare cash",
 });
 
 test("emergency goal money in everyday cash isn't held back twice", async () => {
-    // 100,000 of everyday cash is an Emergency goal of 150,000.
-    // It is held back as protected goal money AND counts toward
-    // that goal (plus the 400,000 protected savings), so no more
-    // reserve is held: 650,000 - 43,000 - 100,000 - 8,600.
+    // 100,000 of everyday cash is an Emergency goal. It is held
+    // back as protected goal money AND counts toward the 318,000
+    // emergency target (6 months of costs), so only the rest of
+    // the target is held, not all of it again.
     const data = SCENARIOS.idleCash();
     data.goals = [goal("GOAL_EF", "Rainy Day", 150000, 100000, { protectionRole: "EMERGENCY" })];
     data.accounts.find(a => a.accountId === "ACC_SAV").protected = false;
@@ -145,10 +145,10 @@ test("emergency goal money in everyday cash isn't held back twice", async () => 
     const sb = await open(data);
     const spare = sb.get("getSpareCash()");
     assert.equal(spare.protectedGoalMoney, 100000);
-    // 150,000 target - 100,000 saved: 50,000 still needed, held
-    // once (not 150,000).
-    assert.equal(spare.reserveStillNeeded, 50000);
-    assert.equal(spare.amount, 650000 - 43000 - 100000 - 50000);
+    // 318,000 target - 100,000 saved: 218,000 still needed, held
+    // once (not 318,000).
+    assert.equal(spare.reserveStillNeeded, 218000);
+    assert.equal(spare.amount, 650000 - 43000 - 100000 - 218000);
 });
 
 test("split: 30% goals, 20% debt, 50% investing when all apply", async () => {

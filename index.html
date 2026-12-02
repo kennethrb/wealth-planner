@@ -602,6 +602,7 @@
                      placeholder="Target Amount"
                      step="0.01"
                      required>
+              <p id="goalTargetHint" class="debt-pay-hint" hidden></p>
             </div>
             
             <div class="form-group" id="goalContributionGroup">
@@ -647,7 +648,7 @@
 
             <div class="form-group">
               <label for="goalProtectionRole" data-guide="goalPurpose">Purpose</label>
-              <select id="goalProtectionRole">
+              <select id="goalProtectionRole" onchange="updateGoalTargetHint()">
                   <option value="OPTIONAL">Optional</option>
                   <option value="EMERGENCY">Emergency Reserve</option>
                   <option value="SAFETY">Safety Reserve</option>

@@ -551,7 +551,15 @@ async function saveBillArrivedSheet(billId, dueYmd) {
 function renderDebtBillTag(bill) {
     const account = typeof getDebtForBill === "function" ? getDebtForBill(bill) : null;
     if (account) {
-        return `<span class="debt-tag">Pays ${escapeHtml(account.accountName || account.name)}</span>`;
+        const view = typeof getDebtBillPlanView === "function" ? getDebtBillPlanView(bill) : null;
+        const name = escapeHtml(account.accountName || account.name);
+        let when = "";
+        if (view && view.next && view.dueDate) {
+            when = ` · next due ${formatShortDate(view.dueDate)}`;
+        } else if (view && view.paid) {
+            when = " · paid";
+        }
+        return `<span class="debt-tag">Pays ${name}${when}</span>`;
     }
     if (typeof isEstimateBill === "function" && isEstimateBill(bill) && !isBillPaidThisCycle(bill)) {
         return `<span role="button" tabindex="0" class="debt-tag is-estimate" onclick="event.stopPropagation(); openBillArrived('${escapeHtml(bill.billId)}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); openBillArrived('${escapeHtml(bill.billId)}'); }">Estimate · Bill arrived?</span>`;

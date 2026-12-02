@@ -184,13 +184,13 @@ const SCENARIOS = {
     protectedEmergencyAccount: () => ({
         accounts: [
             account("ACC_CHK", "Checking", "Checking", "Asset", 150000),
-            account("ACC_EF", "Emergency Fund", "Savings", "Asset", 300000, { protected: true }),
+            account("ACC_EF", "Emergency Fund", "Savings", "Asset", 318000, { protected: true }),
             account("ACC_CAR", "Car Loan", "Car Loan", "Liability", 300000)
         ],
         recurringBills: standardBills(),
         transactions: novemberActivity(),
         goals: [
-            goal("GOAL_EF", "Emergency Fund", 300000, 300000, {
+            goal("GOAL_EF", "Emergency Fund", 318000, 318000, {
                 goalMode: "PROTECTED",
                 protectionRole: "EMERGENCY",
                 goalAccountId: "ACC_EF"

@@ -2302,6 +2302,7 @@ html.setup-open, html.setup-open body { overflow: hidden; }
     white-space: nowrap;
 }
 #setupFlow .setup-chip .ico { width: 13px; height: 13px; }
+#setupFlow .setup-chip.have { opacity: .6; cursor: default; }
 #setupFlow .setup-chip.on { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 
 #setupFlow .setup-add {

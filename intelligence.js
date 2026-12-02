@@ -179,21 +179,23 @@ function getEmergencyGoals() {
     );
 }
 
-// The emergency target (fix 6): your Emergency goal's target when
-// you have one; otherwise months of costs, as a suggestion.
+// The emergency target: months of costs (6 by default), the same
+// figure everywhere. An Emergency goal's money counts toward it;
+// its own target is used only while there are no costs to count.
 function getEmergencyTarget(monthlyCosts = getCommitmentSummary().monthlyCosts) {
     const goals = getEmergencyGoals();
     const suggested = roundMoney(monthlyCosts * CONFIG.protection.emergencyFundMonths);
-    if (goals.length) {
-        return {
-            fromGoal: true,
-            goals,
-            target: roundMoney(goals.reduce((s, g) => s + Number(g.target || 0), 0)),
-            saved: roundMoney(goals.reduce((s, g) => s + Math.max(0, getGoalCurrent(g)), 0)),
-            suggested
-        };
-    }
-    return { fromGoal: false, goals: [], target: suggested, saved: 0, suggested };
+    const goalTarget = roundMoney(goals.reduce((s, g) => s + Number(g.target || 0), 0));
+    const saved = roundMoney(goals.reduce((s, g) => s + Math.max(0, getGoalCurrent(g)), 0));
+    const useGoal = suggested <= 0 && goalTarget > 0;
+    return {
+        fromGoal: useGoal,
+        goals,
+        target: useGoal ? goalTarget : suggested,
+        goalTarget,
+        saved,
+        suggested
+    };
 }
 
 // Protected reserve accounts that no Emergency goal is linked to
@@ -239,9 +241,7 @@ function getCapitalPosition() {
     const emergency =
         getEmergencyTarget(monthlyObligations);
 
-    // The emergency target is your Emergency Fund goal's target.
-    // With no such goal, the 6-month figure is used, and shown
-    // only as a suggestion (fix 6).
+    // The emergency target is months of costs (getEmergencyTarget).
     const bufferTarget =
         emergency.target;
 
@@ -334,6 +334,9 @@ function getCapitalPosition() {
 
         suggestedTarget:
             emergency.suggested,
+
+        emergencyGoalTarget:
+            emergency.goalTarget,
 
         protectedReserve,
 

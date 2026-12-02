@@ -43,11 +43,38 @@ function toggleGoalMenu(goalId) {
 function openGoalModal() {
 
     updateGoalFormFields();
+    updateGoalTargetHint();
 
     document
         .getElementById("goalModal")
         ?.classList.add("show");
 
+}
+
+// An Emergency Reserve goal: say what the emergency target is
+// (months of costs) and offer it as the goal's target.
+function updateGoalTargetHint() {
+    if (typeof document === "undefined") return;
+    const hint = document.getElementById("goalTargetHint");
+    if (!hint) return;
+    const role = document.getElementById("goalProtectionRole")?.value;
+    const position = role === "EMERGENCY" && typeof getCapitalPosition === "function" ? getCapitalPosition() : null;
+    const suggested = Math.round(Number(position && position.suggestedTarget || 0));
+    if (!suggested) {
+        hint.hidden = true;
+        hint.innerHTML = "";
+        return;
+    }
+    const months = CONFIG.protection.emergencyFundMonths;
+    hint.hidden = false;
+    hint.innerHTML = `Your emergency target is <b class="money">${formatCurrencyWhole(suggested)}</b> (${months} months of costs). <button type="button" class="link-button" onclick="useSuggestedGoalTarget(${suggested})">Use it</button>`;
+}
+
+function useSuggestedGoalTarget(amount) {
+    const input = document.getElementById("goalTarget");
+    if (!input) return;
+    input.value = amount;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 // Tracked goals show "Saved so far"; Separate-account goals show

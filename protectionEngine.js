@@ -222,15 +222,26 @@ function setCashNeedHeld(billId, held) {
 function getCashNeedSpent(bill, cycle) {
     const start = cycle.cycleStart;
     const end = new Date(cycle.cycleEnd.getFullYear(), cycle.cycleEnd.getMonth(), cycle.cycleEnd.getDate(), 23, 59, 59, 999);
-    const category = String(bill.budgetPosition || "").trim().toLowerCase();
+    const norm = value => String(value || "").trim().toLowerCase();
+    // Activity is the record: spending this pay period counts when
+    // it is linked to the item, filed under its category, or named
+    // like it ("Gas", "Gas - Petron").
+    const names = [norm(bill.budgetPosition), norm(bill.billName)].filter(Boolean);
+    const nameInText = text => names.some(name =>
+        text === name || new RegExp(`(^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(text)
+    );
     return (appData.transactions || []).reduce((sum, tx) => {
         const type = String(tx.budgetType || tx["Budget Type"] || "");
         if (type !== "Expense") return sum;
         const date = new Date(tx.Date || tx.date);
         if (date < start || date > end) return sum;
         const linked = String(tx.recurringBillId || tx["Recurring Bill ID"] || "").trim() === String(bill.billId);
-        const position = String(tx.budgetPosition || tx["Budget Position"] || "").trim().toLowerCase();
-        if (linked || (category && position === category)) {
+        const categories = [
+            tx.budgetPosition, tx["Budget Position"], tx.categoryName, tx["Category Name"], tx.Category
+        ].map(norm).filter(Boolean);
+        const byCategory = categories.some(c => names.includes(c));
+        const byName = nameInText(norm(tx.Details || tx.details));
+        if (linked || byCategory || byName) {
             return sum + Number(tx.Amount || tx.amount || 0);
         }
         return sum;
